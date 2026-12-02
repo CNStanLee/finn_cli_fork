@@ -1,20 +1,24 @@
-"""Tests for the ``weight_sparsity`` analysis pass."""
+"""Tests for the ``weight_sparsity`` analysis pass and its report among the estimate reports."""
 
 import pytest
 
 import json
 import numpy as np
 from onnx import NodeProto, TensorProto, helper
+from pathlib import Path
 from qonnx.core.datatype import DataType
 from qonnx.core.modelwrapper import ModelWrapper
 from qonnx.util.basic import qonnx_make_model
 
+import finn.builder.build_dataflow as build
+import finn.builder.build_dataflow_config as build_cfg
 from finn.analysis.fpgadataflow.weight_sparsity import (
     block_sparsity,
     matrix_sparsity,
     weight_sparsity,
     zero_fraction,
 )
+from finn.util.basic import make_build_dir, robust_rmtree
 
 # Weight matrix with one row per output: row 1 and column 1 are empty, and so is the
 # upper left 2x2 block.
@@ -396,3 +400,31 @@ def test_weight_sparsity_does_not_modify_the_model() -> None:
     before = model.model.SerializeToString()
     model.analysis(weight_sparsity)
     assert model.model.SerializeToString() == before
+
+
+@pytest.mark.analysis
+def test_estimate_reports_include_weight_sparsity() -> None:
+    """The estimate reports of a build contain the weight sparsity of every MVAU."""
+    output_dir = make_build_dir("test_weight_sparsity_")
+    example = Path(__file__).parent.parent / "example_data" / "build_dataflow"
+    cfg = build.DataflowBuildConfig(
+        output_dir=output_dir,
+        synth_clk_period_ns=10.0,
+        fpga_part="xc7z020clg400-1",
+        steps=build_cfg.estimate_only_dataflow_steps,
+        generate_outputs=[build_cfg.DataflowOutputType.ESTIMATE_REPORTS],
+    )
+    try:
+        assert build.build_dataflow_cfg(str(example / "model.onnx"), cfg) == 0
+        report_dir = Path(output_dir) / "report"
+        report = json.loads((report_dir / "weight_sparsity.json").read_text())
+        cycles = json.loads((report_dir / "estimate_layer_cycles.json").read_text())
+    finally:
+        robust_rmtree(output_dir)
+    mvau_names = [name for name in cycles if name.startswith("MVAU")]
+    assert len(mvau_names) == 4
+    assert list(report) == [*mvau_names, "total"]
+    # the weights of this network are bipolar, stored as binary values in XNOR mode
+    assert all(report[name]["sparsity"] == 0.0 for name in mvau_names)
+    assert report["total"]["weights"] == sum(report[name]["weights"] for name in mvau_names)
+    assert report["total"]["zero_weights"] == 0

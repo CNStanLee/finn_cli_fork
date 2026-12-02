@@ -77,6 +77,7 @@ from finn.analysis.fpgadataflow.op_and_param_counts import aggregate_dict_keys, 
 from finn.analysis.fpgadataflow.post_synth_res import post_synth_res
 from finn.analysis.fpgadataflow.res_estimation import res_estimation, res_estimation_complete
 from finn.analysis.fpgadataflow.unsupported_layers import unmapped_layer_report, unsupported_layers
+from finn.analysis.fpgadataflow.weight_sparsity import weight_sparsity
 from finn.builder.build_dataflow_config import (
     AutoFIFOSizingMethod,
     DataflowBuildConfig,
@@ -1613,6 +1614,9 @@ def step_generate_estimate_reports(model: ModelWrapper, cfg: DataflowBuildConfig
         ops_and_params = model.analysis(op_and_param_counts)
         with (report_dir / "op_and_param_counts.json").open("w") as f:
             json.dump(ops_and_params, f, indent=2)
+        layer_sparsity = model.analysis(weight_sparsity)
+        with (report_dir / "weight_sparsity.json").open("w") as f:
+            json.dump(layer_sparsity, f, indent=2)
         estimate_layer_cycles = model.analysis(exp_cycles_per_layer)
         with (report_dir / "estimate_layer_cycles.json").open("w") as f:
             json.dump(estimate_layer_cycles, f, indent=2)
@@ -1637,6 +1641,9 @@ def step_generate_estimate_reports(model: ModelWrapper, cfg: DataflowBuildConfig
             ops_and_params = loop_model.analysis(op_and_param_counts)
             with (report_dir / f"op_and_param_counts_{node.name}.json").open("w") as f:
                 json.dump(ops_and_params, f, indent=2)
+            layer_sparsity = loop_model.analysis(weight_sparsity)
+            with (report_dir / f"weight_sparsity_{node.name}.json").open("w") as f:
+                json.dump(layer_sparsity, f, indent=2)
             estimate_layer_cycles = loop_model.analysis(exp_cycles_per_layer)
             with (report_dir / f"estimate_layer_cycles_{node.name}.json").open("w") as f:
                 json.dump(estimate_layer_cycles, f, indent=2)
