@@ -1,0 +1,103 @@
+# Sparse MVU on SF-CSR weights (`MVAU_rtl` with `weight_format=sfcsr`)
+
+A pure-RTL implementation of the matrix-vector unit for **folded layers with
+sparse constant weights**. A folded MVU spends one step on every `PE x SIMD`
+block of its weight matrix, also on the blocks that only hold zeros, and
+unstructured sparsity hardly ever produces such blocks. This core keeps the
+`PE x SIMD` multipliers but only stores and processes the nonzero weights, so
+that a layer takes fewer cycles per input vector at the same folding.
+
+## Weight format
+
+The weight memory holds the weights in SF-CSR form (synapse-folded compressed
+sparse rows, see `src/finn/util/sfcsr.py`). The multiplier of row `pe` of a
+group of `PE` rows and of lane `lane` of the `SIMD` inputs per input word is a
+*slot*. A slot handles the nonzero weights of its row that lie in the columns
+of its lane, each stored as its value and the index of the input word it is
+multiplied with. One word of the weight memory is one *beat*:
+
+```
+[ last | idx of slot PE*SIMD-1 ... idx of slot 0 | val of slot PE*SIMD-1 ... val of slot 0 ]
+```
+
+A group of rows takes as many beats as its fullest slot has nonzero weights, at
+least one. Slots that run out of weights earlier carry a weight of zero, and
+`last` marks the final beat of a group. A matrix without zeros takes exactly
+the `(MH/PE) * (MW/SIMD)` steps of the dense schedule.
+
+## Architecture
+
+* **Activation memories.** The `MW/SIMD` words of an input vector are stored
+  in one small memory per lane, which the `PE` slots of that lane read at the
+  index of their weight. A slot therefore selects among input words by a
+  memory address and needs no multiplexer over the inputs.
+* **Two banks.** The memories hold two input vectors: the next one is received
+  while the current one is processed. An input vector takes the larger of
+  `MW/SIMD` and its number of beats in cycles.
+* **Pipeline.** Memory read, multiplication, an adder tree over the lanes with
+  one register per level, and the accumulation over the beats of a group. The
+  pipeline is free-running; an output queue absorbs the results in flight when
+  the consumer applies back-pressure (same scheme as `mvu_vvu_axi.sv`).
+
+## When to use it
+
+| Requirement | Attribute / condition |
+|---|---|
+| RTL backend | `preferred_impl_style: rtl` (the node has to qualify for `MVAU_rtl`) |
+| Sparse weight format | `weight_format: sfcsr` |
+| Weights in an on-chip memory | `mem_mode: internal_decoupled` |
+| Standalone thresholds | `noActivation = 1` (`standalone_thresholds: true` in the build config) |
+| Static integer weights and integer activations | initializer present, `runtime_writeable_weights = 0`, no `BIPOLAR` datatype, no `binaryXnorMode` |
+| No tiling, pumping, MLO | `TH = 1`, `pumpedCompute = pumpedMemory = 0`, not a loop body with per-iteration weights |
+
+The core pays off for layers that are folded along the outputs (`PE < MH`) and
+have few nonzero weights per slot. With `PE = MH` there is a single group of
+rows, which the dense MVU finishes in `MW/SIMD` steps as well.
+
+Per-layer configuration in the folding config:
+
+```json
+"MVAU_rtl_0": {
+    "weight_format": "sfcsr",
+    "mem_mode": "internal_decoupled",
+    "resType": "lut",
+    "SIMD": 8,
+    "PE": 4
+}
+```
+
+## Node attributes
+
+| Attribute | Default | Meaning |
+|---|---|---|
+| `weight_format` | `dense` | `sfcsr` selects this core |
+| `resType` | `auto` | multipliers in LUTs (`lut`), DSPs (`dsp`) or left to synthesis (`auto`) |
+| `sfcsr_beats`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, and the `[PE, SIMD]` they were counted for |
+
+`get_exp_cycles` returns `max(MW/SIMD, sfcsr_beats)` per input vector and the
+weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`
+bits. As long as the beats have not been counted for the current folding, both
+use the steps of the dense schedule as an upper bound. The LUT estimate follows the structure of the
+datapath and has not been calibrated against synthesis results yet.
+
+## Files
+
+| File | Role |
+|---|---|
+| `mvu_sfcsr_axi.sv` | the core with its AXI-stream interfaces |
+| `mvu_sfcsr_axi_wrapper.v` | per-node wrapper template (`$...$` placeholders) |
+| `tb/mvu_sfcsr_axi_tb.sv` | self-checking testbench: random sparse matrices converted to SF-CSR, random valid/ready patterns on all streams, a mid-stream reset and a throughput check (`xvlog -sv ../mvu_sfcsr_axi.sv mvu_sfcsr_axi_tb.sv && xelab mvu_sfcsr_axi_tb -s sim && xsim sim -R`) |
+
+Generated per node into `code_gen_dir_ipgen`: `<node>_wrapper.v` (rendered
+template), `memblock.dat` (weight memory image, one beat per line) and
+`<node>_memstream_wrapper.v` (the memstream that plays it back).
+
+## Verification
+
+* `tests/util/test_sfcsr.py` (no Vivado): the format against plain-loop
+  references, round trips and the packing of beats into words.
+* `tests/fpgadataflow/test_mvau_sfcsr.py` (no Vivado): constraints, sizes,
+  estimates and the generated files of the node.
+* `tests/fpgadataflow/test_fpgadataflow_mvau.py::test_fpgadataflow_rtl_mvau_sfcsr`:
+  node-by-node and stitched-IP rtlsim against the ONNX reference, and the
+  measured cycles against the estimate.

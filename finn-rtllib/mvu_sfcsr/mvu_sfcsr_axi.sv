@@ -1,0 +1,376 @@
+/******************************************************************************
+ * Copyright (C) 2026, Changhong Li
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ *  1. Redistributions of source code must retain the above copyright notice,
+ *     this list of conditions and the following disclaimer.
+ *
+ *  2. Redistributions in binary form must reproduce the above copyright
+ *     notice, this list of conditions and the following disclaimer in the
+ *     documentation and/or other materials provided with the distribution.
+ *
+ *  3. Neither the name of the copyright holder nor the names of its
+ *     contributors may be used to endorse or promote products derived from
+ *     this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION). HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * @brief	Folded Matrix Vector Unit (MVU) for sparse weights in SF-CSR form.
+ * @details
+ *	The unit keeps the PE x SIMD multipliers ("slots") of a folded MVU but only
+ *	processes the nonzero weights, which arrive on the weight stream in SF-CSR
+ *	form (see src/finn/util/sfcsr.py). Each beat of the weight stream holds
+ *	for every slot (pe, lane) a weight and the index of the input word whose
+ *	element `lane` it is multiplied with, and a flag marking the last beat of
+ *	a group of PE rows:
+ *
+ *	  [ last | idx[PE-1][SIMD-1] ... idx[0][0] | val[PE-1][SIMD-1] ... val[0][0] ]
+ *
+ *	A padded slot carries a weight of zero.
+ *
+ *	The SF = MW/SIMD words of an input vector are stored in one small memory
+ *	per lane, which the slots of that lane read at the index of their weight.
+ *	There are two banks of this memory: the next input vector is received
+ *	while the current one is being processed, so that the unit takes the
+ *	larger of SF and the number of weight beats in cycles per input vector.
+ *
+ *	The compute pipeline is free-running: memory read, multiplication, an
+ *	adder tree over the lanes and the accumulation over the beats of a row
+ *	group. Its results are caught in an output queue that absorbs the beats
+ *	still in flight when the consumer applies back-pressure, as in
+ *	mvu_vvu_axi.sv.
+ *****************************************************************************/
+
+module mvu_sfcsr_axi #(
+	int unsigned  MW,
+	int unsigned  MH,
+	int unsigned  PE,
+	int unsigned  SIMD,
+
+	int unsigned  ACTIVATION_WIDTH,
+	int unsigned  WEIGHT_WIDTH,
+	int unsigned  ACCU_WIDTH,
+	bit  SIGNED_ACTIVATIONS = 0,
+	bit  SIGNED_WEIGHTS     = 1,
+	bit  SIGNED_OUTPUT      = 1,	// sign-extend the padding bits of the output beat
+	int unsigned  MULT_STYLE = 0,	// 0: left to synthesis, 1: LUTs, 2: DSPs
+
+	// Safely deducible parameters
+	localparam int unsigned  SF = MW/SIMD,
+	localparam int unsigned  NF = MH/PE,
+	localparam int unsigned  SFIDX_WIDTH = SF > 1? $clog2(SF) : 1,
+	localparam int unsigned  WEIGHT_STREAM_WIDTH    = PE*SIMD*(WEIGHT_WIDTH + SFIDX_WIDTH) + 1,
+	localparam int unsigned  WEIGHT_STREAM_WIDTH_BA = (WEIGHT_STREAM_WIDTH + 7)/8 * 8,
+	localparam int unsigned  INPUT_STREAM_WIDTH     = SIMD * ACTIVATION_WIDTH,
+	localparam int unsigned  INPUT_STREAM_WIDTH_BA  = (INPUT_STREAM_WIDTH  + 7)/8 * 8,
+	localparam int unsigned  OUTPUT_STREAM_WIDTH    = PE*ACCU_WIDTH,
+	localparam int unsigned  OUTPUT_STREAM_WIDTH_BA = (OUTPUT_STREAM_WIDTH + 7)/8 * 8
+)(
+	// Global Control
+	input	logic  ap_clk,
+	input	logic  ap_rst_n,
+
+	// Weight Stream: SF-CSR beats
+	input	logic [WEIGHT_STREAM_WIDTH_BA-1:0]  s_axis_weights_tdata,
+	input	logic  s_axis_weights_tvalid,
+	output	logic  s_axis_weights_tready,
+
+	// Input Stream
+	input	logic [INPUT_STREAM_WIDTH_BA-1:0]  s_axis_input_tdata,
+	input	logic  s_axis_input_tvalid,
+	output	logic  s_axis_input_tready,
+
+	// Output Stream
+	output	logic [OUTPUT_STREAM_WIDTH_BA-1:0]  m_axis_output_tdata,
+	output	logic  m_axis_output_tvalid,
+	input	logic  m_axis_output_tready
+);
+
+	//- Parameter Sanity Checks ---------------------------------------------
+	initial begin
+		if(MW % SIMD != 0) begin
+			$error("%m: Matrix width (%0d) is not a multiple of SIMD (%0d).", MW, SIMD);
+			$finish;
+		end
+		if(MH % PE != 0) begin
+			$error("%m: Matrix height (%0d) is not a multiple of PE (%0d).", MH, PE);
+			$finish;
+		end
+		if(MULT_STYLE > 2) begin
+			$error("%m: Unknown MULT_STYLE %0d.", MULT_STYLE);
+			$finish;
+		end
+	end
+
+	uwire  clk = ap_clk;
+	uwire  rst = !ap_rst_n;
+
+	//- Structured Views of the Streams -------------------------------------
+	typedef logic [SIMD-1:0][ACTIVATION_WIDTH-1:0]         act_word_t;
+	typedef logic [PE-1:0][SIMD-1:0][WEIGHT_WIDTH-1:0]     val_t;
+	typedef logic [PE-1:0][SIMD-1:0][SFIDX_WIDTH-1:0]      idx_t;
+	typedef logic [PE-1:0][SIMD-1:0][ACTIVATION_WIDTH-1:0] act_t;
+	typedef logic [PE-1:0][ACCU_WIDTH-1:0]                 output_t;
+
+	uwire act_word_t  iword = s_axis_input_tdata[INPUT_STREAM_WIDTH-1:0];
+	uwire val_t  w_val  = s_axis_weights_tdata[0 +: $bits(val_t)];
+	uwire idx_t  w_idx  = s_axis_weights_tdata[$bits(val_t) +: $bits(idx_t)];
+	uwire        w_last = s_axis_weights_tdata[WEIGHT_STREAM_WIDTH-1];
+
+	//- Bank Management -----------------------------------------------------
+	//	A bank is full once it holds all SF words of an input vector and is
+	//	released with the last weight beat of the last row group. The write
+	//	side only ever fills an empty bank and the read side only ever reads
+	//	a full one, so that they never work on the same bank.
+	uwire  idle;	// output queue is backing up
+
+	logic [1:0]              Full   = '0;
+	logic                    WrBank =  0;
+	logic [SFIDX_WIDTH-1:0]  WrIdx  = '0;
+	logic                    RdBank =  0;
+	logic [$clog2(NF+1)-1:0] RdGrp  = '0;
+
+	assign	s_axis_input_tready = !Full[WrBank];
+	uwire  wr      = s_axis_input_tvalid && s_axis_input_tready;
+	uwire  wr_done = wr && (WrIdx == SF-1);
+
+	assign	s_axis_weights_tready = Full[RdBank] && !idle;
+	uwire  rd      = s_axis_weights_tvalid && s_axis_weights_tready;
+	uwire  rd_last = rd && w_last;
+	uwire  rd_done = rd_last && (RdGrp == NF-1);
+
+	always_ff @(posedge clk) begin
+		if(rst) begin
+			Full   <= '0;
+			WrBank <=  0;
+			WrIdx  <= '0;
+			RdBank <=  0;
+			RdGrp  <= '0;
+		end
+		else begin
+			if(wr)  WrIdx <= wr_done? '0 : WrIdx + 1;
+			if(wr_done) begin
+				Full[WrBank] <= 1;
+				WrBank <= !WrBank;
+			end
+
+			if(rd_last)  RdGrp <= rd_done? '0 : RdGrp + 1;
+			if(rd_done) begin
+				Full[RdBank] <= 0;
+				RdBank <= !RdBank;
+			end
+		end
+	end
+
+	//- Stage 1: Activation Memories and Weight Registers --------------------
+	//	One memory per lane holds that lane's element of every input word of
+	//	both banks. It is read by the PE slots of the lane, each at the index
+	//	of its own weight.
+	act_t  A1 = 'x;
+	val_t  W1 = 'x;
+	always_ff @(posedge clk) begin
+		W1 <= w_val;
+	end
+	for(genvar  lane = 0; lane < SIMD; lane++) begin : genLane
+		logic [ACTIVATION_WIDTH-1:0]  Mem[2**(SFIDX_WIDTH+1)];
+		always_ff @(posedge clk) begin
+			if(wr)  Mem[{WrBank, WrIdx}] <= iword[lane];
+		end
+		for(genvar  pe = 0; pe < PE; pe++) begin : genPE
+			always_ff @(posedge clk) begin
+				A1[pe][lane] <= Mem[{RdBank, w_idx[pe][lane]}];
+			end
+		end : genPE
+	end : genLane
+
+`ifndef SYNTHESIS
+	always_ff @(posedge clk) begin
+		if(!rst && rd) begin
+			for(int unsigned  pe = 0; pe < PE; pe++) begin
+				for(int unsigned  lane = 0; lane < SIMD; lane++) begin
+					assert(w_idx[pe][lane] < SF) else begin
+						$error("%m: Input word index %0d of slot (%0d, %0d) exceeds SF=%0d.", w_idx[pe][lane], pe, lane, SF);
+					end
+				end
+			end
+		end
+	end
+`endif
+
+	//- Stage 2: Multiplication ---------------------------------------------
+	localparam int unsigned  PROD_WIDTH = ACTIVATION_WIDTH + WEIGHT_WIDTH + 2;
+	typedef logic signed [PROD_WIDTH-1:0]  prod_t;
+	uwire prod_t  P2[PE][SIMD];
+	for(genvar  pe = 0; pe < PE; pe++) begin : genMulPE
+		for(genvar  lane = 0; lane < SIMD; lane++) begin : genMulLane
+			uwire signed [ACTIVATION_WIDTH:0]  a = $signed({ SIGNED_ACTIVATIONS && A1[pe][lane][ACTIVATION_WIDTH-1], A1[pe][lane] });
+			uwire signed [WEIGHT_WIDTH    :0]  w = $signed({ SIGNED_WEIGHTS     && W1[pe][lane][WEIGHT_WIDTH    -1], W1[pe][lane] });
+			if(MULT_STYLE == 1) begin : genLut
+				(* USE_DSP = "no" *)
+				prod_t  P = 'x;
+				always_ff @(posedge clk)  P <= a * w;
+				assign	P2[pe][lane] = P;
+			end : genLut
+			else if(MULT_STYLE == 2) begin : genDsp
+				(* USE_DSP = "yes" *)
+				prod_t  P = 'x;
+				always_ff @(posedge clk)  P <= a * w;
+				assign	P2[pe][lane] = P;
+			end : genDsp
+			else begin : genAuto
+				prod_t  P = 'x;
+				always_ff @(posedge clk)  P <= a * w;
+				assign	P2[pe][lane] = P;
+			end : genAuto
+		end : genMulLane
+	end : genMulPE
+
+	//- Stages 3 to 2+TREE_LEVELS: Adder Tree over the Lanes ----------------
+	localparam int unsigned  TREE_LEVELS = $clog2(SIMD);
+	localparam int unsigned  SUM_WIDTH   = PROD_WIDTH + TREE_LEVELS;
+	typedef logic signed [SUM_WIDTH-1:0]  sum_t;
+	uwire sum_t  row_sum[PE];
+	for(genvar  pe = 0; pe < PE; pe++) begin : genTreePE
+		// Level l holds ceil(SIMD / 2^l) partial sums
+		uwire sum_t  node[TREE_LEVELS+1][SIMD];
+		for(genvar  l = 0; l <= TREE_LEVELS; l++) begin : genLevel
+			localparam int unsigned  N = (SIMD + (1 << l) - 1) >> l;
+			for(genvar  i = 0; i < N; i++) begin : genNode
+				if(l == 0) begin : genLeaf
+					assign	node[0][i] = P2[pe][i];
+				end : genLeaf
+				else begin : genSum
+					localparam int unsigned  N_PREV = (SIMD + (1 << (l-1)) - 1) >> (l-1);
+					sum_t  S = 'x;
+					if(2*i+1 < N_PREV) begin : genAdd
+						always_ff @(posedge clk)  S <= node[l-1][2*i] + node[l-1][2*i+1];
+					end : genAdd
+					else begin : genPass
+						always_ff @(posedge clk)  S <= node[l-1][2*i];
+					end : genPass
+					assign	node[l][i] = S;
+				end : genSum
+			end : genNode
+		end : genLevel
+		assign	row_sum[pe] = node[TREE_LEVELS][0];
+	end : genTreePE
+
+	//- Valid and Last Flags alongside the Pipeline --------------------------
+	//	Position 0 belongs to stage 1, the top position to the row sums.
+	localparam int unsigned  SUM_STAGE = 2 + TREE_LEVELS;
+	logic [SUM_STAGE-1:0]  VldPipe  = '0;
+	logic [SUM_STAGE-1:0]  LastPipe = '0;
+	always_ff @(posedge clk) begin
+		if(rst) begin
+			VldPipe  <= '0;
+			LastPipe <= '0;
+		end
+		else begin
+			VldPipe  <= { VldPipe [SUM_STAGE-2:0], rd };
+			LastPipe <= { LastPipe[SUM_STAGE-2:0], rd_last };
+		end
+	end
+	uwire  sum_vld  = VldPipe [SUM_STAGE-1];
+	uwire  sum_last = LastPipe[SUM_STAGE-1];
+
+	//- Final Stage: Accumulation over the Beats of a Row Group -------------
+	logic     First = 1;	// next beat starts a new row group
+	output_t  Acc   = 'x;
+	logic     OVld0 = 0;
+	output_t  ODat0 = 'x;
+	uwire output_t  acc_next;
+	for(genvar  pe = 0; pe < PE; pe++) begin : genAccPE
+		uwire signed [ACCU_WIDTH-1:0]  addend = ACCU_WIDTH'(row_sum[pe]);
+		assign	acc_next[pe] = (First? '0 : Acc[pe]) + addend;
+	end : genAccPE
+	always_ff @(posedge clk) begin
+		if(rst) begin
+			First <= 1;
+			Acc   <= 'x;
+			OVld0 <= 0;
+			ODat0 <= 'x;
+		end
+		else begin
+			if(sum_vld) begin
+				First <= sum_last;
+				Acc   <= acc_next;
+			end
+			OVld0 <= sum_vld && sum_last;
+			ODat0 <= acc_next;
+		end
+	end
+	uwire  ovld = OVld0;
+	uwire output_t  odat = ODat0;
+
+	//- Output Queue (as in mvu_vvu_axi.sv blkOutput) ------------------------
+	//	Every beat in the pipeline may complete a row group, so that up to
+	//	CORE_LATENCY results can still arrive after the lock has engaged, on
+	//	top of the one that is queued when it does.
+	localparam int unsigned  CORE_LATENCY  = SUM_STAGE + 1;
+	localparam int unsigned  MAX_IN_FLIGHT = CORE_LATENCY + 2;
+	if(1) begin : blkOutput
+		logic signed [$clog2(MAX_IN_FLIGHT+1):0]  OPtr = '1;	// -1 | 0, 1, ..., MAX_IN_FLIGHT
+		(* SHREG_EXTRACT = "YES" *)
+		output_t  OBuf[0:MAX_IN_FLIGHT];
+		logic     OVld  =  0;
+		output_t  OReg  = 'x;
+		logic     OLock =  0;	// Lock upon backpressure (second entry into queue)
+
+		// Catch every output into (SRL) Output Queue
+		always_ff @(posedge clk) begin
+			if(ovld)  OBuf <= { odat, OBuf[0:MAX_IN_FLIGHT-1] };
+		end
+
+		always_ff @(posedge clk) begin
+			if(rst) begin
+				OPtr  <= '1;
+				OVld  <=  0;
+				OReg  <= 'x;
+				OLock <=  0;
+			end
+			else begin
+				automatic logic  push = ovld;
+				automatic logic  pop  = (m_axis_output_tready || !OVld) && !OPtr[$left(OPtr)];
+				assert(pop || !push || (OPtr < $signed(MAX_IN_FLIGHT))) else begin
+					$error("%m: Overflowing output queue.");
+				end
+				OPtr <= OPtr + $signed(push == pop? 0 : push? 1 : -1);
+
+				if(OPtr[$left(OPtr)])                   OLock <= 0;
+				else if(OVld && !m_axis_output_tready)  OLock <= 1;
+
+				if(m_axis_output_tready || !OVld) begin
+					OVld <= !OPtr[$left(OPtr)];
+					OReg <= OBuf[OPtr[$left(OPtr)-1:0]];
+				end
+			end
+		end
+		assign	idle = OLock;
+
+		assign	m_axis_output_tvalid = OVld;
+		if(OUTPUT_STREAM_WIDTH_BA > OUTPUT_STREAM_WIDTH) begin : genPad
+			assign	m_axis_output_tdata = {
+				{(OUTPUT_STREAM_WIDTH_BA-OUTPUT_STREAM_WIDTH){SIGNED_OUTPUT? OReg[PE-1][ACCU_WIDTH-1] : 1'b0}},
+				OReg
+			};
+		end : genPad
+		else begin : genNoPad
+			assign	m_axis_output_tdata = OReg;
+		end : genNoPad
+
+	end : blkOutput
+
+endmodule : mvu_sfcsr_axi

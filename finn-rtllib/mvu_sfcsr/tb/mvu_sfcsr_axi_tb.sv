@@ -1,0 +1,357 @@
+/******************************************************************************
+ * Copyright (C) 2026, Changhong Li
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ *  1. Redistributions of source code must retain the above copyright notice,
+ *     this list of conditions and the following disclaimer.
+ *
+ *  2. Redistributions in binary form must reproduce the above copyright
+ *     notice, this list of conditions and the following disclaimer in the
+ *     documentation and/or other materials provided with the distribution.
+ *
+ *  3. Neither the name of the copyright holder nor the names of its
+ *     contributors may be used to endorse or promote products derived from
+ *     this software without specific prior written permission.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+ * THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+ * PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+ * CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+ * EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+ * PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS;
+ * OR BUSINESS INTERRUPTION). HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+ * OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
+ * ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ *
+ * @brief	Testbench for the sparse MVU mvu_sfcsr_axi.
+ * @details
+ *	Each instance draws a random weight matrix of a given density, converts
+ *	it into SF-CSR beats and replays them on the weight stream like a
+ *	memstream would. Random input vectors are driven with random tvalid and
+ *	tready patterns on all three streams, and every output beat is compared
+ *	with the dense matrix-vector product. A reset in the middle of the
+ *	traffic checks that the unit recovers, and the last round measures the
+ *	cycles per input vector without any back-pressure, which have to equal
+ *	the larger of SF and the number of weight beats.
+ *
+ *	Run with:
+ *	  xvlog -sv ../mvu_sfcsr_axi.sv mvu_sfcsr_axi_tb.sv && xelab mvu_sfcsr_axi_tb -s sim && xsim sim -R
+ *****************************************************************************/
+
+module mvu_sfcsr_axi_tb;
+
+	logic  clk = 0;
+	always #5 clk = !clk;
+
+	// folded, signed weights, unsigned activations: the common case
+	tb_instance #(.MW(16), .MH(8), .PE(2), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .DENSITY(20), .SEED(11)) i_folded (.clk);
+	// fully folded: a single slot, no adder tree
+	tb_instance #(.MW(12), .MH(6), .PE(1), .SIMD(1), .AW(3), .WW(5), .SA(1), .SW(1), .DENSITY(30), .SEED(22)) i_serial (.clk);
+	// a single input word and a single row group
+	tb_instance #(.MW(6), .MH(4), .PE(4), .SIMD(6), .AW(2), .WW(3), .SA(0), .SW(1), .DENSITY(50), .SEED(33)) i_unfolded (.clk);
+	// odd number of lanes, unsigned weights
+	tb_instance #(.MW(15), .MH(9), .PE(3), .SIMD(5), .AW(4), .WW(2), .SA(1), .SW(0), .DENSITY(40), .SEED(44)) i_odd (.clk);
+	// very sparse with empty row groups, more input words than weight beats
+	tb_instance #(.MW(64), .MH(8), .PE(4), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .DENSITY(3), .SEED(55)) i_sparse (.clk);
+	// no zeros at all: as many beats as the dense schedule
+	tb_instance #(.MW(8), .MH(4), .PE(2), .SIMD(2), .AW(4), .WW(4), .SA(1), .SW(1), .DENSITY(100), .SEED(66)) i_dense (.clk);
+	// all zeros: one empty beat per row group
+	tb_instance #(.MW(8), .MH(4), .PE(1), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .DENSITY(0), .SEED(77)) i_zero (.clk);
+	// wide datapath
+	tb_instance #(.MW(32), .MH(4), .PE(2), .SIMD(16), .AW(8), .WW(8), .SA(1), .SW(1), .DENSITY(15), .SEED(88)) i_wide (.clk);
+
+	// Watchdog: a unit that stops producing output would otherwise hang the simulation
+	initial begin
+		#200ms;
+		$display("FAIL: mvu_sfcsr_axi_tb timed out");
+		$finish;
+	end
+
+	initial begin
+		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done);
+		#20;
+		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors == 0)
+			$display("PASS: mvu_sfcsr_axi_tb");
+		else
+			$display("FAIL: mvu_sfcsr_axi_tb");
+		$finish;
+	end
+
+endmodule : mvu_sfcsr_axi_tb
+
+
+module tb_instance #(
+	int unsigned  MW,
+	int unsigned  MH,
+	int unsigned  PE,
+	int unsigned  SIMD,
+	int unsigned  AW,
+	int unsigned  WW,
+	bit  SA,
+	bit  SW,
+	int unsigned  DENSITY,	// percentage of nonzero weights
+	int unsigned  SEED,
+	int unsigned  VECTORS = 200
+)(
+	input	logic  clk
+);
+	localparam int unsigned  SF = MW/SIMD;
+	localparam int unsigned  NF = MH/PE;
+	localparam int unsigned  SFW = SF > 1? $clog2(SF) : 1;
+	// wide enough for any sum of MW products
+	localparam int unsigned  ACCU_WIDTH = AW + WW + $clog2(MW) + 2;
+	localparam int unsigned  WSW = PE*SIMD*(WW + SFW) + 1;
+	localparam int unsigned  WSW_BA = (WSW + 7)/8 * 8;
+	localparam int unsigned  ISW = SIMD*AW;
+	localparam int unsigned  ISW_BA = (ISW + 7)/8 * 8;
+	localparam int unsigned  OSW = PE*ACCU_WIDTH;
+	localparam int unsigned  OSW_BA = (OSW + 7)/8 * 8;
+	// a slot holds at most SF weights per row group
+	localparam int unsigned  MAX_BEATS = NF*SF;
+
+	//- Weights, their SF-CSR Beats and the Stimulus -------------------------
+	int  seed = SEED;
+	int  weights[MH][MW];
+	logic [WSW-1:0]  beats[MAX_BEATS];
+	int  num_beats = 0;
+	int  inputs[VECTORS][MW];
+
+	function automatic int rand_range(input int lo, input int hi);
+		return lo + $unsigned($random(seed)) % (hi - lo + 1);
+	endfunction
+
+	function automatic void init_weights();
+		for(int r = 0; r < MH; r++) begin
+			for(int c = 0; c < MW; c++) begin
+				automatic int  w = 0;
+				if($unsigned($random(seed)) % 100 < DENSITY) begin
+					while(w == 0)  w = SW? rand_range(-(1 << (WW-1)), (1 << (WW-1)) - 1) : rand_range(1, (1 << WW) - 1);
+				end
+				weights[r][c] = w;
+			end
+		end
+	endfunction
+
+	// Every slot takes the nonzero weights of its row and lane in the order of
+	// their columns; a row group has as many beats as its fullest slot, at
+	// least one, and its final beat carries the last flag.
+	function automatic void encode_sfcsr();
+		num_beats = 0;
+		for(int g = 0; g < NF; g++) begin
+			automatic int  fill[PE][SIMD];
+			automatic int  group_beats = 1;
+			for(int t = 0; t < SF; t++)  beats[num_beats + t] = '0;
+			for(int pe = 0; pe < PE; pe++) begin
+				for(int lane = 0; lane < SIMD; lane++) begin
+					fill[pe][lane] = 0;
+					for(int word = 0; word < SF; word++) begin
+						automatic int  w = weights[g*PE + pe][word*SIMD + lane];
+						if(w != 0) begin
+							automatic int  slot = pe*SIMD + lane;
+							automatic int  beat = num_beats + fill[pe][lane];
+							beats[beat][slot*WW +: WW] = w;
+							beats[beat][PE*SIMD*WW + slot*SFW +: SFW] = word;
+							fill[pe][lane]++;
+						end
+					end
+					if(fill[pe][lane] > group_beats)  group_beats = fill[pe][lane];
+				end
+			end
+			num_beats += group_beats;
+			beats[num_beats - 1][WSW-1] = 1;
+		end
+	endfunction
+
+	function automatic logic [ACCU_WIDTH-1:0] expected(input int vec, input int row);
+		automatic int  acc = 0;
+		for(int c = 0; c < MW; c++)  acc += weights[row][c] * inputs[vec][c];
+		return ACCU_WIDTH'(acc);
+	endfunction
+
+	//- DUT ------------------------------------------------------------------
+	logic  rst_n = 0;
+	logic [WSW_BA-1:0]  w_tdata = 'x;
+	logic  w_tvalid = 0;
+	uwire  w_tready;
+	logic [ISW_BA-1:0]  in_tdata = 'x;
+	logic  in_tvalid = 0;
+	uwire  in_tready;
+	uwire [OSW_BA-1:0]  out_tdata;
+	uwire  out_tvalid;
+	logic  out_tready = 0;
+
+	mvu_sfcsr_axi #(
+		.MW(MW), .MH(MH), .PE(PE), .SIMD(SIMD),
+		.ACTIVATION_WIDTH(AW), .WEIGHT_WIDTH(WW), .ACCU_WIDTH(ACCU_WIDTH),
+		.SIGNED_ACTIVATIONS(SA), .SIGNED_WEIGHTS(SW)
+	) dut (
+		.ap_clk(clk), .ap_rst_n(rst_n),
+		.s_axis_weights_tdata(w_tdata), .s_axis_weights_tvalid(w_tvalid), .s_axis_weights_tready(w_tready),
+		.s_axis_input_tdata(in_tdata), .s_axis_input_tvalid(in_tvalid), .s_axis_input_tready(in_tready),
+		.m_axis_output_tdata(out_tdata), .m_axis_output_tvalid(out_tvalid), .m_axis_output_tready(out_tready)
+	);
+
+	//- Traffic --------------------------------------------------------------
+	int  in_words = 0, w_beats = 0, received = 0, errors = 0;
+	int  density_in = 0, density_w = 0, density_out = 0;
+	int  target = 0;	// input vectors of the current round
+	bit  in_accepted = 0, w_accepted = 0;
+	bit  running = 0;
+	bit  done = 0;
+
+	function automatic logic [ISW_BA-1:0] input_word(input int n);
+		automatic logic [ISW_BA-1:0]  word = '0;
+		for(int lane = 0; lane < SIMD; lane++)  word[lane*AW +: AW] = inputs[n / SF][(n % SF)*SIMD + lane];
+		return word;
+	endfunction
+
+	// Monitors sample at the clock edge (values before any update at this edge)
+	always @(posedge clk) begin
+		in_accepted = rst_n && in_tvalid && in_tready;
+		w_accepted  = rst_n && w_tvalid && w_tready;
+		if(in_accepted)  in_words++;
+		if(w_accepted)   w_beats++;
+		if(rst_n && out_tvalid && out_tready) begin
+			if(!running || (received >= target*NF)) begin
+				errors++;
+				if(errors < 5)  $display("%m: spurious output beat (received=%0d)", received);
+			end
+			else begin
+				for(int pe = 0; pe < PE; pe++) begin
+					automatic logic [ACCU_WIDTH-1:0]  got = out_tdata[pe*ACCU_WIDTH +: ACCU_WIDTH];
+					automatic logic [ACCU_WIDTH-1:0]  ref_val = expected(received / NF, (received % NF)*PE + pe);
+					if(got !== ref_val) begin
+						errors++;
+						if(errors < 5)  $display("%m: vector %0d, row %0d: got %0d, expected %0d", received / NF, (received % NF)*PE + pe, $signed(got), $signed(ref_val));
+					end
+				end
+			end
+			received++;
+		end
+	end
+
+	// Drivers act at the falling edge: hold a pending beat until it is accepted
+	always @(negedge clk) begin
+		if(!rst_n) begin
+			in_tvalid <= 0; in_tdata <= 'x;
+			w_tvalid  <= 0; w_tdata  <= 'x;
+			out_tready <= 0;
+		end
+		else begin
+			if(!in_tvalid || in_accepted) begin
+				if(running && (in_words < target*SF) && (($unsigned($random(seed)) % 100) < density_in)) begin
+					in_tvalid <= 1;
+					in_tdata  <= input_word(in_words);
+				end
+				else begin
+					in_tvalid <= 0;
+					in_tdata  <= 'x;
+				end
+			end
+			// the weights repeat for every input vector, like the output of a memstream
+			if(!w_tvalid || w_accepted) begin
+				if(running && (($unsigned($random(seed)) % 100) < density_w)) begin
+					w_tvalid <= 1;
+					w_tdata  <= WSW_BA'(beats[w_beats % num_beats]);
+				end
+				else begin
+					w_tvalid <= 0;
+					w_tdata  <= 'x;
+				end
+			end
+			out_tready <= (($unsigned($random(seed)) % 100) < density_out);
+		end
+	end
+
+	task automatic run_round(input int vectors, input int din, input int dw, input int dout);
+		for(int v = 0; v < vectors; v++) begin
+			for(int c = 0; c < MW; c++)  inputs[v][c] = SA? rand_range(-(1 << (AW-1)), (1 << (AW-1)) - 1) : rand_range(0, (1 << AW) - 1);
+		end
+		in_words = 0; w_beats = 0; received = 0;
+		target = vectors;
+		density_in = din; density_w = dw; density_out = dout;
+		running = 1;
+		wait(received == vectors*NF);
+		// drain: nothing else may come out, and the weights of the last vector are used up
+		density_in = 0; density_w = 0; density_out = 100;
+		repeat(32) @(posedge clk);
+		if(w_beats != vectors*num_beats) begin
+			errors++;
+			$display("%m: consumed %0d weight beats for %0d vectors of %0d beats each", w_beats, vectors, num_beats);
+		end
+		running = 0;
+		density_out = 0;
+		@(posedge clk);
+	endtask
+
+	task automatic reset();
+		#1 rst_n = 0;
+		repeat(3) @(posedge clk);
+		#1 rst_n = 1;
+		repeat(2) @(posedge clk);
+	endtask
+
+	initial begin
+		init_weights();
+		encode_sfcsr();
+		repeat(3) @(posedge clk);
+		#1 rst_n = 1;
+		repeat(2) @(posedge clk);
+
+		// everything available, choking output: exercises the lock and the queue bound
+		run_round(VECTORS, 100, 100, 20);
+		// balanced
+		run_round(VECTORS, 60, 60, 60);
+		// starved for input words
+		run_round(VECTORS, 15, 100, 100);
+		// starved for weights
+		run_round(VECTORS, 100, 15, 100);
+		// bursty output ready
+		run_round(VECTORS, 90, 90, 5);
+
+		// reset in the middle of traffic, then a fresh round: the weight source
+		// restarts from its first beat like a memstream does
+		for(int c = 0; c < MW; c++)  inputs[0][c] = 0;
+		in_words = 0; w_beats = 0; received = 0; target = 1;
+		density_in = 100; density_w = 100; density_out = 0; running = 1;
+		repeat(SF/2 + num_beats/2 + 2) @(posedge clk);
+		running = 0;
+		reset();
+		run_round(VECTORS, 80, 80, 50);
+
+		// throughput without back-pressure: the larger of the input words and
+		// the weight beats per vector, measured between the first and the last
+		// output beat of the final VECTORS-1 vectors
+		begin
+			automatic int  period = SF > num_beats? SF : num_beats;
+			automatic time  t_first, t_last;
+			reset();
+			for(int v = 0; v < VECTORS; v++) begin
+				for(int c = 0; c < MW; c++)  inputs[v][c] = SA? rand_range(-(1 << (AW-1)), (1 << (AW-1)) - 1) : rand_range(0, (1 << AW) - 1);
+			end
+			in_words = 0; w_beats = 0; received = 0; target = VECTORS;
+			density_in = 100; density_w = 100; density_out = 100; running = 1;
+			wait(received == NF);
+			t_first = $time;
+			wait(received == VECTORS*NF);
+			t_last = $time;
+			if((t_last - t_first) != 10*period*(VECTORS-1)) begin
+				errors++;
+				$display("%m: %0d vectors took %0d cycles, expected %0d (SF=%0d, beats=%0d)",
+					VECTORS-1, (t_last - t_first)/10, period*(VECTORS-1), SF, num_beats);
+			end
+			repeat(32) @(posedge clk);
+			running = 0;
+		end
+
+		if(errors == 0)  $display("%m: OK (SF=%0d, NF=%0d, beats=%0d of %0d dense steps)", SF, NF, num_beats, NF*SF);
+		else             $display("%m: %0d errors (SF=%0d, NF=%0d, beats=%0d)", errors, SF, NF, num_beats);
+		done = 1;
+	end
+
+endmodule : tb_instance
