@@ -1,0 +1,216 @@
+"""SF-CSR, a compressed form of the weights of a folded matrix-vector layer.
+
+A folded layer with a weight matrix of ``rows`` outputs times ``cols`` inputs computes PE
+rows at a time, a *row group*, and receives its input as ``cols / SIMD`` *input words* of
+SIMD elements each: input ``c`` is element ``c % SIMD`` (its *lane*) of input word
+``c // SIMD``. The dense schedule spends one step on every row group and input word,
+whether the PE x SIMD weights of that step are zero or not.
+
+SF-CSR (synapse-folded compressed sparse rows) keeps the PE x SIMD *slots* of this
+datapath, one multiplier per row of the group and lane, but only stores the nonzero
+weights. Slot ``(pe, lane)`` handles the nonzero weights of row ``pe`` of the group that
+lie in the columns of its lane, in the order of their columns. Each of them is stored as
+its value ``val`` and the index ``sfidx`` of the input word it is multiplied with. Since
+the lane of a weight is that of its slot, a slot selects among whole input words and never
+among the elements of one.
+
+The weights are stored as a sequence of *beats*. A beat holds one ``(sfidx, val)`` pair for
+each of the PE x SIMD slots, and a row group takes as many beats as its fullest slot has
+nonzero weights, at least one. Slots that run out of weights earlier are padded with
+``val = 0``, which contributes nothing to the result. The flag ``last`` marks the final
+beat of every row group.
+
+A layer therefore needs ``sum(sfcsr_group_beats(...))`` beats per input vector instead of
+the ``(rows / PE) * (cols / SIMD)`` steps of the dense schedule. A matrix without zeros
+needs exactly as many beats as steps.
+
+Everything here is independent of ONNX and FINN node objects.
+"""
+
+import numpy as np
+from dataclasses import dataclass
+
+from finn.util.exception import FINNInternalError
+
+
+def sfidx_width(num_input_words: int) -> int:
+    """Return the number of bits of an index that selects one of ``num_input_words``.
+
+    The index of a single input word still takes one bit.
+    """
+    return max(1, (num_input_words - 1).bit_length())
+
+
+def sfcsr_word_width(pe: int, simd: int, num_input_words: int, weight_bits: int) -> int:
+    """Return the number of bits of one SF-CSR beat.
+
+    A beat holds a weight and an input word index for each of the PE x SIMD slots, plus
+    the ``last`` flag.
+    """
+    return pe * simd * (weight_bits + sfidx_width(num_input_words)) + 1
+
+
+@dataclass(frozen=True, eq=False)
+class SFCSRWeights:
+    """Weight matrix of a folded layer in SF-CSR form, see the module documentation.
+
+    Attributes:
+        sfidx: Index of the input word that each slot reads, shape (beats, PE, SIMD).
+            0 for padded slots.
+        val: Weight of each slot, shape (beats, PE, SIMD). 0 for padded slots.
+        last: Whether a beat is the final one of its row group, shape (beats,).
+        num_input_words: Number of input words per input vector, ``cols / SIMD``.
+    """
+
+    sfidx: np.ndarray
+    val: np.ndarray
+    last: np.ndarray
+    num_input_words: int
+
+    @property
+    def beats(self) -> int:
+        """Number of beats of all row groups together."""
+        return int(self.val.shape[0])
+
+    @property
+    def pe(self) -> int:
+        """Number of rows per row group."""
+        return int(self.val.shape[1])
+
+    @property
+    def simd(self) -> int:
+        """Number of inputs per input word."""
+        return int(self.val.shape[2])
+
+    @property
+    def groups(self) -> int:
+        """Number of row groups."""
+        return int(np.count_nonzero(self.last))
+
+    @property
+    def rows(self) -> int:
+        """Number of rows (outputs) of the weight matrix."""
+        return self.groups * self.pe
+
+    @property
+    def cols(self) -> int:
+        """Number of columns (inputs) of the weight matrix."""
+        return self.num_input_words * self.simd
+
+    @property
+    def group_of_beat(self) -> np.ndarray:
+        """Index of the row group that each beat belongs to, shape (beats,)."""
+        return np.cumsum(self.last) - self.last
+
+    @property
+    def group_beats(self) -> np.ndarray:
+        """Number of beats of each row group, shape (groups,)."""
+        return np.diff(np.flatnonzero(self.last), prepend=-1)
+
+    def word_width(self, weight_bits: int) -> int:
+        """Return the number of bits of one beat for weights of ``weight_bits`` bits."""
+        return sfcsr_word_width(self.pe, self.simd, self.num_input_words, weight_bits)
+
+
+def _nonzero_slots(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
+    """Return which weights are nonzero, as (row groups, PE, input words, SIMD)."""
+    if matrix.ndim != 2:
+        raise FINNInternalError(f"SF-CSR needs a weight matrix, got {matrix.ndim} dimensions")
+    rows, cols = matrix.shape
+    if pe <= 0 or simd <= 0 or rows % pe != 0 or cols % simd != 0:
+        raise FINNInternalError(
+            f"SF-CSR needs PE to divide the rows and SIMD to divide the columns of the weight "
+            f"matrix, got PE={pe}, SIMD={simd} for {rows} rows and {cols} columns"
+        )
+    return (matrix != 0).reshape(rows // pe, pe, cols // simd, simd)
+
+
+def _group_beats(nonzero: np.ndarray) -> np.ndarray:
+    """Return the beats of each row group for the nonzero mask of :func:`_nonzero_slots`."""
+    slot_nonzeros = nonzero.sum(axis=2)
+    return np.maximum(slot_nonzeros.max(axis=(1, 2), initial=0), 1)
+
+
+def sfcsr_group_beats(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
+    """Return how many beats each row group of a weight matrix takes in SF-CSR form.
+
+    This is the largest number of nonzero weights that any of the PE x SIMD slots of the
+    group has to handle, and one for a group without nonzero weights. Their sum is the
+    number of beats of the whole matrix, without encoding it.
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        pe: Number of rows per row group, has to divide the rows.
+        simd: Number of inputs per input word, has to divide the columns.
+
+    Returns:
+        The number of beats of each row group, shape (rows / PE,).
+    """
+    return _group_beats(_nonzero_slots(matrix, pe, simd))
+
+
+def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int) -> SFCSRWeights:
+    """Convert a weight matrix into SF-CSR form for the given folding.
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        pe: Number of rows per row group, has to divide the rows.
+        simd: Number of inputs per input word, has to divide the columns.
+
+    Returns:
+        The SF-CSR form of the matrix, with ``val`` in the data type of the matrix.
+    """
+    nonzero = _nonzero_slots(matrix, pe, simd)
+    group_beats = _group_beats(nonzero)
+    first_beat = np.cumsum(group_beats) - group_beats
+    beats = int(group_beats.sum())
+    sfidx = np.zeros((beats, pe, simd), dtype=np.int64)
+    val = np.zeros((beats, pe, simd), dtype=matrix.dtype)
+    # the position of a nonzero weight among the nonzero weights of its slot is the beat of
+    # its row group that it is stored in
+    position = np.cumsum(nonzero, axis=2) - 1
+    group, row, word, lane = np.nonzero(nonzero)
+    beat = first_beat[group] + position[group, row, word, lane]
+    sfidx[beat, row, lane] = word
+    val[beat, row, lane] = matrix.reshape(nonzero.shape)[group, row, word, lane]
+    last = np.zeros(beats, dtype=bool)
+    last[first_beat + group_beats - 1] = True
+    return SFCSRWeights(sfidx=sfidx, val=val, last=last, num_input_words=nonzero.shape[2])
+
+
+def decode_sfcsr(weights: SFCSRWeights) -> np.ndarray:
+    """Convert weights in SF-CSR form back into a weight matrix of shape (rows, cols)."""
+    matrix = np.zeros((weights.rows, weights.cols), dtype=weights.val.dtype)
+    beat, row, lane = np.nonzero(weights.val)
+    rows = weights.group_of_beat[beat] * weights.pe + row
+    cols = weights.sfidx[beat, row, lane] * weights.simd + lane
+    matrix[rows, cols] = weights.val[beat, row, lane]
+    return matrix
+
+
+def sfcsr_matvec(weights: SFCSRWeights, vector: np.ndarray) -> np.ndarray:
+    """Multiply weights in SF-CSR form with an input vector, following the beats.
+
+    Every slot of every beat multiplies its weight with the element of its lane of the
+    input word that its index selects, and the products of a row are accumulated over the
+    lanes and the beats of its row group. This is the computation of a layer that
+    processes SF-CSR weights, and equals ``decode_sfcsr(weights) @ vector``.
+
+    Args:
+        weights: Weights in SF-CSR form.
+        vector: Input vector of shape (cols,).
+
+    Returns:
+        The output vector of shape (rows,).
+    """
+    vector = np.asarray(vector)
+    if vector.shape != (weights.cols,):
+        raise FINNInternalError(
+            f"SF-CSR weights for {weights.cols} inputs applied to an input of shape "
+            f"{vector.shape}"
+        )
+    cols = weights.sfidx * weights.simd + np.arange(weights.simd)
+    row_products = (weights.val * vector[cols]).sum(axis=2)
+    accumulators = np.zeros((weights.groups, weights.pe), dtype=row_products.dtype)
+    np.add.at(accumulators, weights.group_of_beat, row_products)
+    return accumulators.reshape(weights.rows)
