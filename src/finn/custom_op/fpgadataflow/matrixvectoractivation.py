@@ -517,15 +517,15 @@ class MVAU(MemStreamOp):
             return 0
         return self.mh // self.pe
 
+    def _weight_memory_shape(self) -> tuple[float, int]:
+        """Return the depth in words and the width in bits of the weight memory."""
+        depth = (self.mw * self.mh) / (self.simd * self.pe)
+        width = self.simd * self.get_input_datatype(1).bitwidth() * self.pe
+        return depth, width
+
     def uram_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
         """Estimate the number of URAMs used for weight storage."""
-        p = self.pe
-        q = self.simd
-        w = self.get_input_datatype(1).bitwidth()
-        d_in = self.mw
-        d_out = self.mh
-        omega = (d_in * d_out) / (q * p)
-        mem_width = q * w * p
+        omega, mem_width = self._weight_memory_shape()
         mmode = self.mem_mode
         mstyle = self.ram_style
         if (
@@ -548,13 +548,7 @@ class MVAU(MemStreamOp):
         - 12. Sep 2018.
         """
         # TODO add in/out FIFO contributions
-        p = self.pe
-        q = self.simd
-        w = self.get_input_datatype(1).bitwidth()
-        d_in = self.mw
-        d_out = self.mh
-        omega = (d_in * d_out) / (q * p)
-        mem_width = q * w * p
+        omega, mem_width = self._weight_memory_shape()
         mmode = self.mem_mode
         mstyle = self.ram_style
         if (
