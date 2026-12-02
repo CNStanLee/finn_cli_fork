@@ -30,7 +30,7 @@
 
 This module provides an RTL-based implementation of the Matrix Vector Activation
 Unit for FPGA acceleration, supporting features like double-pumped DSPs, tiled
-compute (TH > 1) and various weight memory modes.
+compute (TH > 1), sparse weights in SF-CSR form and various weight memory modes.
 """
 
 import math
@@ -38,6 +38,7 @@ import numpy as np
 import shutil
 from onnx import GraphProto, NodeProto
 from pathlib import Path
+from qonnx.core.datatype import DataType
 from qonnx.core.modelwrapper import ModelWrapper
 from typing import TYPE_CHECKING, Literal, cast
 
@@ -55,6 +56,7 @@ from finn.util.basic import get_dsp_block, get_dsp_datapath_limits
 from finn.util.data_packing import npy_to_rtlsim_input, rtlsim_output_to_npy
 from finn.util.exception import FINNInternalError, FINNUserError
 from finn.util.settings import get_settings
+from finn.util.sfcsr import encode_sfcsr, pack_sfcsr_beats, sfcsr_group_beats, sfcsr_word_width
 
 if TYPE_CHECKING:
     from finn.custom_op.fpgadataflow.rtl.da_codegen import DACore
@@ -99,6 +101,11 @@ _RTL_SOURCES_TILED = [
     "mvu_tiled_axi.sv",
 ]
 
+# finn-rtllib/mvu_sfcsr source of the sparse MVU core (weight_format=sfcsr)
+_RTL_SOURCES_SFCSR = ["mvu_sfcsr_axi.sv"]
+# resType to the MULT_STYLE parameter of the sparse MVU core
+_SFCSR_MULT_STYLE = {"auto": 0, "lut": 1, "dsp": 2}
+
 # Coarse LUT estimate per weight and operand bit for the distributed-arithmetic
 # core before the alkaid solution (da_cost) is available; ~1 LUT per (W+A) per
 # weight matches the dense 4-bit/8-bit results reported for da4ml.
@@ -136,6 +143,16 @@ class MVAU_rtl(MVAU, RTLBackend):
             "da_adders": ("i", False, 0),
             "da_depth": ("f", False, 0.0),
             "da_latency_cycles": ("i", False, 0),
+            # --- sparse weights (mem_mode=internal_decoupled) ---
+            # dense: the weight memory holds one weight per PE x SIMD slot and step of
+            #        the folded schedule
+            # sfcsr: it only holds the nonzero weights, in SF-CSR form (finn.util.sfcsr),
+            #        which the sparse core of finn-rtllib/mvu_sfcsr processes
+            "weight_format": ("s", False, "dense", {"dense", "sfcsr"}),
+            # SF-CSR beats per input vector and the folding [PE, SIMD] they were counted
+            # for, written by prepare_sfcsr (read-only)
+            "sfcsr_beats": ("i", False, 0),
+            "sfcsr_folding": ("ints", False, []),
         }
         my_attrs.update(MVAU.get_nodeattr_types(self))
         my_attrs.update(RTLBackend.get_nodeattr_types(self))
@@ -147,8 +164,11 @@ class MVAU_rtl(MVAU, RTLBackend):
         return cast("int", self.get_nodeattr("pumpedCompute"))
 
     def _rtllib_dir(self) -> Path:
-        """Return the finn-rtllib directory of the MVU core (mvu, mvu_tiled or mvu_da)."""
-        core = "mvu_da" if self._is_da_mode() else "mvu_tiled" if self.th > 1 else "mvu"
+        """Return the finn-rtllib directory of the MVU core (mvu, mvu_tiled, mvu_da, mvu_sfcsr)."""
+        if self._is_sfcsr_mode():
+            core = "mvu_sfcsr"
+        else:
+            core = "mvu_da" if self._is_da_mode() else "mvu_tiled" if self.th > 1 else "mvu"
         return Path(get_settings().finn_rtllib) / core
 
     # ------------------------------------------------------------------
@@ -339,6 +359,250 @@ class MVAU_rtl(MVAU, RTLBackend):
             ]
         return [*files, "mvu_da_axi.sv"]
 
+    # ------------------------------------------------------------------
+    # Sparse core on SF-CSR weights (weight_format=sfcsr)
+    # ------------------------------------------------------------------
+    def _is_sfcsr_mode(self) -> bool:
+        """Return True if this node processes its weights in SF-CSR form."""
+        return self.get_nodeattr("weight_format") == "sfcsr"
+
+    def _check_sfcsr_constraints(self, model: ModelWrapper | None = None) -> None:
+        """Raise a FINNUserError naming the first violated requirement of the sparse core
+        (only meaningful in SF-CSR mode).
+
+        Args:
+            model: ONNX model wrapper, used to check for static weights if given.
+        """
+        name = self.onnx_node.name
+        hint = " (MVAU_rtl with weight_format=sfcsr)"
+        idt = self.get_input_datatype(0)
+        wdt = self.get_input_datatype(1)
+        checks = [
+            (
+                self.mem_mode == "internal_decoupled",
+                f"{name}: the sparse MVU{hint} reads its weights from an on-chip memory, "
+                f"set mem_mode to internal_decoupled instead of {self.mem_mode}.",
+            ),
+            (
+                self.no_activation == 1,
+                f"{name}: the sparse MVU{hint} requires standalone thresholds (noActivation=1).",
+            ),
+            (
+                self.binary_xnor_mode == 0,
+                f"{name}: the sparse MVU{hint} does not support binaryXnorMode, whose "
+                "weights are never zero.",
+            ),
+            (
+                idt.is_integer() and idt != DataType["BIPOLAR"],
+                f"{name}: the sparse MVU{hint} needs integer activations other than BIPOLAR, "
+                f"got {idt.name}.",
+            ),
+            (
+                wdt.is_integer() and wdt != DataType["BIPOLAR"],
+                f"{name}: the sparse MVU{hint} needs integer weights other than BIPOLAR, "
+                f"which are never zero, got {wdt.name}.",
+            ),
+            (
+                self.runtime_writeable_weights == 0,
+                f"{name}: the weight memory of the sparse MVU{hint} holds the weights in "
+                "SF-CSR form, runtime_writeable_weights is not possible.",
+            ),
+            (
+                self.mlo_max_iter == 0,
+                f"{name}: the sparse MVU{hint} cannot be used inside a loop body with "
+                "per-iteration weights.",
+            ),
+            (
+                self.th == 1,
+                f"{name}: the sparse MVU{hint} does not support tiling (TH>1).",
+            ),
+            (
+                self.pumped_compute == 0 and self.pumped_memory == 0,
+                f"{name}: the sparse MVU{hint} does not support clock pumping.",
+            ),
+            (
+                model is None or model.get_initializer(self.onnx_node.input[1]) is not None,
+                f"{name}: the sparse MVU{hint} requires static weights (initializer).",
+            ),
+        ]
+        for ok, msg in checks:
+            if not ok:
+                raise FINNUserError(msg)
+
+    def _sfcsr_matrix(self, model: ModelWrapper) -> np.ndarray:
+        """Return the weights as a matrix of shape (MH, MW), one row per output."""
+        return cast("np.ndarray", model.get_initializer(self.onnx_node.input[1])).T
+
+    def prepare_sfcsr(self, model: ModelWrapper) -> None:
+        """Count the SF-CSR beats of the weights for the current folding.
+
+        The number of beats per input vector depends on the weights, which only the model
+        holds. It is stored in the attribute ``sfcsr_beats`` so that the cycle and
+        resource estimates of this node can use it. The count is tied to the folding: after
+        PE or SIMD have changed, the estimates fall back to the dense schedule until this
+        is called again. It has to be called again after changing the weights as well; the
+        code generation does so on its own.
+
+        Args:
+            model: ONNX model wrapper holding the weight initializer.
+        """
+        self._check_sfcsr_constraints(model)
+        self.check_folding()
+        beats = sfcsr_group_beats(self._sfcsr_matrix(model), self.pe, self.simd).sum()
+        self.set_nodeattr("sfcsr_beats", int(beats))
+        self.set_nodeattr("sfcsr_folding", [self.pe, self.simd])
+
+    def _sfcsr_beats(self) -> int:
+        """Return the SF-CSR beats per input vector.
+
+        As long as prepare_sfcsr has not run for the current folding, this is the number
+        of steps of the dense schedule, which no weight matrix exceeds.
+        """
+        beats = cast("int", self.get_nodeattr("sfcsr_beats"))
+        counted_for = list(cast("list[int]", self.get_nodeattr("sfcsr_folding")))
+        if beats > 0 and counted_for == [self.pe, self.simd]:
+            return beats
+        return self.calc_wmem()
+
+    def get_instream_width(self, ind: int = 0) -> int:
+        """Return the width of input stream ``ind`` in bits.
+
+        In SF-CSR mode the weight stream (``ind=1``) carries one SF-CSR beat per word.
+        """
+        if ind == 1 and self._is_sfcsr_mode():
+            weight_bits = self.get_input_datatype(1).bitwidth()
+            return sfcsr_word_width(self.pe, self.simd, self.mw // self.simd, weight_bits)
+        return super().get_instream_width(ind)
+
+    def memstream_depth(self) -> int:
+        """Return the words of the weight memory: the SF-CSR beats in SF-CSR mode."""
+        if self._is_sfcsr_mode():
+            return self._sfcsr_beats()
+        return super().memstream_depth()
+
+    def _weight_memory_shape(self) -> tuple[float, int]:
+        """Return the depth in words and the width in bits of the weight memory."""
+        if self._is_sfcsr_mode():
+            return self._sfcsr_beats(), self.get_instream_width(1)
+        return super()._weight_memory_shape()
+
+    def get_exp_cycles(self) -> int:
+        """Return the expected cycles per frame.
+
+        The sparse core receives the next input vector while it processes the current
+        one, so that an input vector takes the larger of its MW/SIMD input words and its
+        SF-CSR beats.
+        """
+        if self._is_sfcsr_mode():
+            input_words = self.mw // self.simd
+            return int(max(input_words, self._sfcsr_beats()) * np.prod(self.num_input_vectors))
+        return super().get_exp_cycles()
+
+    def generate_params(
+        self, model: ModelWrapper, path: str | Path, fpgapart: str | None = None
+    ) -> None:
+        """Write the parameter files of this node into ``path``.
+
+        In SF-CSR mode this is ``memblock.dat``, the image of the weight memory with one
+        SF-CSR beat per line.
+
+        Args:
+            model: FINN ModelWrapper containing this node.
+            path: Output directory for the generated files.
+            fpgapart: Target FPGA part (unused).
+        """
+        if not self._is_sfcsr_mode():
+            super().generate_params(model, path, fpgapart)
+            return
+        self.prepare_sfcsr(model)
+        weights = encode_sfcsr(self._sfcsr_matrix(model), self.pe, self.simd)
+        words = pack_sfcsr_beats(weights, self.get_input_datatype(1).bitwidth())
+        digits = math.ceil(self.get_instream_width(1) / 4)
+        (Path(path) / "memblock.dat").write_text("".join(f"{word:0{digits}x}\n" for word in words))
+
+    def _generate_hdl_sfcsr(self, model: ModelWrapper, fpgapart: str, code_gen_dir: str) -> None:
+        """Generate the weight memory image, the wrapper of the sparse core and its memstream.
+
+        Args:
+            model: ONNX model wrapper holding the weight initializer.
+            fpgapart: Target FPGA part number.
+            code_gen_dir: Directory the files are written to.
+        """
+        # checks the constraints and counts the beats that size the weight memory
+        self.generate_params(model, code_gen_dir)
+        top = self.get_verilog_top_module_name()
+        # save top module name so we can refer to it after this node has been renamed
+        self.set_nodeattr("gen_top_module", top)
+        idt = self.get_input_datatype(0)
+        wdt = self.get_input_datatype(1)
+        odt = self.get_output_datatype()
+        input_words = self.mw // self.simd
+        code_gen_dict = {
+            "$MODULE_NAME_AXI_WRAPPER$": top,
+            "$MW$": str(self.mw),
+            "$MH$": str(self.mh),
+            "$PE$": str(self.pe),
+            "$SIMD$": str(self.simd),
+            "$ACTIVATION_WIDTH$": str(idt.bitwidth()),
+            "$WEIGHT_WIDTH$": str(wdt.bitwidth()),
+            "$ACCU_WIDTH$": str(odt.bitwidth()),
+            "$SIGNED_ACTIVATIONS$": str(int(idt.signed())),
+            "$SIGNED_WEIGHTS$": str(int(wdt.signed())),
+            "$SIGNED_OUTPUT$": str(int(odt.signed())),
+            "$MULT_STYLE$": str(_SFCSR_MULT_STYLE[self.res_type]),
+            "$SFIDX_WIDTH$": str(max(1, (input_words - 1).bit_length())),
+        }
+        template_wrapper = (self._rtllib_dir() / "mvu_sfcsr_axi_wrapper.v").read_text()
+        for key, val in code_gen_dict.items():
+            template_wrapper = template_wrapper.replace(key, val)
+        (Path(code_gen_dir) / f"{top}_wrapper.v").write_text(template_wrapper)
+
+        # the memstream of the weight memory, sized by memstream_depth and the stream width
+        self.generate_infra_hdl(fpgapart)
+
+        # set ipgen_path and ip_path so that HLS-Synth transformation
+        # and stich_ip transformation do not complain
+        self.set_nodeattr("ipgen_path", code_gen_dir)
+        self.set_nodeattr("ip_path", code_gen_dir)
+
+    def _get_sfcsr_file_list(self, abspath: bool) -> list[str]:
+        """Return the wrapper and the source of the sparse core.
+
+        Args:
+            abspath: If True, return absolute paths, otherwise file names only.
+        """
+        top = cast("str", self.get_nodeattr("gen_top_module"))
+        if abspath:
+            code_gen_dir = Path(cast("str", self.get_nodeattr("code_gen_dir_ipgen")))
+            return [str(code_gen_dir / f"{top}_wrapper.v")] + [
+                str(self._rtllib_dir() / f) for f in _RTL_SOURCES_SFCSR
+            ]
+        return [f"{top}_wrapper.v", *_RTL_SOURCES_SFCSR]
+
+    def _lut_estimation_sfcsr(self) -> int:
+        """Estimate the LUTs of the sparse core from its structure.
+
+        The terms follow the datapath of ``mvu_sfcsr_axi.sv``. They have not been
+        calibrated against synthesis results yet.
+        """
+        p = self.pe
+        q = self.simd
+        w = self.get_input_datatype(1).bitwidth()
+        a = self.get_input_datatype(0).bitwidth()
+        acc = self.get_output_datatype().bitwidth()
+        input_words = self.mw // q
+        # activation memories: both banks, one read port per slot, 64 entries per LUT
+        activation_luts = p * q * a * math.ceil(2 * input_words / 64)
+        # one LUT per partial product bit unless the multipliers are mapped to DSPs
+        mult_luts = 0 if self.res_type == "dsp" else p * q * w * a
+        addertree_luts = p * (q - 1) * (w + a + 2)
+        # accumulator and SRL output queue
+        acc_luts = 2 * p * acc
+        weight_luts = 0
+        if self.ram_style == "distributed":
+            weight_luts = self.get_instream_width(1) * math.ceil(self._sfcsr_beats() / 64)
+        return int(activation_luts + mult_luts + addertree_luts + acc_luts + weight_luts)
+
     def adapt_for_loop_body(self, input_types: "list[LoopBodyInputType]") -> None:  # noqa: ARG002
         """Adapt MVAU_rtl for loop body execution.
 
@@ -402,7 +666,15 @@ class MVAU_rtl(MVAU, RTLBackend):
             nbits = self.get_instream_width()
             inp = npy_to_rtlsim_input(f"{code_gen_dir}/input_0.npy", export_idt, nbits)
             super().reset_rtlsim(sim)
-            if mem_mode in [
+            if self._is_sfcsr_mode():
+                # the weight memory image, replayed for every input vector like its memstream
+                image = (Path(code_gen_dir) / "memblock.dat").read_text().split()
+                wei = [int(word, 16) for word in image]
+                io_dict = {
+                    "inputs": {"in0": inp, "in1": wei * int(np.prod(self.num_input_vectors))},
+                    "outputs": {"out0": []},
+                }
+            elif mem_mode in [
                 "external",
                 "dynamic",
                 "internal_decoupled",
@@ -474,6 +746,8 @@ class MVAU_rtl(MVAU, RTLBackend):
         int
             Estimated number of LUTs needed
         """
+        if self._is_sfcsr_mode():
+            return self._lut_estimation_sfcsr()
         if self._is_da_mode():
             # the flow-control bracket keeps an SRL output queue of one LUT per output bit
             queue_luts = self.mh * self.get_output_datatype().bitwidth()
@@ -533,6 +807,9 @@ class MVAU_rtl(MVAU, RTLBackend):
         """
         if self._is_da_mode():
             return 0
+        if self._is_sfcsr_mode():
+            # one multiplier per slot, in DSPs only on request
+            return self.pe * self.simd if self.res_type == "dsp" else 0
         # multiplication
         p = self.pe
         q = self.simd
@@ -555,6 +832,14 @@ class MVAU_rtl(MVAU, RTLBackend):
             for f in self._get_da_file_list(abspath=True):
                 cmd.append(f"add_files -norecurse {f}")
             cmd.append(f"create_bd_cell -type hier -reference {gen_top_module} {node_name}")
+            return
+        if self._is_sfcsr_mode():
+            # the core next to its memstream inside the hierarchy of the node, no 2x clock
+            for f in self._get_sfcsr_file_list(abspath=True):
+                cmd.append(f"add_files -norecurse {f}")
+            cmd.append(
+                f"create_bd_cell -type hier -reference {gen_top_module} /{node_name}/{node_name}"
+            )
             return
         rtllib_dir = f"{self._rtllib_dir()}/"
         core_sources = _RTL_SOURCES_TILED_IPI if self.th > 1 else _RTL_SOURCES
@@ -665,6 +950,9 @@ class MVAU_rtl(MVAU, RTLBackend):
         if self._is_da_mode():
             # constant weights become the adder graph, no parameter files needed
             self._generate_hdl_da(model, clk, code_gen_dir)
+            return
+        if self._is_sfcsr_mode():
+            self._generate_hdl_sfcsr(model, fpgapart, code_gen_dir)
             return
 
         # Generate params as part of IP preparation
@@ -798,6 +1086,11 @@ class MVAU_rtl(MVAU, RTLBackend):
                 f"{self.onnx_node.name}: prepare_codegen_default is for the DSP-based "
                 "RTL MVU; the distributed-arithmetic core is generated by generate_hdl."
             )
+        if self._is_sfcsr_mode():
+            raise FINNInternalError(
+                f"{self.onnx_node.name}: prepare_codegen_default is for the DSP-based "
+                "RTL MVU; the sparse core is generated by generate_hdl."
+            )
         if self.th > 1:
             template_path = str(self._rtllib_dir() / "mvu_tiled_axi_wrapper.v")
         else:
@@ -847,6 +1140,8 @@ class MVAU_rtl(MVAU, RTLBackend):
         """
         if self._is_da_mode():
             return self._get_da_file_list(abspath)
+        if self._is_sfcsr_mode():
+            return self._get_sfcsr_file_list(abspath)
         if abspath:
             code_gen_dir = cast("str", self.get_nodeattr("code_gen_dir_ipgen")) + "/"
             rtllib_dir = f"{self._rtllib_dir()}/"

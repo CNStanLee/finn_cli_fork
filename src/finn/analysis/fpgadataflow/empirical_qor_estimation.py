@@ -81,10 +81,13 @@ def uncovered_variant(node: NodeProto, inst: HWCustomOp) -> str | None:
     Catches implementation variants that share every categorical feature value with sampled
     variants (so ``QoREstimator.covers`` passes) but are a different circuit: the
     distributed-arithmetic core of ``MVAU_rtl`` with embedded weights is LUT-only, while
-    every sampled RTL MVAU is the DSP-based core with streamed weights.
+    every sampled RTL MVAU is the DSP-based core with streamed weights. The sparse core of
+    ``MVAU_rtl`` on SF-CSR weights has its own datapath and weight memory layout as well.
     """
     if node.op_type == "MVAU_rtl" and inst.get_nodeattr("mem_mode") == "internal_embedded":
         return "distributed-arithmetic MVAU is not covered by the microbenchmark database"
+    if node.op_type == "MVAU_rtl" and inst.get_nodeattr("weight_format") == "sfcsr":
+        return "sparse MVAU on SF-CSR weights is not covered by the microbenchmark database"
     return None
 
 

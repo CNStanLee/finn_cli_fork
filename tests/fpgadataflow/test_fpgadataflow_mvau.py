@@ -74,6 +74,7 @@ from finn.transformation.fpgadataflow.specialize_layers import SpecializeLayers
 from finn.transformation.general import ApplyConfig
 from finn.transformation.streamline.round_thresholds import RoundAndClipThresholds
 from finn.util.basic import is_versal
+from finn.util.sfcsr import sfcsr_group_beats
 from tests.testing_util.test import make_runtime_weight_stream
 
 
@@ -1357,3 +1358,99 @@ def test_fpgadataflow_rtl_mvau_da_with_thresholding(idt_wdt, n_da):
     model.set_metadata_prop("exec_mode", "rtlsim")
     output_stitched = oxe.execute_onnx(model, input_dict)["global_out"]
     assert (output_ref == output_stitched).all(), "stitched-IP rtlsim mismatch"
+
+
+# ---------------------------------------------------------------------------
+# Sparse RTL MVU: MVAU_rtl with weight_format=sfcsr keeps its folding but only
+# stores and processes the nonzero weights (finn-rtllib/mvu_sfcsr).
+# ---------------------------------------------------------------------------
+
+# (MW, MH, PE, SIMD, input datatype, weight datatype, fraction of nonzero weights)
+SFCSR_CONFIGS = [
+    (32, 16, 4, 8, "UINT4", "INT4", 0.15),  # baseline: also run as stitched IP
+    (12, 6, 1, 1, "INT3", "INT5", 0.3),  # a single slot, no adder tree
+    (16, 8, 8, 16, "UINT4", "INT4", 0.5),  # fully unfolded: one beat per input vector
+    (15, 9, 3, 5, "INT4", "INT2", 0.4),  # odd number of lanes
+    (32, 4, 2, 16, "INT8", "INT8", 0.15),  # wide datapath
+    (8, 4, 2, 2, "UINT4", "INT4", 1.0),  # no zeros: as many beats as the dense schedule
+    (64, 8, 4, 4, "UINT4", "INT4", 0.03),  # fewer beats than input words
+]
+
+
+@pytest.mark.parametrize(
+    "mw, mh, pe, simd, idt, wdt, density",
+    SFCSR_CONFIGS,
+    ids=[f"{c[0]}x{c[1]}_pe{c[2]}_simd{c[3]}_{c[4]}x{c[5]}_d{c[6]}" for c in SFCSR_CONFIGS],
+)
+@pytest.mark.fpgadataflow
+@pytest.mark.slow
+@pytest.mark.vivado
+def test_fpgadataflow_rtl_mvau_sfcsr(mw, mh, pe, simd, idt, wdt, density):
+    part, clk_ns = "xczu7ev-ffvc1156-2-e", 4
+    idt, wdt = DataType[idt], DataType[wdt]
+    ofm_h, ofm_w = 3, 3
+    ifm = helper.make_tensor_value_info("ifm", TensorProto.FLOAT, [1, ofm_h, ofm_w, mw])
+    ofm = helper.make_tensor_value_info("ofm", TensorProto.FLOAT, (1, ofm_h, ofm_w, mh))
+    W = gen_finn_dt_tensor(wdt, (mw, mh)) * (np.random.rand(mw, mh) < density)
+    model = make_single_matmul_modelwrapper(ifm, ofm, idt, wdt, W.astype(np.float32))
+    model = model.transform(GiveUniqueNodeNames())
+    model = model.transform(GiveReadableTensorNames())
+
+    A = gen_finn_dt_tensor(
+        model.get_tensor_datatype("global_in"), model.get_tensor_shape("global_in")
+    )
+    input_dict = prepare_inputs(A, idt, wdt, inp_name="global_in")
+    output_matmul = oxe.execute_onnx(model, input_dict)["global_out"]
+
+    model = model.transform(InferQuantizedMatrixVectorActivation())
+    model = model.transform(GiveUniqueNodeNames())
+    model = model.transform(MinimizeWeightBitWidth())
+    model = model.transform(MinimizeAccumulatorWidth())
+    model = model.transform(InferDataTypes())
+    getCustomOp(model.graph.node[0]).set_nodeattr("preferred_impl_style", "rtl")
+    model = model.transform(SpecializeLayers(part))
+    model = model.transform(GiveUniqueNodeNames())
+    assert model.graph.node[0].op_type == "MVAU_rtl"
+    # opt in to the sparse core
+    folding_config = {
+        "Defaults": {},
+        "MVAU_rtl_0": {"SIMD": simd, "PE": pe, "weight_format": "sfcsr", "resType": "lut"},
+    }
+    model = model.transform(ApplyConfig(folding_config))
+
+    model = model.transform(SetExecMode("rtlsim"))
+    model = model.transform(PrepareIP(part, clk_ns))
+    model = model.transform(HLSSynthIP())
+    model = model.transform(PrepareRTLSim())
+    output_mvau_rtl = oxe.execute_onnx(model, input_dict)["global_out"]
+    assert (
+        output_matmul == output_mvau_rtl
+    ).all(), "Output of ONNX model not matching output of node-by-node rtlsim!"
+
+    inst = getCustomOp(model.graph.node[0])
+    W_final = model.get_initializer(model.graph.node[0].input[1])
+    beats = int(sfcsr_group_beats(W_final.T, pe, simd).sum())
+    input_words, dense_steps = mw // simd, (mh // pe) * (mw // simd)
+    assert inst.get_nodeattr("sfcsr_beats") == beats
+    assert beats <= dense_steps
+    if density == 1.0:
+        assert beats == dense_steps
+    assert inst.get_rtl_file_list(abspath=False) == ["MVAU_rtl_0_wrapper.v", "mvu_sfcsr_axi.sv"]
+    # an input vector takes the larger of its input words and its beats, plus the first
+    # vector and the pipeline
+    exp_cycles = model.analysis(exp_cycles_per_layer)[model.graph.node[0].name]
+    cycles_rtlsim = inst.get_nodeattr("cycles_rtlsim")
+    assert exp_cycles == max(input_words, beats) * ofm_h * ofm_w
+    assert 0 < cycles_rtlsim - exp_cycles < input_words + 24
+
+    # stitched-IP rtlsim on the baseline (FIFOs, the memstream with the weight memory image)
+    if (mw, mh, pe, simd) == SFCSR_CONFIGS[0][:4]:
+        model = insert_and_set_fifo_depths(model, part, clk_ns)
+        model = model.transform(PrepareIP(part, clk_ns))
+        model = model.transform(HLSSynthIP())
+        model = model.transform(CreateStitchedIP(part, clk_ns))
+        model.set_metadata_prop("exec_mode", "rtlsim")
+        output_stitched = oxe.execute_onnx(model, input_dict)["global_out"]
+        assert (
+            output_matmul == output_stitched
+        ).all(), "Output of ONNX model not matching output of stitched-IP rtlsim!"

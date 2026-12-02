@@ -1,0 +1,428 @@
+"""Tests for the sparse RTL MVAU on SF-CSR weights (``MVAU_rtl`` with ``weight_format=sfcsr``)
+that run without Vivado: constraints, sizes, estimates and the generated files.
+
+The RTL simulation of the core against the ONNX reference is part of
+``test_fpgadataflow_mvau.py``.
+"""
+
+import pytest
+
+import numpy as np
+from onnx import TensorProto, helper
+from pathlib import Path
+from qonnx.core.datatype import DataType
+from qonnx.core.modelwrapper import ModelWrapper
+from qonnx.custom_op.registry import getCustomOp
+from qonnx.util.basic import qonnx_make_model
+
+from finn.analysis.fpgadataflow.empirical_qor_estimation import uncovered_variant
+from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import MVAU_rtl
+from finn.util.exception import FINNFoldingError, FINNInternalError, FINNUserError
+from finn.util.sfcsr import (
+    SFCSRWeights,
+    decode_sfcsr,
+    sfcsr_group_beats,
+    sfcsr_word_width,
+    sfidx_width,
+)
+
+PART = "xczu7ev-ffvc1156-2-e"
+MW, MH = 32, 16
+PE, SIMD = 4, 8
+
+
+def sparse_weights(seed: int, density: float = 0.15) -> np.ndarray:
+    """Return random INT4 weights of shape (MW, MH), as an MVAU stores them."""
+    rng = np.random.default_rng(seed)
+    values = rng.integers(1, 8, size=(MW, MH)) * rng.choice([-1, 1], size=(MW, MH))
+    return (values * (rng.random((MW, MH)) < density)).astype(np.float32)
+
+
+def make_mvau(
+    weights: np.ndarray | None, variant: str = "rtl", **attrs: int | str | list[int]
+) -> tuple[ModelWrapper, MVAU_rtl]:
+    """Return a model with a single MVAU and the instance of that node.
+
+    The node is an ``MVAU_rtl`` in SF-CSR mode with PE=4 and SIMD=8 unless the attributes
+    say otherwise, and has no weight initializer if ``weights`` is None.
+    """
+    node_attrs = {
+        "MW": MW,
+        "MH": MH,
+        "SIMD": SIMD,
+        "PE": PE,
+        "inputDataType": "UINT4",
+        "weightDataType": "INT4",
+        "outputDataType": "INT16",
+        "ActVal": 0,
+        "binaryXnorMode": 0,
+        "noActivation": 1,
+        "numInputVectors": [1],
+        "mem_mode": "internal_decoupled",
+        "resType": "lut",
+    }
+    if variant == "rtl":
+        node_attrs["weight_format"] = "sfcsr"
+    node_attrs.update(attrs)
+    node = helper.make_node(
+        "MVAU_" + variant,
+        ["inp", "weights"],
+        ["outp"],
+        domain="finn.custom_op.fpgadataflow." + variant,
+        backend="fpgadataflow",
+        name="mvau",
+        **node_attrs,
+    )
+    graph = helper.make_graph(
+        [node],
+        "graph",
+        [helper.make_tensor_value_info("inp", TensorProto.FLOAT, [1, MW])],
+        [helper.make_tensor_value_info("outp", TensorProto.FLOAT, [1, MH])],
+    )
+    model = ModelWrapper(qonnx_make_model(graph))
+    if weights is not None:
+        model.set_initializer("weights", weights)
+    model.set_tensor_datatype("weights", DataType[str(node_attrs["weightDataType"])])
+    return model, getCustomOp(model.graph.node[0])
+
+
+def read_weight_memory(path: Path, pe: int, simd: int, weight_bits: int) -> SFCSRWeights:
+    """Read a weight memory image back into SF-CSR form with plain bit operations."""
+    index_bits = sfidx_width(MW // simd)
+    slots = pe * simd
+    words = [int(line, 16) for line in path.read_text().split()]
+    val = np.zeros((len(words), pe, simd), dtype=np.int64)
+    sfidx = np.zeros((len(words), pe, simd), dtype=np.int64)
+    last = np.zeros(len(words), dtype=bool)
+    for beat, word in enumerate(words):
+        for slot in range(slots):
+            raw = (word >> (slot * weight_bits)) & ((1 << weight_bits) - 1)
+            val[beat, slot // simd, slot % simd] = (
+                raw - (1 << weight_bits) if raw >> (weight_bits - 1) else raw
+            )
+            sfidx[beat, slot // simd, slot % simd] = (
+                word >> (slots * weight_bits + slot * index_bits)
+            ) & ((1 << index_bits) - 1)
+        last[beat] = (word >> (slots * (weight_bits + index_bits))) & 1
+    return SFCSRWeights(sfidx=sfidx, val=val, last=last, num_input_words=MW // simd)
+
+
+@pytest.mark.fpgadataflow
+def test_weight_format_defaults_to_dense() -> None:
+    """Without the attribute an MVAU_rtl keeps the dense weight stream and schedule."""
+    _, inst = make_mvau(sparse_weights(0), weight_format="dense")
+    assert not inst._is_sfcsr_mode()
+    assert inst.get_instream_width(1) == PE * SIMD * 4
+    assert inst.memstream_depth() == (MH // PE) * (MW // SIMD)
+    assert inst.get_exp_cycles() == (MH // PE) * (MW // SIMD)
+    assert inst._rtllib_dir().name == "mvu"
+    _, default = make_mvau(sparse_weights(0))
+    assert default.get_nodeattr_types()["weight_format"][2] == "dense"
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("variant", ["hls", "rtl"])
+@pytest.mark.parametrize(
+    "attrs, bram, uram",
+    [
+        # 16 words of 128 bits
+        ({"ram_style": "block"}, 4, 0),
+        ({"ram_style": "distributed"}, 0, 0),
+        ({"ram_style": "ultra"}, 0, 2),
+        # 512 words of 8 bits
+        ({"ram_style": "block", "PE": 1, "SIMD": 1}, 1, 0),
+        # 32768 words of 128 bits for a 1024 x 1024 matrix
+        ({"ram_style": "block", "MW": 1024, "MH": 1024}, 256, 0),
+        ({"ram_style": "ultra", "MW": 1024, "MH": 1024}, 0, 16),
+    ],
+)
+def test_memory_estimates_of_dense_mvau_are_unchanged(
+    variant: str, attrs: dict, bram: int, uram: int
+) -> None:
+    """The block and ultra RAM estimates of the dense MVAUs match the values derived by hand
+    from the estimation model, which the sparse core shares with a different memory shape."""
+    attrs = {"weightDataType": "INT4", **attrs}
+    if variant == "rtl":
+        attrs["weight_format"] = "dense"
+    else:
+        attrs["PE"] = 4 if attrs.get("PE", PE) == PE else attrs["PE"]
+    _, inst = make_mvau(None, variant=variant, **attrs)
+    pe, simd = inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")
+    mw, mh = inst.get_nodeattr("MW"), inst.get_nodeattr("MH")
+    assert inst._weight_memory_shape() == (mw * mh / (pe * simd), pe * simd * 4)
+    assert inst.bram_estimation(PART) == bram
+    assert inst.uram_estimation(PART) == uram
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_sizes_before_and_after_counting_the_beats(finn_test_seed: int) -> None:
+    """The weight stream carries SF-CSR beats; cycles and memory depth follow their number."""
+    weights = sparse_weights(finn_test_seed)
+    model, inst = make_mvau(weights, numInputVectors=[1, 3, 3])
+    input_words, dense_steps = MW // SIMD, (MH // PE) * (MW // SIMD)
+    word_width = sfcsr_word_width(PE, SIMD, input_words, 4)
+    assert inst._is_sfcsr_mode()
+    assert inst._rtllib_dir().name == "mvu_sfcsr"
+    assert inst.get_instream_width(1) == word_width == PE * SIMD * (4 + 2) + 1
+    assert inst.get_instream_width_padded(1) == 200
+    assert inst.get_instream_width(0) == SIMD * 4
+    # the dense schedule is the upper bound as long as the beats are unknown
+    assert inst.get_nodeattr("sfcsr_beats") == 0
+    assert inst.memstream_depth() == dense_steps
+    assert inst.get_exp_cycles() == dense_steps * 9
+
+    inst.prepare_sfcsr(model)
+    beats = int(sfcsr_group_beats(weights.T, PE, SIMD).sum())
+    assert 0 < beats < dense_steps
+    assert inst.get_nodeattr("sfcsr_beats") == beats
+    assert inst.memstream_depth() == beats
+    assert inst._weight_memory_shape() == (beats, word_width)
+    assert inst.get_exp_cycles() == max(input_words, beats) * 9
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_cycles_are_bounded_by_the_input_words() -> None:
+    """A layer cannot be faster than its input vector arrives."""
+    weights = np.zeros((MW, MH), dtype=np.float32)
+    weights[0, 0] = 3
+    model, inst = make_mvau(weights)
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_beats") == MH // PE  # one beat per row group
+    assert inst.get_exp_cycles() == MW // SIMD
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_beats_follow_the_folding(finn_test_seed: int) -> None:
+    """Counting the beats again after a new folding updates sizes and cycles."""
+    weights = sparse_weights(finn_test_seed)
+    model, inst = make_mvau(weights)
+    inst.prepare_sfcsr(model)
+    folded = inst.get_nodeattr("sfcsr_beats")
+    assert inst.get_nodeattr("sfcsr_folding") == [PE, SIMD]
+    inst.set_nodeattr("PE", 1)
+    inst.set_nodeattr("SIMD", 1)
+    # the count of another folding is not used: back to the dense schedule
+    assert inst.memstream_depth() == MW * MH
+    assert inst.get_exp_cycles() == MW * MH
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_folding") == [1, 1]
+    serial = inst.get_nodeattr("sfcsr_beats")
+    assert serial == int(sfcsr_group_beats(weights.T, 1, 1).sum())
+    assert serial > folded
+    assert inst.get_instream_width(1) == 4 + 5 + 1
+    assert inst.get_exp_cycles() == max(MW, serial)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize(
+    "attrs, message",
+    [
+        ({"mem_mode": "internal_embedded"}, "set mem_mode to internal_decoupled"),
+        ({"mem_mode": "external"}, "set mem_mode to internal_decoupled"),
+        ({"noActivation": 0}, "requires standalone thresholds"),
+        ({"binaryXnorMode": 1}, "does not support binaryXnorMode"),
+        ({"inputDataType": "BIPOLAR"}, "needs integer activations other than BIPOLAR"),
+        ({"inputDataType": "FIXED<8,4>"}, "needs integer activations other than BIPOLAR"),
+        ({"weightDataType": "BIPOLAR"}, "needs integer weights other than BIPOLAR"),
+        ({"runtime_writeable_weights": 1}, "runtime_writeable_weights is not possible"),
+        ({"mlo_max_iter": 2}, "cannot be used inside a loop body"),
+        ({"TH": 2}, "does not support tiling"),
+        ({"pumpedCompute": 1}, "does not support clock pumping"),
+        ({"pumpedMemory": 1}, "does not support clock pumping"),
+    ],
+)
+def test_sfcsr_constraints(attrs: dict, message: str) -> None:
+    """Every requirement of the sparse core is reported with a FINNUserError."""
+    model, inst = make_mvau(sparse_weights(0), **attrs)
+    with pytest.raises(FINNUserError, match=message):
+        inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_beats") == 0
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_requires_static_weights() -> None:
+    """Weights that are not an initializer cannot be converted."""
+    model, inst = make_mvau(None)
+    with pytest.raises(FINNUserError, match="requires static weights"):
+        inst.prepare_sfcsr(model)
+    # without a model only the attributes are checked
+    inst._check_sfcsr_constraints()
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("attrs", [{"PE": 3}, {"SIMD": 5}])
+def test_sfcsr_rejects_illegal_folding(attrs: dict) -> None:
+    """An illegal folding is a folding error, as for the dense MVAU."""
+    model, inst = make_mvau(sparse_weights(0), **attrs)
+    with pytest.raises(FINNFoldingError):
+        inst.prepare_sfcsr(model)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("pe, simd", [(4, 8), (1, 1), (16, 32), (2, 16), (16, 1)])
+def test_sfcsr_weight_memory_image(pe: int, simd: int, finn_test_seed: int, tmp_path: Path) -> None:
+    """The weight memory image holds one beat per line and decodes back to the weights."""
+    weights = sparse_weights(finn_test_seed)
+    model, inst = make_mvau(weights, PE=pe, SIMD=simd)
+    inst.generate_params(model, tmp_path)
+    lines = (tmp_path / "memblock.dat").read_text().split()
+    beats = inst.get_nodeattr("sfcsr_beats")
+    assert beats == int(sfcsr_group_beats(weights.T, pe, simd).sum())
+    assert len(lines) == beats == inst.memstream_depth()
+    digits = -(-inst.get_instream_width(1) // 4)
+    assert all(len(line) == digits for line in lines)
+    stored = read_weight_memory(tmp_path / "memblock.dat", pe, simd, weight_bits=4)
+    assert stored.groups == MH // pe
+    assert np.array_equal(decode_sfcsr(stored), weights.T)
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_generate_params_leaves_dense_files_to_the_dense_mvau(tmp_path: Path) -> None:
+    """Only the weight memory image is written in SF-CSR mode."""
+    model, inst = make_mvau(sparse_weights(0))
+    inst.generate_params(model, tmp_path)
+    assert [path.name for path in tmp_path.iterdir()] == ["memblock.dat"]
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_generated_hdl(finn_test_seed: int, tmp_path: Path) -> None:
+    """The wrapper, the weight memory image and the memstream are generated for the node."""
+    weights = sparse_weights(finn_test_seed)
+    model, inst = make_mvau(weights, inputDataType="INT4")
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    beats = inst.get_nodeattr("sfcsr_beats")
+    assert beats == int(sfcsr_group_beats(weights.T, PE, SIMD).sum())
+
+    assert inst.get_nodeattr("gen_top_module") == "mvau"
+    assert inst.get_nodeattr("ipgen_path") == inst.get_nodeattr("ip_path") == str(tmp_path)
+    wrapper = (tmp_path / "mvau_wrapper.v").read_text()
+    assert "$" not in wrapper
+    assert "module mvau #(" in wrapper
+    assert "mvu_sfcsr_axi #(" in wrapper
+    for line in (
+        "parameter\tMW = 32,",
+        "parameter\tMH = 16,",
+        "parameter\tPE = 4,",
+        "parameter\tSIMD = 8,",
+        "parameter\tACTIVATION_WIDTH = 4,",
+        "parameter\tWEIGHT_WIDTH = 4,",
+        "parameter\tACCU_WIDTH = 16,",
+        "parameter\tSIGNED_ACTIVATIONS = 1,",
+        "parameter\tSIGNED_WEIGHTS = 1,",
+        "parameter\tSIGNED_OUTPUT = 1,",
+        "parameter\tMULT_STYLE = 1,",
+        "parameter\tSFIDX_WIDTH = 2,",
+    ):
+        assert line in wrapper, line
+
+    memstream = (tmp_path / "mvau_memstream_wrapper.v").read_text()
+    assert "module mvau_memstream_wrapper #(" in memstream
+    assert f"parameter  DEPTH = {beats}," in memstream
+    assert "parameter  WIDTH = 200," in memstream
+    assert str(tmp_path / "memblock.dat") in memstream
+    assert len((tmp_path / "memblock.dat").read_text().split()) == beats
+
+    assert inst.get_rtl_file_list(abspath=False) == ["mvau_wrapper.v", "mvu_sfcsr_axi.sv"]
+    absolute = inst.get_rtl_file_list(abspath=True)
+    assert absolute[0] == str(tmp_path / "mvau_wrapper.v")
+    assert absolute[1].endswith("finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv")
+    assert all(Path(path).is_file() for path in absolute)
+    assert any(path.endswith("finn-rtllib/mvu_sfcsr") for path in inst.get_verilog_paths())
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize(
+    "attrs, mult_style, sfidx_bits, signed_act, signed_out",
+    [
+        ({"resType": "auto"}, 0, 2, 0, 1),
+        ({"resType": "dsp"}, 2, 2, 0, 1),
+        ({"SIMD": 32, "outputDataType": "UINT16"}, 1, 1, 0, 0),
+        ({"SIMD": 1, "inputDataType": "INT8"}, 1, 5, 1, 1),
+    ],
+)
+def test_sfcsr_wrapper_parameters(
+    attrs: dict, mult_style: int, sfidx_bits: int, signed_act: int, signed_out: int, tmp_path: Path
+) -> None:
+    """The wrapper parameters follow the attributes and datatypes of the node."""
+    model, inst = make_mvau(sparse_weights(0), **attrs)
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    wrapper = (tmp_path / "mvau_wrapper.v").read_text()
+    assert f"parameter\tMULT_STYLE = {mult_style}," in wrapper
+    assert f"parameter\tSFIDX_WIDTH = {sfidx_bits}," in wrapper
+    assert f"parameter\tSIGNED_ACTIVATIONS = {signed_act}," in wrapper
+    assert f"parameter\tSIGNED_OUTPUT = {signed_out}," in wrapper
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_generate_hdl_checks_the_constraints(tmp_path: Path) -> None:
+    """No files are generated for a node that the sparse core cannot implement."""
+    model, inst = make_mvau(sparse_weights(0), noActivation=0)
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    with pytest.raises(FINNUserError, match="requires standalone thresholds"):
+        inst.generate_hdl(model, PART, 5.0)
+    assert list(tmp_path.iterdir()) == []
+    with pytest.raises(FINNInternalError, match="the sparse core is generated by generate_hdl"):
+        inst.prepare_codegen_default(PART, 5.0)
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_ip_integration_commands(tmp_path: Path) -> None:
+    """The core sits next to its memstream in the hierarchy of the node, without a 2x clock."""
+    model, inst = make_mvau(sparse_weights(0))
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    commands = inst.code_generation_ipi()
+    script = "\n".join(commands)
+    assert "create_bd_cell -type hier mvau" in commands
+    assert "create_bd_cell -type hier -reference mvau /mvau/mvau" in commands
+    assert f"add_files -norecurse {tmp_path / 'mvau_wrapper.v'}" in commands
+    assert any(cmd.endswith("finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv") for cmd in commands)
+    assert "create_bd_cell -type hier -reference mvau_memstream_wrapper /mvau/mvau_wstrm" in script
+    assert (
+        "[get_bd_intf_pins mvau/mvau_wstrm/m_axis_0] [get_bd_intf_pins mvau/mvau/in1_V]" in script
+    )
+    # the 2x clock input of the memstream is tied to the clock, the core has none
+    assert "[get_bd_pins mvau/mvau/ap_clk2x]" not in script
+    assert "mvu_vvu_axi.sv" not in script
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_resource_estimates(finn_test_seed: int) -> None:
+    """The estimates follow the multiplier style and the shape of the weight memory."""
+    weights = sparse_weights(finn_test_seed)
+    model, lut = make_mvau(weights, resType="lut", ram_style="block")
+    lut.prepare_sfcsr(model)
+    beats, word_width = lut.get_nodeattr("sfcsr_beats"), lut.get_instream_width(1)
+    assert lut.dsp_estimation(PART) == 0
+    assert lut.lut_estimation(PART) > 0
+    # 193 bit wide words in up to 512 deep block RAMs of 36 bits
+    assert lut.bram_estimation(PART) == -(-word_width // 36)
+    assert lut.uram_estimation(PART) == 0
+
+    model, dsp = make_mvau(weights, resType="dsp", ram_style="block")
+    dsp.prepare_sfcsr(model)
+    assert dsp.dsp_estimation(PART) == PE * SIMD
+    # one LUT per partial product bit of the 4 x 4 bit multipliers less
+    assert lut.lut_estimation(PART) - dsp.lut_estimation(PART) == PE * SIMD * 4 * 4
+
+    model, distributed = make_mvau(weights, resType="lut", ram_style="distributed")
+    distributed.prepare_sfcsr(model)
+    assert distributed.bram_estimation(PART) == 0
+    assert distributed.lut_estimation(PART) - lut.lut_estimation(PART) == word_width * -(
+        -beats // 64
+    )
+    resources = lut.node_res_estimation(PART)
+    assert resources["LUT"] == lut.lut_estimation(PART)
+    assert resources["DSP"] == 0
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_is_left_to_the_analytical_estimates() -> None:
+    """The empirical QoR models were fitted on the dense RTL MVAU and do not apply."""
+    model, inst = make_mvau(sparse_weights(0))
+    reason = uncovered_variant(model.graph.node[0], inst)
+    assert reason is not None and "SF-CSR" in reason
+    model, dense = make_mvau(sparse_weights(0), weight_format="dense")
+    assert uncovered_variant(model.graph.node[0], dense) is None
