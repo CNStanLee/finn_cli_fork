@@ -20,6 +20,12 @@ nonzero weights, at least one. Slots that run out of weights earlier are padded 
 ``val = 0``, which contributes nothing to the result. The flag ``last`` marks the final
 beat of every row group.
 
+On a weight stream a beat is one word, see :func:`pack_sfcsr_beats`. Slot ``(pe, lane)``
+has the number ``pe * SIMD + lane``, and from the least significant bit the word holds the
+weights of all slots, then their input word indices, then the ``last`` flag::
+
+    [ last | sfidx of slot PE*SIMD-1 ... sfidx of slot 0 | val of slot PE*SIMD-1 ... val of slot 0 ]
+
 A layer therefore needs ``sum(sfcsr_group_beats(...))`` beats per input vector instead of
 the ``(rows / PE) * (cols / SIMD)`` steps of the dense schedule. A matrix without zeros
 needs exactly as many beats as steps.
@@ -214,3 +220,46 @@ def sfcsr_matvec(weights: SFCSRWeights, vector: np.ndarray) -> np.ndarray:
     accumulators = np.zeros((weights.groups, weights.pe), dtype=row_products.dtype)
     np.add.at(accumulators, weights.group_of_beat, row_products)
     return accumulators.reshape(weights.rows)
+
+
+def pack_sfcsr_beats(weights: SFCSRWeights, weight_bits: int) -> list[int]:
+    """Pack every beat of weights in SF-CSR form into one word of a weight stream.
+
+    The layout of a word is given in the module documentation. Negative weights are stored
+    in two's complement.
+
+    Args:
+        weights: Weights in SF-CSR form with integer values.
+        weight_bits: Number of bits of a weight. Every weight has to fit into it, as a
+            signed or as an unsigned number.
+
+    Returns:
+        One integer of ``weights.word_width(weight_bits)`` bits per beat.
+    """
+    val = np.asarray(weights.val)
+    if not np.array_equal(val, np.round(val)):
+        raise FINNInternalError("SF-CSR weights have to be integers to be packed into words")
+    val = val.astype(np.int64)
+    if val.size and not -(1 << (weight_bits - 1)) <= val.min() <= val.max() < (1 << weight_bits):
+        raise FINNInternalError(
+            f"SF-CSR weights from {val.min()} to {val.max()} do not fit into {weight_bits} bits"
+        )
+    index_bits = sfidx_width(weights.num_input_words)
+    beats = weights.beats
+    slots = weights.pe * weights.simd
+
+    def field_bits(values: np.ndarray, bits: int) -> np.ndarray:
+        """Return the bits of every slot value, least significant first, slot 0 first."""
+        slot_bits = (values.reshape(beats, slots, 1) >> np.arange(bits)) & 1
+        return slot_bits.reshape(beats, slots * bits)
+
+    word_bits = np.concatenate(
+        [
+            field_bits(val, weight_bits),
+            field_bits(weights.sfidx.astype(np.int64), index_bits),
+            weights.last.reshape(beats, 1),
+        ],
+        axis=1,
+    ).astype(np.uint8)
+    word_bytes = np.packbits(word_bits, axis=1, bitorder="little")
+    return [int.from_bytes(row.tobytes(), "little") for row in word_bytes]

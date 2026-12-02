@@ -9,6 +9,7 @@ from finn.util.sfcsr import (
     SFCSRWeights,
     decode_sfcsr,
     encode_sfcsr,
+    pack_sfcsr_beats,
     sfcsr_group_beats,
     sfcsr_matvec,
     sfcsr_word_width,
@@ -258,3 +259,85 @@ def test_sfcsr_weights_are_immutable_records() -> None:
     assert isinstance(weights, SFCSRWeights)
     with pytest.raises(AttributeError):
         weights.num_input_words = 3  # type: ignore[misc]
+
+
+def unpack_beat(word: int, pe: int, simd: int, weight_bits: int, index_bits: int) -> tuple:
+    """Take a word of a weight stream apart with plain bit operations as a reference.
+
+    Returns the weights and indices as lists over the slots, with the weights read as
+    signed numbers, and the last flag.
+    """
+    slots = pe * simd
+    vals, idxs = [], []
+    for slot in range(slots):
+        raw = (word >> (slot * weight_bits)) & ((1 << weight_bits) - 1)
+        vals.append(raw - (1 << weight_bits) if raw >> (weight_bits - 1) else raw)
+        idxs.append((word >> (slots * weight_bits + slot * index_bits)) & ((1 << index_bits) - 1))
+    last_bit = slots * (weight_bits + index_bits)
+    assert word >> (last_bit + 1) == 0, "bits beyond the last flag"
+    return vals, idxs, bool((word >> last_bit) & 1)
+
+
+@pytest.mark.util
+def test_pack_sfcsr_beats_small_matrix() -> None:
+    """The words of a small matrix match the bits written down by hand."""
+    matrix = MATRIX.copy()
+    matrix[2, 3] = -3
+    weights = encode_sfcsr(matrix, 2, 2)
+    # 3 weight bits and 1 index bit per slot: weights in bits 0-11, indices in bits 12-15,
+    # the last flag in bit 16
+    assert pack_sfcsr_beats(weights, 3) == [
+        # slot 0 holds the weight 1 of input word 1
+        (1 << 16) | (1 << 12) | 0b001,
+        # slot 0: weight 2 of word 0, slot 1: weight -3 of word 1, slot 3: weight 4 of word 1
+        (1 << 16) | (1 << 15) | (1 << 13) | (0b100 << 9) | (0b101 << 3) | 0b010,
+    ]
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd", FOLDINGS)
+@pytest.mark.parametrize("density", DENSITIES)
+def test_pack_sfcsr_beats_layout(
+    rows: int, cols: int, pe: int, simd: int, density: float, finn_test_seed: int
+) -> None:
+    """Every word holds the weights, the indices and the last flag of its beat."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    weights = encode_sfcsr(matrix, pe, simd)
+    weight_bits = 4  # the weights of random_matrix lie between -7 and 7
+    index_bits = sfidx_width(weights.num_input_words)
+    words = pack_sfcsr_beats(weights, weight_bits)
+    assert len(words) == weights.beats
+    assert all(type(word) is int for word in words)
+    assert max(words).bit_length() <= weights.word_width(weight_bits)
+    for beat, word in enumerate(words):
+        vals, idxs, last = unpack_beat(word, pe, simd, weight_bits, index_bits)
+        assert vals == weights.val[beat].reshape(-1).tolist()
+        assert idxs == weights.sfidx[beat].reshape(-1).tolist()
+        assert last == weights.last[beat]
+
+
+@pytest.mark.util
+def test_pack_sfcsr_beats_accepts_integer_valued_floats_and_unsigned_weights() -> None:
+    """Weights stored as floats are packed like integers, unsigned ones use all bits."""
+    as_float = pack_sfcsr_beats(encode_sfcsr(MATRIX, 2, 2), 4)
+    as_int = pack_sfcsr_beats(encode_sfcsr(MATRIX.astype(np.int64), 2, 2), 4)
+    assert as_float == as_int
+    unsigned = encode_sfcsr(np.array([[15, 0], [0, 8]]), 1, 1)
+    assert [word & 0xF for word in pack_sfcsr_beats(unsigned, 4)] == [15, 8]
+
+
+@pytest.mark.util
+def test_pack_sfcsr_beats_rejects_weights_that_do_not_fit() -> None:
+    """Fractional weights and weights beyond the weight bits cannot be packed."""
+    with pytest.raises(FINNInternalError, match="have to be integers"):
+        pack_sfcsr_beats(encode_sfcsr(np.array([[0.5, 0.0]]), 1, 1), 4)
+    with pytest.raises(FINNInternalError, match="do not fit into 3 bits"):
+        pack_sfcsr_beats(encode_sfcsr(np.array([[8, 0]]), 1, 1), 3)
+    with pytest.raises(FINNInternalError, match="do not fit into 3 bits"):
+        pack_sfcsr_beats(encode_sfcsr(np.array([[-5, 0]]), 1, 1), 3)
+
+
+@pytest.mark.util
+def test_pack_sfcsr_beats_of_matrix_without_rows() -> None:
+    """A matrix without rows has no words."""
+    assert pack_sfcsr_beats(encode_sfcsr(np.zeros((0, 4)), 1, 2), 4) == []
