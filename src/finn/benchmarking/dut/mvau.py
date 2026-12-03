@@ -44,6 +44,7 @@ from finn.transformation.fpgadataflow.minimize_accumulator_width import Minimize
 from finn.transformation.fpgadataflow.minimize_weight_bit_width import MinimizeWeightBitWidth
 from finn.util.basic import MAX_ALLOWED_AP_INT_W, get_dsp_block, get_dsp_datapath_limits, is_versal
 from finn.util.exception import FINNInternalError, FINNUserError
+from finn.util.sfcsr import sfcsr_group_beats
 
 SPARSITY_TYPES = (
     "none",
@@ -86,8 +87,8 @@ class bench_mvau(MicrobenchDUT):
         - Data types: BINARY, BIPOLAR, INT4, INT8, etc. for weights, inputs, and outputs
         - Sparsity: unstructured, structured (row/column), regular patterns
         - Folding: SIMD/PE parameters via the folding factors sf/nf (-1 = maximum)
-        - Backends: HLS (LUT-based) and RTL (DSP-based, or the LUT-only distributed-arithmetic
-          core for embedded weights) implementations
+        - Backends: HLS (LUT-based) and RTL (DSP-based, the LUT-only distributed-arithmetic
+          core for embedded weights, or the sparse core on SF-CSR weights) implementations
         - Memory modes: const, internal_embedded, internal_decoupled
         - Activation functions: configurable threshold-based quantization
     """
@@ -114,6 +115,8 @@ class bench_mvau(MicrobenchDUT):
         "ram_style_thr": "threshold memory: auto, distributed or block",
         "da_hard_dc": "rtl + internal_embedded only: alkaid adder-depth constraint (default 2)",
         "da_latency_cutoff": "rtl + internal_embedded only: alkaid pipelining cutoff (optional)",
+        "weight_format": "rtl + internal_decoupled only: dense (default) or sfcsr (sparse core)",
+        "res_type": "weight_format sfcsr only: multipliers in lut (default), dsp or auto",
     }
 
     @staticmethod
@@ -131,10 +134,25 @@ class bench_mvau(MicrobenchDUT):
         mw, mh, m = int(params["mw"]), int(params["mh"]), int(params.get("m", 1))
         if m > 1 and (simd != mw or pe != mh):
             return "m > 1 not possible for non-max simd/pe"
+        weight_format = params.get("weight_format") or "dense"
+        if weight_format not in ("dense", "sfcsr"):
+            return "weight_format must be dense or sfcsr"
+        if weight_format == "sfcsr" and (
+            backend != "rtl" or params["mem_mode"] != "internal_decoupled"
+        ):
+            return "weight_format sfcsr requires the rtl backend and internal_decoupled mem_mode"
+        if weight_format != "sfcsr" and params.get("res_type") is not None:
+            return "res_type must be unset (weight_format sfcsr only)"
         if backend == "rtl":
             if act is not None:
                 return "MVAU_rtl only supports standalone thresholds"
-            if params["mem_mode"] == "internal_embedded":
+            if weight_format == "sfcsr":
+                # sparse core: its own datapath, without the limits of the DSP-based one
+                if wdt == DataType["BIPOLAR"]:
+                    return "MVAU_rtl with SF-CSR weights does not support BIPOLAR weights"
+                if params.get("res_type") not in (None, "lut", "dsp", "auto"):
+                    return "res_type must be lut, dsp or auto"
+            elif params["mem_mode"] == "internal_embedded":
                 # distributed-arithmetic core: constant weights compiled into an adder
                 # graph, which only exists fully unrolled
                 if simd != mw or pe != mh:
@@ -307,6 +325,8 @@ class bench_mvau(MicrobenchDUT):
         ram_style: str = "auto",
         ram_style_thresholds: str = "auto",
         backend: str = "hls",
+        weight_format: str = "dense",
+        res_type: str | None = None,
     ) -> ModelWrapper:
         """Create a single MVAU ONNX model with specified parameters.
 
@@ -332,6 +352,10 @@ class bench_mvau(MicrobenchDUT):
             ram_style (str, optional): RAM style for weight storage. Defaults to "auto".
             ram_style_thresholds (str, optional): RAM style for thresholds. Defaults to "auto".
             backend (str, optional): Implementation backend. "hls" or "rtl". Defaults to "hls".
+            weight_format (str, optional): "dense" or, for the RTL backend, "sfcsr" for the
+                                    sparse core. Defaults to "dense".
+            res_type (str, optional): Multiplier style of the sparse core ("lut", "dsp" or
+                                    "auto"). Defaults to None, which selects "lut".
 
         Returns:
             ModelWrapper: Complete ONNX model with optimized MVAU implementation
@@ -380,8 +404,11 @@ class bench_mvau(MicrobenchDUT):
         elif backend == "rtl":
             customop_name = "MVAU_rtl"
             domain = "finn.custom_op.fpgadataflow.rtl"
-            # embedded weights select the LUT-only distributed-arithmetic core
-            res_type = "lut" if mem_mode == "internal_embedded" else "dsp"
+            if weight_format == "sfcsr":
+                res_type = res_type or "lut"
+            else:
+                # embedded weights select the LUT-only distributed-arithmetic core
+                res_type = "lut" if mem_mode == "internal_embedded" else "dsp"
         else:
             raise FINNUserError(f"Unknown backend {backend!r}, expected 'hls' or 'rtl'")
 
@@ -408,6 +435,8 @@ class bench_mvau(MicrobenchDUT):
             ram_style=ram_style,
             ram_style_thresholds=ram_style_thresholds,
             runtime_writeable_weights=0,
+            # only the RTL MVAU knows the attribute
+            **({"weight_format": "sfcsr"} if weight_format == "sfcsr" else {}),
         )
 
         graph = helper.make_graph(
@@ -521,6 +550,12 @@ class bench_mvau(MicrobenchDUT):
             except Exception as e:  # informational only, must not fail the build
                 print(f"DA cost estimate failed: {e}")
 
+        # SF-CSR beats of the same weights at this folding, logged next to the steps of the
+        # dense schedule so that dense and sparse builds of identical matrices can be compared
+        if wdt != DataType["BIPOLAR"]:
+            info["dense_steps"] = (mw // simd) * (mh // pe)
+            info["sfcsr_beats"] = int(sfcsr_group_beats(w.T, pe, simd).sum())
+
         # Generate thresholds
         if act is None:
             # no activation, produce accumulators
@@ -567,7 +602,13 @@ class bench_mvau(MicrobenchDUT):
             params["ram_style"],
             params["ram_style_thr"],
             backend,
+            params.get("weight_format") or "dense",
+            params.get("res_type"),
         )
+        if params.get("weight_format") == "sfcsr":
+            # count the beats on the node, which its cycle and resource estimates use
+            for node in model.get_nodes_by_op_type("MVAU_rtl"):
+                getCustomOp(node).prepare_sfcsr(model)
         if backend == "rtl" and params["mem_mode"] == "internal_embedded":
             # solver settings of the distributed-arithmetic core
             for node in model.get_nodes_by_op_type("MVAU_rtl"):

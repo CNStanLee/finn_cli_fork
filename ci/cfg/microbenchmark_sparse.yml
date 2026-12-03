@@ -1,0 +1,83 @@
+# Sparse MVU on SF-CSR weights (MVAU_rtl, weight_format=sfcsr) against the DSP-based RTL
+# MVAU and the HLS MVAU with streamed weights on identical, folded weight matrices with
+# unstructured sparsity. The weights of all variants live in block RAM, so that the LUTs
+# are those of the datapath. Used to compare the variants and to check the LUT estimate of
+# the sparse core (MVAU_rtl._lut_estimation_sfcsr).
+[
+    {
+        # sparse core, 64 x 64: the beats per input vector follow the sparsity
+        "dut": ["mvau"],
+        "idt": ["UINT4"], "wdt": ["INT4"], "act": [null],
+        "sparsity_type": ["unstructured"], "sparsity_amount": [0.5, 0.75, 0.9],
+        "nhw": [[1,8,8]], "mw": [64], "mh": [64], "sf": [4, 8, 16], "nf": [16], "m": [1],
+        "mem_mode": ["internal_decoupled"],
+        "ram_style": ["block"], "ram_style_thr": ["auto"],
+        "backend": ["rtl"], "weight_format": ["sfcsr"],
+        "synth_clk_period_ns": [5],
+        "dut_duplication": [1], "instrumentation_no_dma": [true], "store_results_in_dvc_data": [false],
+        "generate_outputs": [["estimate_reports", "stitched_ip", "rtlsim_performance", "out_of_context_synth"]]
+    },
+    {
+        # sparse core, more slots per row group and a wider matrix
+        "dut": ["mvau"],
+        "idt": ["UINT4"], "wdt": ["INT4"], "act": [null],
+        "sparsity_type": ["unstructured"], "sparsity_amount": [0.9],
+        "nhw": [[1,8,8]], "mw": [64, 256], "mh": [64], "sf": [8, 16], "nf": [8], "m": [1],
+        "mem_mode": ["internal_decoupled"],
+        "ram_style": ["block"], "ram_style_thr": ["auto"],
+        "backend": ["rtl"], "weight_format": ["sfcsr"],
+        "synth_clk_period_ns": [5],
+        "dut_duplication": [1], "instrumentation_no_dma": [true], "store_results_in_dvc_data": [false],
+        "generate_outputs": [["estimate_reports", "stitched_ip", "out_of_context_synth"]]
+    },
+    {
+        # the same matrices on the DSP-based RTL MVAU and the HLS MVAU
+        "dut": ["mvau"],
+        "idt": ["UINT4"], "wdt": ["INT4"], "act": [null],
+        "sparsity_type": ["unstructured"], "sparsity_amount": [0.9],
+        "nhw": [[1,8,8]], "mw": [64], "mh": [64], "sf": [4, 8, 16], "nf": [16], "m": [1],
+        "mem_mode": ["internal_decoupled"],
+        "ram_style": ["block"], "ram_style_thr": ["auto"],
+        "backend": ["rtl", "hls"],
+        "synth_clk_period_ns": [5],
+        "dut_duplication": [1], "instrumentation_no_dma": [true], "store_results_in_dvc_data": [false],
+        "generate_outputs": [["estimate_reports", "stitched_ip", "rtlsim_performance", "out_of_context_synth"]]
+    },
+    {
+        "dut": ["mvau"],
+        "idt": ["UINT4"], "wdt": ["INT4"], "act": [null],
+        "sparsity_type": ["unstructured"], "sparsity_amount": [0.9],
+        "nhw": [[1,8,8]], "mw": [64, 256], "mh": [64], "sf": [8, 16], "nf": [8], "m": [1],
+        "mem_mode": ["internal_decoupled"],
+        "ram_style": ["block"], "ram_style_thr": ["auto"],
+        "backend": ["rtl", "hls"],
+        "synth_clk_period_ns": [5],
+        "dut_duplication": [1], "instrumentation_no_dma": [true], "store_results_in_dvc_data": [false],
+        "generate_outputs": [["estimate_reports", "stitched_ip", "out_of_context_synth"]]
+    },
+    {
+        # 8 bit operands: all three variants, the sparse core with LUT and with DSP multipliers
+        "dut": ["mvau"],
+        "idt": ["INT8"], "wdt": ["INT8"], "act": [null],
+        "sparsity_type": ["unstructured"], "sparsity_amount": [0.9],
+        "nhw": [[1,8,8]], "mw": [64], "mh": [64], "sf": [8], "nf": [16], "m": [1],
+        "mem_mode": ["internal_decoupled"],
+        "ram_style": ["block"], "ram_style_thr": ["auto"],
+        "backend": ["rtl"], "weight_format": ["sfcsr"], "res_type": ["lut", "dsp"],
+        "synth_clk_period_ns": [5],
+        "dut_duplication": [1], "instrumentation_no_dma": [true], "store_results_in_dvc_data": [false],
+        "generate_outputs": [["estimate_reports", "stitched_ip", "out_of_context_synth"]]
+    },
+    {
+        "dut": ["mvau"],
+        "idt": ["INT8"], "wdt": ["INT8"], "act": [null],
+        "sparsity_type": ["unstructured"], "sparsity_amount": [0.9],
+        "nhw": [[1,8,8]], "mw": [64], "mh": [64], "sf": [8], "nf": [16], "m": [1],
+        "mem_mode": ["internal_decoupled"],
+        "ram_style": ["block"], "ram_style_thr": ["auto"],
+        "backend": ["rtl", "hls"],
+        "synth_clk_period_ns": [5],
+        "dut_duplication": [1], "instrumentation_no_dma": [true], "store_results_in_dvc_data": [false],
+        "generate_outputs": [["estimate_reports", "stitched_ip", "out_of_context_synth"]]
+    },
+]
