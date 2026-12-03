@@ -64,6 +64,8 @@ module mvu_sfcsr_axi_tb;
 	tb_instance #(.MW(8), .MH(4), .PE(1), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .DENSITY(0), .SEED(77)) i_zero (.clk);
 	// wide datapath
 	tb_instance #(.MW(32), .MH(4), .PE(2), .SIMD(16), .AW(8), .WW(8), .SA(1), .SW(1), .DENSITY(15), .SEED(88)) i_wide (.clk);
+	// bipolar activations: a single bit standing for -1 or +1
+	tb_instance #(.MW(24), .MH(8), .PE(2), .SIMD(4), .AW(1), .WW(3), .SA(0), .SW(1), .BA(1), .DENSITY(20), .SEED(99)) i_bipolar (.clk);
 	// more slots per lane than one copy of its activation memory serves: copies of 8, 8 and 4 slots
 	tb_instance #(.MW(12), .MH(40), .PE(20), .SIMD(2), .AW(3), .WW(3), .SA(0), .SW(1), .DENSITY(25), .SEED(111)) i_manype (.clk);
 
@@ -75,9 +77,9 @@ module mvu_sfcsr_axi_tb;
 	end
 
 	initial begin
-		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_manype.done);
+		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_bipolar.done && i_manype.done);
 		#20;
-		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_manype.errors == 0)
+		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_bipolar.errors + i_manype.errors == 0)
 			$display("PASS: mvu_sfcsr_axi_tb");
 		else
 			$display("FAIL: mvu_sfcsr_axi_tb");
@@ -96,6 +98,7 @@ module tb_instance #(
 	int unsigned  WW,
 	bit  SA,
 	bit  SW,
+	bit  BA = 0,	// bipolar activations
 	int unsigned  DENSITY,	// percentage of nonzero weights
 	int unsigned  SEED,
 	int unsigned  VECTORS = 200
@@ -171,7 +174,8 @@ module tb_instance #(
 
 	function automatic logic [ACCU_WIDTH-1:0] expected(input int vec, input int row);
 		automatic int  acc = 0;
-		for(int c = 0; c < MW; c++)  acc += weights[row][c] * inputs[vec][c];
+		// a bipolar activation is stored as its stream bit: 0 for -1, 1 for +1
+		for(int c = 0; c < MW; c++)  acc += weights[row][c] * (BA? 2*inputs[vec][c] - 1 : inputs[vec][c]);
 		return ACCU_WIDTH'(acc);
 	endfunction
 
@@ -190,7 +194,7 @@ module tb_instance #(
 	mvu_sfcsr_axi #(
 		.MW(MW), .MH(MH), .PE(PE), .SIMD(SIMD),
 		.ACTIVATION_WIDTH(AW), .WEIGHT_WIDTH(WW), .ACCU_WIDTH(ACCU_WIDTH),
-		.SIGNED_ACTIVATIONS(SA), .SIGNED_WEIGHTS(SW)
+		.SIGNED_ACTIVATIONS(SA), .BIPOLAR_ACTIVATIONS(BA), .SIGNED_WEIGHTS(SW)
 	) dut (
 		.ap_clk(clk), .ap_rst_n(rst_n),
 		.s_axis_weights_tdata(w_tdata), .s_axis_weights_tvalid(w_tvalid), .s_axis_weights_tready(w_tready),

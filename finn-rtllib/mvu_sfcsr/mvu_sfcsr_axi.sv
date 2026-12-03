@@ -41,6 +41,9 @@
  *
  *	A padded slot carries a weight of zero.
  *
+ *	With BIPOLAR_ACTIVATIONS the single bit of an activation stands for -1
+ *	(0) or +1 (1), as on the streams of all other FINN layers.
+ *
  *	The SF = MW/SIMD words of an input vector are stored in one small memory
  *	per lane (replicated for every eight slots of the lane, in block RAM
  *	if it is large), which the slots of that lane read at the index of their
@@ -65,8 +68,9 @@ module mvu_sfcsr_axi #(
 	int unsigned  ACTIVATION_WIDTH,
 	int unsigned  WEIGHT_WIDTH,
 	int unsigned  ACCU_WIDTH,
-	bit  SIGNED_ACTIVATIONS = 0,
-	bit  SIGNED_WEIGHTS     = 1,
+	bit  SIGNED_ACTIVATIONS  = 0,
+	bit  BIPOLAR_ACTIVATIONS = 0,	// single-bit activations encoding -1 (0) and +1 (1)
+	bit  SIGNED_WEIGHTS      = 1,
 	bit  SIGNED_OUTPUT      = 1,	// sign-extend the padding bits of the output beat
 	int unsigned  MULT_STYLE = 0,	// 0: left to synthesis, 1: LUTs, 2: DSPs
 
@@ -113,6 +117,10 @@ module mvu_sfcsr_axi #(
 		end
 		if(MULT_STYLE > 2) begin
 			$error("%m: Unknown MULT_STYLE %0d.", MULT_STYLE);
+			$finish;
+		end
+		if(BIPOLAR_ACTIVATIONS && (ACTIVATION_WIDTH != 1)) begin
+			$error("%m: Bipolar activations have a single bit, not %0d.", ACTIVATION_WIDTH);
 			$finish;
 		end
 	end
@@ -230,7 +238,14 @@ module mvu_sfcsr_axi #(
 	uwire prod_t  P2[PE][SIMD];
 	for(genvar  pe = 0; pe < PE; pe++) begin : genMulPE
 		for(genvar  lane = 0; lane < SIMD; lane++) begin : genMulLane
-			uwire signed [ACTIVATION_WIDTH:0]  a = $signed({ SIGNED_ACTIVATIONS && A1[pe][lane][ACTIVATION_WIDTH-1], A1[pe][lane] });
+			uwire signed [ACTIVATION_WIDTH:0]  a;
+			if(BIPOLAR_ACTIVATIONS) begin : genBipolar
+				// 0 -> -1 (2'b11), 1 -> +1 (2'b01)
+				assign	a = $signed({ !A1[pe][lane][0], 1'b1 });
+			end : genBipolar
+			else begin : genInteger
+				assign	a = $signed({ SIGNED_ACTIVATIONS && A1[pe][lane][ACTIVATION_WIDTH-1], A1[pe][lane] });
+			end : genInteger
 			uwire signed [WEIGHT_WIDTH    :0]  w = $signed({ SIGNED_WEIGHTS     && W1[pe][lane][WEIGHT_WIDTH    -1], W1[pe][lane] });
 			if(MULT_STYLE == 1) begin : genLut
 				(* USE_DSP = "no" *)
