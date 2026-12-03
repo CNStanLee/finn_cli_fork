@@ -25,6 +25,20 @@ least one. Slots that run out of weights earlier carry a weight of zero, and
 `last` marks the final beat of a group. A matrix without zeros takes exactly
 the `(MH/PE) * (MW/SIMD)` steps of the dense schedule.
 
+### Regrouped rows (`sfcsr_regroup`)
+
+A group of rows waits for its fullest row, so that the slots of its other rows
+are padded: with rows of very different numbers of nonzero weights, as pruning
+leaves them, most slots of most beats can be empty. A row group therefore does
+not have to consist of the `PE` consecutive rows of one output word. With
+`sfcsr_regroup` every row keeps its position `pe` but may be computed in
+another row group: the rows of every position are sorted by the beats they
+need, and row group `g` computes the `g`-th of each. Rows with many nonzero
+weights then share a row group, which takes the fewest beats among all such
+regroupings (`finn.util.sfcsr.sfcsr_row_groups`). The weight memory keeps its
+format; the core gets the output word of every position of every row group as
+a parameter and puts its results back into order.
+
 ## Architecture
 
 * **Activation memories.** The `MW/SIMD` words of an input vector are stored
@@ -41,6 +55,15 @@ the `(MH/PE) * (MW/SIMD)` steps of the dense schedule.
   one register per level, and the accumulation over the beats of a group. The
   pipeline is free-running; an output queue absorbs the results in flight when
   the consumer applies back-pressure (same scheme as `mvu_vvu_axi.sv`).
+* **Output reordering** (with `sfcsr_regroup` only). Every position has a
+  small memory for its results of an input vector, written at the output word
+  of the row and read word by word once all row groups are done. It has a
+  bank for every input vector that can be in flight (two if an input vector
+  takes more cycles than the latency of the pipeline and its `MH/PE` output
+  words together) and takes the place of the output queue. The outputs of an
+  input vector leave the core as one burst after its last row group, which
+  adds up to the cycles of an input vector to the latency, not to the
+  cycles per input vector.
 
 ## When to use it
 
@@ -87,8 +110,10 @@ Layer selection is **opt-in**, in one of two ways:
     `folding_config_file` nor `target_fps` is given. The gain is then how many
     times faster a layer gets, whatever its resources, and the layers that
     were not switched still limit the throughput.
+  * With `sparse_mvau_regroup` (default on), the rows of a layer are regrouped
+    wherever that takes fewer beats, in both cases.
 * Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
-  file:
+  file, with `"sfcsr_regroup": 1` for regrouped rows:
 
 ```json
 "MVAU_rtl_0": {
@@ -106,7 +131,8 @@ Layer selection is **opt-in**, in one of two ways:
 |---|---|---|
 | `weight_format` | `dense` | `sfcsr` selects this core |
 | `resType` | `auto` | multipliers in LUTs (`lut`), DSPs (`dsp`) or left to synthesis (`auto`) |
-| `sfcsr_beats`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, and the `[PE, SIMD]` they were counted for |
+| `sfcsr_regroup` | 0 | 1: compute the rows in regrouped row groups, see above |
+| `sfcsr_beats`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, and the `[PE, SIMD]` they were counted for (followed by a 1 with regrouped rows) |
 
 `get_exp_cycles` returns `max(MW/SIMD, sfcsr_beats)` per input vector and the
 weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`
