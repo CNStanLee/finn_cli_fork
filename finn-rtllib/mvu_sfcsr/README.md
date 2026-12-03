@@ -112,7 +112,8 @@ Layer selection is **opt-in**, in one of two ways:
 weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`
 bits. As long as the beats have not been counted for the current folding, both
 use the steps of the dense schedule as an upper bound. The LUT estimate follows the structure of the
-datapath and has not been calibrated against synthesis results yet.
+datapath, with a base and a share per LUT multiplier fitted to the sweep below
+(`SFCSR_LUT_BASE`, `SFCSR_LUT_PER_MULTIPLIER` in `matrixvectoractivation_rtl.py`).
 
 ## Files
 
@@ -125,6 +126,50 @@ datapath and has not been calibrated against synthesis results yet.
 Generated per node into `code_gen_dir_ipgen`: `<node>_wrapper.v` (rendered
 template), `memblock.dat` (weight memory image, one beat per line) and
 `<node>_memstream_wrapper.v` (the memstream that plays it back).
+
+## Results (`ci/cfg/microbenchmark_sparse.yml`, xczu7ev, 5 ns, out-of-context synthesis of the stitched node)
+
+LUT / FF / DSP / RAMB18 and fmax (MHz) of the sparse core against the DSP-based RTL
+MVAU and the HLS MVAU with streamed weights on identical random weight matrices
+with 90 % unstructured sparsity. The weights of all variants are in block RAM.
+`cycles` are the cycles per frame of 64 input vectors, which the RTL simulation
+confirms for every run that includes it.
+
+| activations x weights | MW x MH | PE, SIMD | variant | cycles | LUT / FF / DSP / RAMB18 | fmax |
+|---|---|---|---|---|---|---|
+| UINT4 x INT4 | 64x64 | 4, 4 | sparse | 4160 | 862 / 1253 / 0 / 4 | 546 |
+| | | | dense RTL | 16384 | 494 / 947 / 4 / 2 | 492 |
+| | | | dense HLS | 16384 | 906 / 1310 / 0 / 2 | 280 |
+| UINT4 x INT4 | 64x64 | 4, 8 | sparse | 2944 | 1432 / 1887 / 0 / 7 | 516 |
+| | | | dense RTL | 8192 | 766 / 1377 / 8 / 4 | 523 |
+| | | | dense HLS | 8192 | 1445 / 1679 / 0 / 4 | 272 |
+| UINT4 x INT4 | 64x64 | 8, 8 | sparse | 1664 | 2784 / 3677 / 0 / 13 | 368 |
+| | | | dense RTL | 4096 | 1407 / 2615 / 16 / 8 | 374 |
+| | | | dense HLS | 4096 | 2546 / 2836 / 0 / 8 | 261 |
+| UINT4 x INT4 | 256x64 | 8, 16 | sparse | 2560 | 5175 / 6628 / 0 / 29 | 291 |
+| | | | dense RTL | 8192 | 2526 / 4344 / 32 / 15 | 390 |
+| | | | dense HLS | 8192 | 4875 / 4839 / 0 / 15 | 229 |
+| INT8 x INT8 | 64x64 | 4, 8 | sparse, `resType: lut` | 3072 | 3365 / 3127 / 0 / 10 | 293 |
+| | | | sparse, `resType: dsp` | 3072 | 890 / 1587 / 44 / 10 | 245 |
+| | | | dense RTL | 8192 | 1175 / 2122 / 16 / 8 | 453 |
+| | | | dense HLS | 8192 | 4072 / 2938 / 0 / 8 | 226 |
+
+At the same folding the sparse core takes 1.7 to 3.9 times fewer cycles than
+the dense schedule for these matrices, the more the more input words there are
+per row group. With LUT multipliers it needs about as many LUTs as the HLS MVAU
+(0.8 to 1.1 times) and 1.7 to 2.9 times those of the DSP-based RTL MVAU, which
+in turn needs the DSPs. Its weight memory is wider by the input word
+indices, which costs block RAM even though it holds fewer words.
+
+The datapath does not depend on the sparsity, only the beats do: the 64x64
+matrix at PE=4, SIMD=8 takes 6528 / 4544 / 2944 cycles with 50 / 75 / 90 % zero
+weights at 1433 LUTs each.
+
+The cycles can be traded for multipliers, which the folding derived from
+`target_fps` does: with 4 x 4 multipliers the sparse core reaches about the
+throughput (4160 cycles) for which the dense MVAUs need 8 x 8 (4096 cycles),
+at 0.6 times the LUTs of the RTL MVAU and none of its 16 DSPs, and at a third of
+the LUTs of the HLS MVAU.
 
 ## Verification
 
