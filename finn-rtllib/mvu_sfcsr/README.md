@@ -71,14 +71,22 @@ Layer selection is **opt-in**, in one of two ways:
   that as a sparse one.
   * With a folding derived from `target_fps`
     (`step_target_fps_parallelization`), the layers with sparse weights are
-    folded anew after `SetFolding`: each gets the folding with the fewest
-    multipliers that keeps it within the cycles per frame the network
-    achieved, with SIMD limited by `mvau_wwidth_max` as for the dense
-    folding. The throughput of the network stays the same and the sparse
-    layers need fewer multipliers.
+    folded anew after `SetFolding`, with SIMD limited by `mvau_wwidth_max` as
+    for the dense folding. Fewer multipliers do not always make a layer
+    smaller: every weight is stored with the index of its input word, and
+    every slot reads the input words from a memory. The resources of a layer
+    are therefore estimated, its LUTs and memories as LUTs (a LUT holds 64
+    bits as distributed RAM, a RAMB18 18 kbit) and its DSPs. Among the
+    foldings that keep the layer within the cycles per frame the network
+    achieved and gain `sparse_mvau_min_speedup`, the sparse variant gets the
+    one with the lowest estimate, and it only replaces a layer that is
+    estimated to need at least as much. The throughput of the network stays
+    the same.
   * A folding from `folding_config_file` (`step_apply_folding_config`) is
-    never changed. The gain is then how many times faster a layer gets, and
-    the layers that were not switched still limit the throughput.
+    never changed, nor is the folding of the model if neither a
+    `folding_config_file` nor `target_fps` is given. The gain is then how many
+    times faster a layer gets, whatever its resources, and the layers that
+    were not switched still limit the throughput.
 * Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
   file:
 
