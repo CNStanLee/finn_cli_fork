@@ -1365,33 +1365,44 @@ def test_fpgadataflow_rtl_mvau_da_with_thresholding(idt_wdt, n_da):
 # stores and processes the nonzero weights (finn-rtllib/mvu_sfcsr).
 # ---------------------------------------------------------------------------
 
-# (MW, MH, PE, SIMD, input datatype, weight datatype, fraction of nonzero weights)
+# (MW, MH, PE, SIMD, input datatype, weight datatype, fraction of nonzero weights, regroup)
 SFCSR_CONFIGS = [
-    (32, 16, 4, 8, "UINT4", "INT4", 0.15),  # baseline: also run as stitched IP
-    (12, 6, 1, 1, "INT3", "INT5", 0.3),  # a single slot, no adder tree
-    (16, 8, 8, 16, "UINT4", "INT4", 0.5),  # fully unfolded: one beat per input vector
-    (15, 9, 3, 5, "INT4", "INT2", 0.4),  # odd number of lanes
-    (32, 4, 2, 16, "INT8", "INT8", 0.15),  # wide datapath
-    (8, 4, 2, 2, "UINT4", "INT4", 1.0),  # no zeros: as many beats as the dense schedule
-    (64, 8, 4, 4, "UINT4", "INT4", 0.03),  # fewer beats than input words
+    (32, 16, 4, 8, "UINT4", "INT4", 0.15, 0),  # baseline: also run as stitched IP
+    (12, 6, 1, 1, "INT3", "INT5", 0.3, 0),  # a single slot, no adder tree
+    (16, 8, 8, 16, "UINT4", "INT4", 0.5, 0),  # fully unfolded: one beat per input vector
+    (15, 9, 3, 5, "INT4", "INT2", 0.4, 0),  # odd number of lanes
+    (32, 4, 2, 16, "INT8", "INT8", 0.15, 0),  # wide datapath
+    (8, 4, 2, 2, "UINT4", "INT4", 1.0, 0),  # no zeros: as many beats as the dense schedule
+    (64, 8, 4, 4, "UINT4", "INT4", 0.03, 0),  # fewer beats than input words
+    (32, 16, 4, 8, "UINT4", "INT4", 0.3, 1),  # regrouped rows: also run as stitched IP
+    (16, 32, 2, 2, "INT4", "INT4", 0.3, 1),  # regrouped rows, many output words
+    (16, 8, 8, 4, "UINT4", "INT4", 0.3, 1),  # regrouping within a single row group
 ]
+# the configurations that are also run as a stitched IP
+SFCSR_STITCHED = [SFCSR_CONFIGS[0], SFCSR_CONFIGS[7]]
 
 
 @pytest.mark.parametrize(
-    "mw, mh, pe, simd, idt, wdt, density",
+    "mw, mh, pe, simd, idt, wdt, density, regroup",
     SFCSR_CONFIGS,
-    ids=[f"{c[0]}x{c[1]}_pe{c[2]}_simd{c[3]}_{c[4]}x{c[5]}_d{c[6]}" for c in SFCSR_CONFIGS],
+    ids=[
+        f"{c[0]}x{c[1]}_pe{c[2]}_simd{c[3]}_{c[4]}x{c[5]}_d{c[6]}" + "_regroup" * c[7]
+        for c in SFCSR_CONFIGS
+    ],
 )
 @pytest.mark.fpgadataflow
 @pytest.mark.slow
 @pytest.mark.vivado
-def test_fpgadataflow_rtl_mvau_sfcsr(mw, mh, pe, simd, idt, wdt, density):
+def test_fpgadataflow_rtl_mvau_sfcsr(mw, mh, pe, simd, idt, wdt, density, regroup):
     part, clk_ns = "xczu7ev-ffvc1156-2-e", 4
     idt, wdt = DataType[idt], DataType[wdt]
     ofm_h, ofm_w = 3, 3
     ifm = helper.make_tensor_value_info("ifm", TensorProto.FLOAT, [1, ofm_h, ofm_w, mw])
     ofm = helper.make_tensor_value_info("ofm", TensorProto.FLOAT, (1, ofm_h, ofm_w, mh))
     W = gen_finn_dt_tensor(wdt, (mw, mh)) * (np.random.rand(mw, mh) < density)
+    if regroup:
+        # outputs with few and with many nonzero weights, which regrouping separates
+        W = W * (np.random.rand(mw, mh) < np.random.choice([0.2, 1.0], size=(1, mh)))
     model = make_single_matmul_modelwrapper(ifm, ofm, idt, wdt, W.astype(np.float32))
     model = model.transform(GiveUniqueNodeNames())
     model = model.transform(GiveReadableTensorNames())
@@ -1414,7 +1425,13 @@ def test_fpgadataflow_rtl_mvau_sfcsr(mw, mh, pe, simd, idt, wdt, density):
     # opt in to the sparse core
     folding_config = {
         "Defaults": {},
-        "MVAU_rtl_0": {"SIMD": simd, "PE": pe, "weight_format": "sfcsr", "resType": "lut"},
+        "MVAU_rtl_0": {
+            "SIMD": simd,
+            "PE": pe,
+            "weight_format": "sfcsr",
+            "sfcsr_regroup": regroup,
+            "resType": "lut",
+        },
     }
     model = model.transform(ApplyConfig(folding_config))
 
@@ -1429,10 +1446,10 @@ def test_fpgadataflow_rtl_mvau_sfcsr(mw, mh, pe, simd, idt, wdt, density):
 
     inst = getCustomOp(model.graph.node[0])
     W_final = model.get_initializer(model.graph.node[0].input[1])
-    beats = int(sfcsr_group_beats(W_final.T, pe, simd).sum())
+    beats = int(sfcsr_group_beats(W_final.T, pe, simd, bool(regroup)).sum())
     input_words, dense_steps = mw // simd, (mh // pe) * (mw // simd)
     assert inst.get_nodeattr("sfcsr_beats") == beats
-    assert beats <= dense_steps
+    assert beats <= int(sfcsr_group_beats(W_final.T, pe, simd).sum()) <= dense_steps
     if density == 1.0:
         assert beats == dense_steps
     assert inst.get_rtl_file_list(abspath=False) == ["MVAU_rtl_0_wrapper.v", "mvu_sfcsr_axi.sv"]
@@ -1441,10 +1458,12 @@ def test_fpgadataflow_rtl_mvau_sfcsr(mw, mh, pe, simd, idt, wdt, density):
     exp_cycles = model.analysis(exp_cycles_per_layer)[model.graph.node[0].name]
     cycles_rtlsim = inst.get_nodeattr("cycles_rtlsim")
     assert exp_cycles == max(input_words, beats) * ofm_h * ofm_w
-    assert 0 < cycles_rtlsim - exp_cycles < input_words + 24
+    # regrouped rows leave the unit once all row groups of their input vector are done
+    reorder = (mh // pe) * regroup
+    assert 0 < cycles_rtlsim - exp_cycles < input_words + 24 + reorder
 
-    # stitched-IP rtlsim on the baseline (FIFOs, the memstream with the weight memory image)
-    if (mw, mh, pe, simd) == SFCSR_CONFIGS[0][:4]:
+    # stitched-IP rtlsim (FIFOs, the memstream with the weight memory image)
+    if (mw, mh, pe, simd, idt.name, wdt.name, density, regroup) in SFCSR_STITCHED:
         model = insert_and_set_fifo_depths(model, part, clk_ns)
         model = model.transform(PrepareIP(part, clk_ns))
         model = model.transform(HLSSynthIP())

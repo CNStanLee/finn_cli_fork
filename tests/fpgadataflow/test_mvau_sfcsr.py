@@ -25,7 +25,9 @@ from finn.util.exception import FINNFoldingError, FINNInternalError, FINNUserErr
 from finn.util.sfcsr import (
     SFCSRWeights,
     decode_sfcsr,
+    out_word_width,
     sfcsr_group_beats,
+    sfcsr_row_groups,
     sfcsr_word_width,
     sfidx_width,
 )
@@ -485,6 +487,111 @@ def test_sfcsr_activation_memory_estimates(
     # against the same datapath with 32 entries, which take one LUT per slot and bit
     _, reference_luts = datapath_luts(16)
     assert luts - reference_luts == pe * simd * DataType[idt].bitwidth() * (luts_per_bit - 1)
+
+
+def uneven_weights(seed: int) -> np.ndarray:
+    """Return random INT4 weights of shape (MW, MH) whose outputs differ a lot in their
+    numbers of nonzero weights."""
+    rng = np.random.default_rng(seed)
+    keep = rng.random((MW, MH)) < np.where(np.arange(MH) % 3 == 0, 0.6, 0.05)
+    return sparse_weights(seed, density=1.0) * keep
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_regroup_counts_the_beats_of_regrouped_rows(finn_test_seed: int) -> None:
+    """With sfcsr_regroup the node counts the beats of the regrouped rows, and the count is
+    tied to the attribute like it is to the folding."""
+    weights = uneven_weights(finn_test_seed)
+    plain_beats = int(sfcsr_group_beats(weights.T, PE, SIMD).sum())
+    beats = int(sfcsr_group_beats(weights.T, PE, SIMD, regroup=True).sum())
+    assert beats < plain_beats
+    model, inst = make_mvau(weights)
+    assert inst.get_nodeattr("sfcsr_regroup") == 0
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_beats") == plain_beats
+    assert inst.get_nodeattr("sfcsr_folding") == [PE, SIMD]
+
+    inst.set_nodeattr("sfcsr_regroup", 1)
+    # the count for the rows in their order does not apply any more
+    assert inst.memstream_depth() == inst.calc_wmem()
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_beats") == beats
+    assert inst.get_nodeattr("sfcsr_folding") == [PE, SIMD, 1]
+    assert inst.memstream_depth() == beats
+    assert inst.get_exp_cycles() == max(MW // SIMD, beats)
+    # the words of the weight memory are those of the format without regrouping
+    assert inst.get_instream_width(1) == sfcsr_word_width(PE, SIMD, MW // SIMD, 4)
+
+    inst.set_nodeattr("sfcsr_regroup", 0)
+    assert inst.memstream_depth() == inst.calc_wmem()
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("regroup", [0, 1])
+def test_sfcsr_regroup_generated_files(regroup: int, finn_test_seed: int, tmp_path: Path) -> None:
+    """The weight memory holds the beats of the regrouped rows, and the wrapper passes the
+    output word of every position of every row group to the core."""
+    weights = uneven_weights(finn_test_seed)
+    model, inst = make_mvau(weights, sfcsr_regroup=regroup)
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    groups, width = MH // PE, out_word_width(MH // PE)
+    out_word = sfcsr_row_groups(weights.T, PE, SIMD)
+    if not regroup:
+        out_word = np.tile(np.arange(groups).reshape(groups, 1), (1, PE))
+
+    wrapper = (tmp_path / "mvau_wrapper.v").read_text()
+    assert "$" not in wrapper
+    assert f".REGROUP({regroup})," in wrapper
+    assert f".PERIOD({max(MW // SIMD, inst.get_nodeattr('sfcsr_beats'))})," in wrapper
+    literal = wrapper.split(".OUT_WORD(")[1].split(")")[0]
+    bits, value = literal.split("'h")
+    assert int(bits) == groups * PE * width
+    packed = int(value, 16)
+    fields = [(packed >> (slot * width)) & ((1 << width) - 1) for slot in range(groups * PE)]
+    assert np.array_equal(np.array(fields).reshape(groups, PE), out_word)
+
+    stored = read_weight_memory(tmp_path / "memblock.dat", PE, SIMD, 4)
+    assert stored.beats == inst.get_nodeattr("sfcsr_beats")
+    assert stored.beats == sfcsr_group_beats(weights.T, PE, SIMD, regroup=bool(regroup)).sum()
+    regrouped = SFCSRWeights(
+        sfidx=stored.sfidx,
+        val=stored.val,
+        last=stored.last,
+        num_input_words=stored.num_input_words,
+        out_word=out_word,
+    )
+    assert np.array_equal(decode_sfcsr(regrouped), weights.T)
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_regroup_resource_estimates(finn_test_seed: int) -> None:
+    """Regrouped rows take a memory per position for the results instead of the output
+    queue, in block RAM once it is large."""
+    weights = uneven_weights(finn_test_seed)
+    model, plain = make_mvau(weights, ram_style="distributed")
+    plain.prepare_sfcsr(model)
+    model, regrouped = make_mvau(weights, ram_style="distributed", sfcsr_regroup=1)
+    regrouped.prepare_sfcsr(model)
+    weight_luts = [
+        inst.get_instream_width(1) * -(-inst.get_nodeattr("sfcsr_beats") // 64)
+        for inst in (plain, regrouped)
+    ]
+    # 4 output words in a few banks of 16 bit results: distributed RAM instead of the queue
+    difference = (regrouped.lut_estimation(PART) - weight_luts[1]) - (
+        plain.lut_estimation(PART) - weight_luts[0]
+    )
+    assert 0 < difference <= PE * 16
+    assert regrouped.bram_estimation(PART) == plain.bram_estimation(PART) == 0
+
+    # 1024 output words of 16 bits fill more than half a RAMB18 per position
+    tall = np.zeros((4, 4096), dtype=np.float32)
+    tall[0, ::7] = 1
+    model, inst = make_mvau(
+        tall, MW=4, MH=4096, PE=4, SIMD=4, ram_style="distributed", sfcsr_regroup=1
+    )
+    inst.prepare_sfcsr(model)
+    assert inst.bram_estimation(PART) == 4 * 4
 
 
 @pytest.mark.fpgadataflow

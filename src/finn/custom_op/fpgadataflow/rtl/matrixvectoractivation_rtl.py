@@ -57,8 +57,11 @@ from finn.util.data_packing import npy_to_rtlsim_input, rtlsim_output_to_npy
 from finn.util.exception import FINNInternalError, FINNUserError
 from finn.util.settings import get_settings
 from finn.util.sfcsr import (
+    SFCSRWeights,
     encode_sfcsr,
+    out_word_width,
     pack_sfcsr_beats,
+    pack_sfcsr_out_words,
     sfcsr_group_beats,
     sfcsr_word_width,
     sfidx_width,
@@ -170,8 +173,14 @@ class MVAU_rtl(MVAU, RTLBackend):
             # sfcsr: it only holds the nonzero weights, in SF-CSR form (finn.util.sfcsr),
             #        which the sparse core of finn-rtllib/mvu_sfcsr processes
             "weight_format": ("s", False, "dense", {"dense", "sfcsr"}),
+            # sfcsr only: compute the rows in row groups other than their output words so
+            # that rows with many nonzero weights share a row group, which takes fewer
+            # beats (finn.util.sfcsr.sfcsr_row_groups); the core puts its results back
+            # into order
+            "sfcsr_regroup": ("i", False, 0, {0, 1}),
             # SF-CSR beats per input vector and the folding [PE, SIMD] they were counted
-            # for, written by prepare_sfcsr (read-only)
+            # for, followed by a 1 if with regrouped rows; written by prepare_sfcsr
+            # (read-only)
             "sfcsr_beats": ("i", False, 0),
             "sfcsr_folding": ("ints", False, []),
         }
@@ -469,9 +478,28 @@ class MVAU_rtl(MVAU, RTLBackend):
         """
         self._check_sfcsr_constraints(model)
         self.check_folding()
-        beats = sfcsr_group_beats(self._sfcsr_matrix(model), self.pe, self.simd).sum()
+        beats = sfcsr_group_beats(
+            self._sfcsr_matrix(model), self.pe, self.simd, self._sfcsr_regroup()
+        ).sum()
         self.set_nodeattr("sfcsr_beats", int(beats))
-        self.set_nodeattr("sfcsr_folding", [self.pe, self.simd])
+        self.set_nodeattr("sfcsr_folding", self._sfcsr_counted_for())
+
+    def _sfcsr_regroup(self) -> bool:
+        """Return whether the rows are computed in regrouped row groups."""
+        return self.get_nodeattr("sfcsr_regroup") == 1
+
+    def _sfcsr_counted_for(self) -> list[int]:
+        """Return what the count of the SF-CSR beats depends on besides the weights."""
+        return [self.pe, self.simd] + ([1] if self._sfcsr_regroup() else [])
+
+    def _sfcsr_weights(self, model: ModelWrapper) -> SFCSRWeights:
+        """Return the weights in SF-CSR form for the current folding."""
+        return encode_sfcsr(self._sfcsr_matrix(model), self.pe, self.simd, self._sfcsr_regroup())
+
+    def _sfcsr_period(self) -> int:
+        """Return the cycles per input vector: the larger of its input words and its
+        SF-CSR beats."""
+        return max(self.mw // self.simd, self._sfcsr_beats())
 
     def _sfcsr_beats(self) -> int:
         """Return the SF-CSR beats per input vector.
@@ -481,7 +509,7 @@ class MVAU_rtl(MVAU, RTLBackend):
         """
         beats = cast("int", self.get_nodeattr("sfcsr_beats"))
         counted_for = list(cast("list[int]", self.get_nodeattr("sfcsr_folding")))
-        if beats > 0 and counted_for == [self.pe, self.simd]:
+        if beats > 0 and counted_for == self._sfcsr_counted_for():
             return beats
         return self.calc_wmem()
 
@@ -515,8 +543,7 @@ class MVAU_rtl(MVAU, RTLBackend):
         SF-CSR beats.
         """
         if self._is_sfcsr_mode():
-            input_words = self.mw // self.simd
-            return int(max(input_words, self._sfcsr_beats()) * np.prod(self.num_input_vectors))
+            return int(self._sfcsr_period() * np.prod(self.num_input_vectors))
         return super().get_exp_cycles()
 
     def generate_params(
@@ -536,8 +563,7 @@ class MVAU_rtl(MVAU, RTLBackend):
             super().generate_params(model, path, fpgapart)
             return
         self.prepare_sfcsr(model)
-        weights = encode_sfcsr(self._sfcsr_matrix(model), self.pe, self.simd)
-        words = pack_sfcsr_beats(weights, self.get_input_datatype(1).bitwidth())
+        words = pack_sfcsr_beats(self._sfcsr_weights(model), self.get_input_datatype(1).bitwidth())
         digits = math.ceil(self.get_instream_width(1) / 4)
         (Path(path) / "memblock.dat").write_text("".join(f"{word:0{digits}x}\n" for word in words))
 
@@ -559,6 +585,10 @@ class MVAU_rtl(MVAU, RTLBackend):
         odt = self.get_output_datatype()
         input_words = self.mw // self.simd
         bipolar_activations = idt == DataType["BIPOLAR"]
+        # the output word of every position of every row group, as a sized literal
+        groups = self.mh // self.pe
+        out_word_bits = groups * self.pe * out_word_width(groups)
+        out_words = pack_sfcsr_out_words(self._sfcsr_weights(model))
         code_gen_dict = {
             "$MODULE_NAME_AXI_WRAPPER$": top,
             "$MW$": str(self.mw),
@@ -575,6 +605,9 @@ class MVAU_rtl(MVAU, RTLBackend):
             "$SIGNED_OUTPUT$": str(int(odt.signed())),
             "$MULT_STYLE$": str(_SFCSR_MULT_STYLE[self.res_type]),
             "$SFIDX_WIDTH$": str(max(1, (input_words - 1).bit_length())),
+            "$REGROUP$": str(int(self._sfcsr_regroup())),
+            "$PERIOD$": str(self._sfcsr_period()),
+            "$OUT_WORD$": f"{out_word_bits}'h{out_words:x}",
         }
         template_wrapper = (self._rtllib_dir() / "mvu_sfcsr_axi_wrapper.v").read_text()
         for key, val in code_gen_dict.items():
@@ -614,18 +647,36 @@ class MVAU_rtl(MVAU, RTLBackend):
         width = self.get_input_datatype(0).bitwidth()
         return depth, width, depth * width > SFCSR_ACT_MEM_BLOCK_BITS
 
+    def _sfcsr_output_memory(self) -> tuple[int, int, bool]:
+        """Return the depth and the width of the memory that a position of the sparse core
+        collects its results in when the rows are regrouped, and whether it is a block RAM.
+
+        The memory has a bank for every input vector that can be between its last weight
+        beat and its last output word (OUT_BANKS in ``mvu_sfcsr_axi.sv``), for which the
+        core is told the cycles per input vector.
+        """
+        groups = self.mh // self.pe
+        core_latency = 3 + (self.simd - 1).bit_length()
+        banks = 1 + math.ceil((core_latency + groups + 2) / self._sfcsr_period())
+        depth = 2 ** ((banks - 1).bit_length() + out_word_width(groups))
+        width = self.get_output_datatype().bitwidth()
+        return depth, width, depth * width > SFCSR_ACT_MEM_BLOCK_BITS
+
     def bram_estimation(self, fpgapart: str) -> int:
         """Estimate the RAMB18s of the weight memory and, for the sparse core, those of its
-        activation memories in block RAM."""
+        activation and output memories in block RAM."""
         brams = super().bram_estimation(fpgapart)
         if self._is_sfcsr_mode():
-            depth, width, block = self._sfcsr_activation_memory()
-            if block:
-                # a block RAM per slot, in the widest SDP aspect ratio of its depth
-                # (UG573 Table 1-10)
-                ratio = next((w for d, w in _RAMB18_ASPECT_RATIOS if depth <= d), None)
-                per_slot = math.ceil(width / ratio) if ratio else width * math.ceil(depth / 16384)
-                brams += self.pe * self.simd * per_slot
+            # a block RAM per slot and per position, in the widest SDP aspect ratio of its
+            # depth (UG573 Table 1-10)
+            memories = [(self.pe * self.simd, *self._sfcsr_activation_memory())]
+            if self._sfcsr_regroup():
+                memories.append((self.pe, *self._sfcsr_output_memory()))
+            for count, depth, width, block in memories:
+                if block:
+                    ratio = next((w for d, w in _RAMB18_ASPECT_RATIOS if depth <= d), None)
+                    each = math.ceil(width / ratio) if ratio else width * math.ceil(depth / 16384)
+                    brams += count * each
         return brams
 
     def _lut_estimation_sfcsr(self) -> int:
@@ -650,6 +701,15 @@ class MVAU_rtl(MVAU, RTLBackend):
         addertree_luts = p * (q - 1) * (w + a + 2)
         # accumulator and SRL output queue
         acc_luts = 2 * p * acc
+        if self._sfcsr_regroup():
+            # accumulator, and instead of the queue a memory per position with the table
+            # of its output words: in distributed RAM about 8 LUTs per 7 bits up to 64
+            # entries and two LUTs per bit and 64 entries beyond
+            depth, _, block = self._sfcsr_output_memory()
+            groups = self.mh // p
+            memory_luts = 0 if block else acc * 8 / 7 if depth <= 64 else acc * 2 * depth // 64
+            table_luts = out_word_width(groups) * math.ceil(groups / 64)
+            acc_luts = p * acc + p * math.ceil(memory_luts + table_luts)
         weight_luts = 0
         if self.ram_style == "distributed":
             weight_luts = self.get_instream_width(1) * math.ceil(self._sfcsr_beats() / 64)
