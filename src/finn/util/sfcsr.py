@@ -33,7 +33,9 @@ needs exactly as many beats as steps.
 Everything here is independent of ONNX and FINN node objects.
 """
 
+import math
 import numpy as np
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from finn.util.exception import FINNInternalError
@@ -161,20 +163,27 @@ def _divisors(number: int) -> list[int]:
 
 
 def cheapest_sfcsr_folding(
-    matrix: np.ndarray, max_cycles: int, max_simd: int | None = None
+    matrix: np.ndarray,
+    max_cycles: int,
+    max_simd: int | None = None,
+    cost: Callable[[int, int, int], float] | None = None,
 ) -> tuple[int, int, int] | None:
-    """Find the folding with the fewest slots that processes a weight matrix in SF-CSR form
-    within a number of cycles per input vector.
+    """Find the cheapest folding that processes a weight matrix in SF-CSR form within a
+    number of cycles per input vector.
 
     A layer with PE x SIMD slots takes the larger of its ``cols / SIMD`` input words and
-    its SF-CSR beats in cycles per input vector. Among the foldings with the fewest slots
-    that stay within ``max_cycles``, the one with the fewest cycles is returned, and among
-    those the one with the smallest SIMD.
+    its SF-CSR beats in cycles per input vector. A folding costs its number of slots unless
+    ``cost`` says otherwise. Among the cheapest foldings that stay within ``max_cycles``,
+    the one with the fewest slots is returned, among those the one with the fewest cycles,
+    and among those the one with the smallest SIMD.
 
     Args:
         matrix: Weight matrix of shape (rows, cols), one row per output.
         max_cycles: Largest number of cycles per input vector the layer may take.
         max_simd: Largest SIMD to consider, any divisor of the columns if None.
+        cost: Returns the cost of a folding from its PE, SIMD and SF-CSR beats, infinity
+            for a folding that is not to be used. Called for every folding that stays
+            within ``max_cycles``.
 
     Returns:
         ``(PE, SIMD, beats)`` of the cheapest folding, or None if no folding stays within
@@ -190,9 +199,9 @@ def cheapest_sfcsr_folding(
         for simd in _divisors(cols)
         if max_simd is None or simd <= max_simd
     )
-    best: tuple[int, int, int, int, int] | None = None  # slots, cycles, SIMD, PE, beats
+    best: tuple[float, int, int, int, int, int] | None = None  # cost, slots, cycles, SIMD, ...
     for slots, simd, pe in foldings:
-        if best is not None and slots > best[0]:
+        if cost is None and best is not None and slots > best[1]:
             break  # all foldings with the fewest slots have been judged
         input_words = cols // simd
         # a row group takes at least one beat, and a beat holds at most one weight per slot
@@ -202,12 +211,15 @@ def cheapest_sfcsr_folding(
         cycles = max(input_words, beats)
         if cycles > max_cycles:
             continue
-        candidate = (slots, cycles, simd, pe, beats)
+        price = slots if cost is None else cost(pe, simd, beats)
+        if price == math.inf:
+            continue
+        candidate = (price, slots, cycles, simd, pe, beats)
         if best is None or candidate < best:
             best = candidate
     if best is None:
         return None
-    return best[3], best[2], best[4]
+    return best[4], best[3], best[5]
 
 
 def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int) -> SFCSRWeights:

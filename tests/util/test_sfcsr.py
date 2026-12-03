@@ -2,6 +2,7 @@
 
 import pytest
 
+import math
 import numpy as np
 
 from finn.util.exception import FINNInternalError
@@ -375,6 +376,51 @@ def test_cheapest_sfcsr_folding_matches_brute_force(
         for max_cycles in (1, 2, 3, 5, 8, 13, 30, rows * cols):
             expected = brute_force_cheapest_folding(matrix, max_cycles, max_simd)
             assert cheapest_sfcsr_folding(matrix, max_cycles, max_simd) == expected
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols", [(8, 12), (6, 64), (12, 12)])
+@pytest.mark.parametrize("density", [0.05, 0.3])
+def test_cheapest_sfcsr_folding_by_cost_matches_brute_force(
+    rows: int, cols: int, density: float, finn_test_seed: int
+) -> None:
+    """A cost function replaces the number of slots as what the search minimizes, and a
+    folding it returns infinity for is not used."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+
+    def memory_bits(pe: int, simd: int, beats: int) -> float:
+        """Return the bits of a weight memory of 4 bit weights, none for a single lane."""
+        return math.inf if simd == 1 else beats * sfcsr_word_width(pe, simd, cols // simd, 4)
+
+    for max_cycles in (3, 8, 30, rows * cols):
+        candidates = []
+        for pe in (d for d in range(1, rows + 1) if rows % d == 0):
+            for simd in (d for d in range(2, cols + 1) if cols % d == 0):
+                beats = sum(naive_group_beats(matrix, pe, simd))
+                cycles = max(cols // simd, beats)
+                if cycles <= max_cycles:
+                    candidates.append(
+                        (memory_bits(pe, simd, beats), pe * simd, cycles, simd, pe, beats)
+                    )
+        expected = None
+        if candidates:
+            _, _, _, simd, pe, beats = min(candidates)
+            expected = (pe, simd, beats)
+        assert cheapest_sfcsr_folding(matrix, max_cycles, cost=memory_bits) == expected
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_cost_of_slots_is_the_default() -> None:
+    """Without a cost function a folding costs its slots."""
+    for max_cycles in (1, 2, 4, 5, 16):
+        assert cheapest_sfcsr_folding(
+            MATRIX, max_cycles, cost=lambda pe, simd, _beats: pe * simd
+        ) == cheapest_sfcsr_folding(MATRIX, max_cycles)
+    assert cheapest_sfcsr_folding(MATRIX, 16, cost=lambda *_: math.inf) is None
+    # only foldings that stay within the cycles are judged
+    judged = []
+    cheapest_sfcsr_folding(MATRIX, 2, cost=lambda pe, simd, beats: judged.append(beats) or 1.0)
+    assert judged and max(judged) <= 2
 
 
 @pytest.mark.util
