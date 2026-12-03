@@ -45,7 +45,7 @@ module $MODULE_NAME_AXI_WRAPPER$ #(
 	parameter	SIGNED_WEIGHTS = $SIGNED_WEIGHTS$,
 	parameter	SIGNED_OUTPUT = $SIGNED_OUTPUT$,
 	parameter	MULT_STYLE = $MULT_STYLE$,	// 0: left to synthesis, 1: LUTs, 2: DSPs
-	parameter	SFIDX_WIDTH = $SFIDX_WIDTH$,	// bits of an input word index: max(1, clog2(MW/SIMD))
+	parameter	SFIDX_WIDTH = $SFIDX_WIDTH$,	// bits of an input word index: max(1, clog2(MW/SIMD)), with windows max(1, clog2(WINDOW))
 
 	// Safely deducible parameters
 	parameter	WEIGHT_STREAM_WIDTH_BA = (PE*SIMD*(WEIGHT_WIDTH+SFIDX_WIDTH) + 1 + 7)/8 * 8,
@@ -80,7 +80,7 @@ mvu_sfcsr_axi #(
 	.SIGNED_WEIGHTS(SIGNED_WEIGHTS),
 	.SIGNED_OUTPUT(SIGNED_OUTPUT), .MULT_STYLE(MULT_STYLE),
 	// with REGROUP: the output word of every position of every row group
-	.REGROUP($REGROUP$), .PERIOD($PERIOD$), .OUT_WORD($OUT_WORD$)
+	.REGROUP($REGROUP$), .PERIOD($PERIOD$), .WINDOW($WINDOW$), .WINDOW_BEATS($WINDOW_BEATS$), .OUT_WORD($OUT_WORD$)
 ) inst (
 	.ap_clk(ap_clk),
 	.ap_rst_n(ap_rst_n),

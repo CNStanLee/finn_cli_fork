@@ -58,6 +58,14 @@
  *	still in flight when the consumer applies back-pressure, as in
  *	mvu_vvu_axi.sv.
  *
+ *	With WINDOW the weights index their input word within a window instead
+ *	of among all SF input words: the input words of a vector are cut into
+ *	windows of WINDOW words, every row group spends WINDOW_BEATS beats on
+ *	each window in turn, and the index of a weight is the place of its input
+ *	word in the window of its beat. This takes weights of which no slot has
+ *	more than WINDOW_BEATS in a window, as N:M sparsity along the lanes
+ *	guarantees, and shortens the index from clog2(SF) to clog2(WINDOW) bits.
+ *
  *	With REGROUP a row group computes rows of different output words: row
  *	`pe` of row group `g` belongs to output word OUT_WORD[g][pe], at its
  *	position `pe`. Rows with many nonzero weights can share a row group this
@@ -83,11 +91,16 @@ module mvu_sfcsr_axi #(
 	int unsigned  MULT_STYLE = 0,	// 0: left to synthesis, 1: LUTs, 2: DSPs
 	bit  REGROUP = 0,	// row groups compute rows of other output words, see OUT_WORD
 	int unsigned  PERIOD = 0,	// with REGROUP: cycles per input vector, 0 if not known
+	int unsigned  WINDOW = 0,	// input words per window that the weights index within, 0: they index among all input words
+	int unsigned  WINDOW_BEATS = 1,	// with WINDOW: beats that every row group spends on a window
 
 	// Safely deducible parameters
 	localparam int unsigned  SF = MW/SIMD,
 	localparam int unsigned  NF = MH/PE,
-	localparam int unsigned  SFIDX_WIDTH = SF > 1? $clog2(SF) : 1,
+	localparam int unsigned  IDX_RANGE = WINDOW > 0? WINDOW : SF,	// input words that an index selects among
+	localparam int unsigned  SFIDX_WIDTH = IDX_RANGE > 1? $clog2(IDX_RANGE) : 1,
+	localparam int unsigned  WINDOWS = SF/IDX_RANGE,
+	localparam int unsigned  WIN_WIDTH = WINDOWS > 1? $clog2(WINDOWS) : 0,
 	localparam int unsigned  OUT_WORD_WIDTH = NF > 1? $clog2(NF) : 1,
 	localparam int unsigned  WEIGHT_STREAM_WIDTH    = PE*SIMD*(WEIGHT_WIDTH + SFIDX_WIDTH) + 1,
 	localparam int unsigned  WEIGHT_STREAM_WIDTH_BA = (WEIGHT_STREAM_WIDTH + 7)/8 * 8,
@@ -138,6 +151,10 @@ module mvu_sfcsr_axi #(
 			$error("%m: Bipolar activations have a single bit, not %0d.", ACTIVATION_WIDTH);
 			$finish;
 		end
+		if((WINDOW > 0) && ((SF % WINDOW != 0) || (WINDOW_BEATS == 0))) begin
+			$error("%m: The %0d input words do not split into windows of %0d, or no beats per window.", SF, WINDOW);
+			$finish;
+		end
 	end
 
 	uwire  clk = ap_clk;
@@ -162,15 +179,28 @@ module mvu_sfcsr_axi #(
 	//	a full one, so that they never work on the same bank.
 	uwire  idle;	// output queue is backing up, or no bank is free for results
 
+	//	An input word is stored at its place in its window, and a weight beat
+	//	reads the window that its row group has got to. Without WINDOW the
+	//	single window is the whole input vector. The window counters have a
+	//	spare bit so that they exist for a single window, too.
+	localparam int unsigned  ADDR_WIDTH = 1 + WIN_WIDTH + SFIDX_WIDTH;
+	typedef logic [ADDR_WIDTH-1:0]  addr_t;
+
 	logic [1:0]              Full   = '0;
 	logic                    WrBank =  0;
+	logic [WIN_WIDTH:0]      WrWin  = '0;
 	logic [SFIDX_WIDTH-1:0]  WrIdx  = '0;
 	logic                    RdBank =  0;
+	logic [WIN_WIDTH:0]      RdWin  = '0;
+	logic [$clog2(WINDOW_BEATS+1)-1:0]  RdWinBeat = '0;
 	logic [$clog2(NF+1)-1:0] RdGrp  = '0;
 
 	assign	s_axis_input_tready = !Full[WrBank];
 	uwire  wr      = s_axis_input_tvalid && s_axis_input_tready;
-	uwire  wr_done = wr && (WrIdx == SF-1);
+	uwire  wr_wrap = wr && (WrIdx == IDX_RANGE-1);
+	uwire  wr_done = wr_wrap && (WrWin == WINDOWS-1);
+	uwire addr_t  wr_addr = (addr_t'(WrBank) << (WIN_WIDTH + SFIDX_WIDTH)) | (addr_t'(WrWin) << SFIDX_WIDTH) | addr_t'(WrIdx);
+	uwire addr_t  rd_base = (addr_t'(RdBank) << (WIN_WIDTH + SFIDX_WIDTH)) | (addr_t'(RdWin) << SFIDX_WIDTH);
 
 	assign	s_axis_weights_tready = Full[RdBank] && !idle;
 	uwire  rd      = s_axis_weights_tvalid && s_axis_weights_tready;
@@ -181,12 +211,24 @@ module mvu_sfcsr_axi #(
 		if(rst) begin
 			Full   <= '0;
 			WrBank <=  0;
+			WrWin  <= '0;
 			WrIdx  <= '0;
 			RdBank <=  0;
+			RdWin  <= '0;
+			RdWinBeat <= '0;
 			RdGrp  <= '0;
 		end
 		else begin
-			if(wr)  WrIdx <= wr_done? '0 : WrIdx + 1;
+			if(wr)       WrIdx <= wr_wrap? '0 : WrIdx + 1;
+			if(wr_wrap)  WrWin <= wr_done? '0 : WrWin + 1;
+			if(rd && (WINDOW > 0)) begin
+				// a row group starts over at the first window
+				if(w_last || (RdWinBeat == WINDOW_BEATS-1)) begin
+					RdWinBeat <= '0;
+					RdWin     <= w_last? '0 : RdWin + 1;
+				end
+				else  RdWinBeat <= RdWinBeat + 1;
+			end
 			if(wr_done) begin
 				Full[WrBank] <= 1;
 				WrBank <= !WrBank;
@@ -211,7 +253,7 @@ module mvu_sfcsr_axi #(
 	//	smaller one to distributed RAM.
 	localparam int unsigned  ACT_MEM_SLOTS  = 8;
 	localparam int unsigned  ACT_MEM_COPIES = (PE + ACT_MEM_SLOTS-1) / ACT_MEM_SLOTS;
-	localparam int unsigned  ACT_MEM_DEPTH  = 2**(SFIDX_WIDTH+1);
+	localparam int unsigned  ACT_MEM_DEPTH  = 2**ADDR_WIDTH;
 	localparam  ACT_MEM_STYLE = ACT_MEM_DEPTH * ACTIVATION_WIDTH > 9216? "block" : "distributed";
 	act_t  A1 = 'x;
 	val_t  W1 = 'x;
@@ -223,11 +265,11 @@ module mvu_sfcsr_axi #(
 			(* ram_style = ACT_MEM_STYLE *)
 			logic [ACTIVATION_WIDTH-1:0]  Mem[ACT_MEM_DEPTH];
 			always_ff @(posedge clk) begin
-				if(wr)  Mem[{WrBank, WrIdx}] <= iword[lane];
+				if(wr)  Mem[wr_addr] <= iword[lane];
 			end
 			for(genvar  pe = c*ACT_MEM_SLOTS; (pe < PE) && (pe < (c+1)*ACT_MEM_SLOTS); pe++) begin : genPE
 				always_ff @(posedge clk) begin
-					A1[pe][lane] <= Mem[{RdBank, w_idx[pe][lane]}];
+					A1[pe][lane] <= Mem[rd_base | addr_t'(w_idx[pe][lane])];
 				end
 			end : genPE
 		end : genCopy
@@ -238,9 +280,14 @@ module mvu_sfcsr_axi #(
 		if(!rst && rd) begin
 			for(int unsigned  pe = 0; pe < PE; pe++) begin
 				for(int unsigned  lane = 0; lane < SIMD; lane++) begin
-					assert(w_idx[pe][lane] < SF) else begin
-						$error("%m: Input word index %0d of slot (%0d, %0d) exceeds SF=%0d.", w_idx[pe][lane], pe, lane, SF);
+					assert(w_idx[pe][lane] < IDX_RANGE) else begin
+						$error("%m: Input word index %0d of slot (%0d, %0d) exceeds its range of %0d.", w_idx[pe][lane], pe, lane, IDX_RANGE);
 					end
+				end
+			end
+			if(WINDOW > 0) begin
+				assert(w_last == ((RdWin == WINDOWS-1) && (RdWinBeat == WINDOW_BEATS-1))) else begin
+					$error("%m: A row group has to take %0d beats for each of its %0d windows.", WINDOW_BEATS, WINDOWS);
 				end
 			end
 		end

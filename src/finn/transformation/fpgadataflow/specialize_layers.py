@@ -47,7 +47,7 @@ from finn.custom_op.fpgadataflow.rtl import custom_op as rtl_variants
 from finn.util.basic import get_dsp_block, get_dsp_datapath_limits, is_versal
 from finn.util.exception import FINNConfigurationError, FINNUnsupportedOpError, FINNUserError
 from finn.util.logging import log
-from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
+from finn.util.sfcsr import cheapest_sfcsr_folding, cheapest_sfcsr_window, sfcsr_group_beats
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -714,16 +714,19 @@ class SpecializeSparseMVAU(Transformation):
         mvau_wwidth_max: int = 36,
         fpgapart: str | None = None,
         regroup: bool = False,
+        short_index: bool = False,
     ) -> None:
         """Set the gain from which on a layer is switched and, optionally, the cycles per
-        frame to fold the sparse layers for, the part to estimate their resources for and
-        whether their rows may be regrouped."""
+        frame to fold the sparse layers for, the part to estimate their resources for,
+        whether their rows may be regrouped and whether their weights may be stored with
+        short indices."""
         super().__init__()
         self.min_speedup = min_speedup
         self.target_cycles_per_frame = target_cycles_per_frame
         self.mvau_wwidth_max = mvau_wwidth_max
         self.fpgapart = fpgapart
         self.regroup = regroup
+        self.short_index = short_index
 
     def _set_folding(self, inst: "MVAU_rtl", model: ModelWrapper, pe: int, simd: int) -> None:
         """Give the sparse variant of a layer a folding and count its beats, with regrouped
@@ -731,6 +734,7 @@ class SpecializeSparseMVAU(Transformation):
         inst.set_nodeattr("PE", pe)
         inst.set_nodeattr("SIMD", simd)
         inst.set_nodeattr("sfcsr_regroup", 0)
+        inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
         inst.prepare_sfcsr(model)
         if self.regroup:
             beats = inst.get_nodeattr("sfcsr_beats")
@@ -775,8 +779,13 @@ class SpecializeSparseMVAU(Transformation):
                 inst.set_nodeattr("PE", pe)
                 inst.set_nodeattr("SIMD", simd)
                 inst.set_nodeattr("sfcsr_regroup", regroup)
+                inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
                 inst.set_nodeattr("sfcsr_beats", beats)
-                inst.set_nodeattr("sfcsr_folding", [pe, simd] + [1] * regroup)
+                window = 0
+                if self.short_index:
+                    window = cheapest_sfcsr_window(matrix, pe, simd, bool(regroup))
+                inst.set_nodeattr("sfcsr_window", window)
+                inst.set_nodeattr("sfcsr_folding", inst.sfcsr_counted_for())
                 resources = inst.node_res_estimation(fpgapart)
                 luts = lut_equivalents(resources)
                 if (
@@ -809,9 +818,7 @@ class SpecializeSparseMVAU(Transformation):
             node_inst = getCustomOp(node)
             if node.op_type == "MVAU_rtl" and node_inst.get_nodeattr("weight_format") == "sfcsr":
                 # already the sparse core: count its beats again if its folding has changed
-                folding = [node_inst.get_nodeattr("PE"), node_inst.get_nodeattr("SIMD")]
-                folding += [1] * node_inst.get_nodeattr("sfcsr_regroup")
-                if list(node_inst.get_nodeattr("sfcsr_folding")) != folding:
+                if list(node_inst.get_nodeattr("sfcsr_folding")) != node_inst.sfcsr_counted_for():
                     try:
                         node_inst.prepare_sfcsr(model)
                     except FINNUserError as e:
@@ -863,6 +870,11 @@ class SpecializeSparseMVAU(Transformation):
                 f"PE={pe}, SIMD={simd} with {beats} SF-CSR beats"
                 f"{' of regrouped rows' if new_inst.get_nodeattr('sfcsr_regroup') else ''} "
                 f"and {input_words} input words per input vector"
+                + (
+                    f", indexed within windows of {new_inst.get_nodeattr('sfcsr_window')}"
+                    if new_inst.get_nodeattr("sfcsr_window")
+                    else ""
+                )
             )
             if gain < self.min_speedup:
                 log.info(

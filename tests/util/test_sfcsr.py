@@ -10,6 +10,7 @@ from finn.util.exception import FINNInternalError
 from finn.util.sfcsr import (
     SFCSRWeights,
     cheapest_sfcsr_folding,
+    cheapest_sfcsr_window,
     decode_sfcsr,
     encode_sfcsr,
     out_word_width,
@@ -18,6 +19,7 @@ from finn.util.sfcsr import (
     sfcsr_group_beats,
     sfcsr_matvec,
     sfcsr_row_groups,
+    sfcsr_window_beats,
     sfcsr_word_width,
     sfidx_width,
 )
@@ -625,3 +627,223 @@ def test_cheapest_sfcsr_folding_with_regrouped_rows(
         plain = cheapest_sfcsr_folding(matrix, max_cycles)
         if plain is not None:
             assert regrouped[0] * regrouped[1] <= plain[0] * plain[1]
+
+
+# Windows: the index of a weight is the place of its input word in a window
+
+# (rows, cols, PE, SIMD, window) with windows that divide the cols / SIMD input words
+WINDOWED_FOLDINGS = [
+    (8, 12, 1, 1, 4),
+    (8, 12, 2, 3, 2),
+    (8, 12, 2, 3, 4),
+    (8, 12, 8, 12, 1),
+    (16, 9, 4, 3, 3),
+    (6, 64, 2, 8, 4),
+    (6, 64, 3, 2, 16),
+    (6, 64, 1, 4, 1),
+]
+
+# (rows, cols, N, M, stride) of N:M masks along the lanes, see lane_mask
+LANE_MASKS = [
+    (8, 96, 1, 4, 12),
+    (8, 96, 2, 4, 12),
+    (6, 96, 1, 8, 12),
+    (4, 64, 1, 4, 8),
+    (4, 48, 3, 4, 6),
+]
+
+
+def lane_mask(rng: np.random.Generator, rows: int, cols: int, n: int, m: int, stride: int):
+    """Return a matrix that keeps N nonzero weights in every group of M of the inputs
+    ``l, l + stride, l + 2 * stride, ...`` of every row."""
+    values = rng.integers(1, 8, size=(rows, cols)) * rng.choice([-1, 1], size=(rows, cols))
+    score = rng.random((rows, cols // stride // m, m, stride))
+    keep = score.argsort(axis=2).argsort(axis=2) < n
+    return values * keep.reshape(rows, cols)
+
+
+@pytest.mark.util
+def test_sfcsr_word_width_with_windows() -> None:
+    """With windows an index only selects among the input words of a window."""
+    assert sfcsr_word_width(4, 8, 64, weight_bits=4, window=4) == 4 * 8 * (4 + 2) + 1
+    assert sfcsr_word_width(4, 8, 64, weight_bits=4, window=1) == 4 * 8 * (4 + 1) + 1
+    assert sfcsr_word_width(4, 8, 64, weight_bits=4, window=0) == 4 * 8 * (4 + 6) + 1
+
+
+@pytest.mark.util
+def test_encode_sfcsr_with_windows_small_matrix() -> None:
+    """Every row group spends as many beats on a window as the fullest slot needs."""
+    # PE=1, SIMD=2: 4 input words in windows of 2, lane 0 of row 0 has two weights in the
+    # second window
+    matrix = np.array([[1, 0, 0, 2, 3, 0, 4, 5], [0, 0, 0, 0, 0, 6, 0, 0]])
+    weights = encode_sfcsr(matrix, 1, 2, window=2)
+    assert weights.window == 2
+    assert weights.window_beats == 2
+    assert weights.beats == 2 * 2 * 2
+    assert weights.last.tolist() == [False, False, False, True] * 2
+    assert weights.val[:, 0].tolist() == [
+        [1, 2],
+        [0, 0],
+        [3, 5],
+        [4, 0],
+        [0, 0],
+        [0, 0],
+        [0, 6],
+        [0, 0],
+    ]
+    assert weights.sfidx[:, 0].tolist() == [
+        [0, 1],
+        [0, 0],
+        [2, 3],
+        [3, 2],
+        [0, 0],
+        [0, 0],
+        [2, 2],
+        [2, 2],
+    ]
+    assert weights.stored_sfidx[:, 0].tolist() == [
+        [0, 1],
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+    ]
+    assert np.array_equal(decode_sfcsr(weights), matrix)
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd, window", WINDOWED_FOLDINGS)
+@pytest.mark.parametrize("density", DENSITIES)
+@pytest.mark.parametrize("regroup", [False, True])
+def test_sfcsr_with_windows_round_trip_and_product(
+    rows: int,
+    cols: int,
+    pe: int,
+    simd: int,
+    window: int,
+    density: float,
+    regroup: bool,
+    finn_test_seed: int,
+) -> None:
+    """Any matrix can be stored with windows, it only takes more beats if it is uneven."""
+    rng = np.random.default_rng(finn_test_seed)
+    matrix = random_matrix(rng, rows, cols, density)
+    weights = encode_sfcsr(matrix, pe, simd, regroup, window)
+    assert np.array_equal(decode_sfcsr(weights), matrix)
+    vector = rng.integers(-8, 8, size=cols)
+    assert np.array_equal(sfcsr_matvec(weights, vector), matrix @ vector)
+    assert weights.beats == sfcsr_window_beats(matrix, pe, simd, window)
+    assert weights.beats >= int(sfcsr_group_beats(matrix, pe, simd, regroup).sum())
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd, window", WINDOWED_FOLDINGS)
+@pytest.mark.parametrize("density", DENSITIES)
+def test_sfcsr_with_windows_structure(
+    rows: int, cols: int, pe: int, simd: int, window: int, density: float, finn_test_seed: int
+) -> None:
+    """Every row group takes the same beats for every window, and every slot reads an
+    input word of the window of its beat."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    weights = encode_sfcsr(matrix, pe, simd, window=window)
+    input_words = cols // simd
+    slots = (matrix != 0).reshape(rows // pe, pe, input_words // window, window, simd)
+    per_window = max(int(slots.sum(axis=3).max(initial=0)), 1)
+    assert weights.window_beats == per_window
+    assert weights.groups == rows // pe
+    assert (weights.group_beats == (input_words // window) * per_window).all()
+    beat_of_group = np.arange(weights.beats) % ((input_words // window) * per_window)
+    window_of_beat = (beat_of_group // per_window).reshape(-1, 1, 1)
+    assert (weights.sfidx // window == window_of_beat).all()
+    assert (weights.stored_sfidx < window).all()
+    assert np.count_nonzero(weights.val) == np.count_nonzero(matrix)
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd, window", WINDOWED_FOLDINGS)
+@pytest.mark.parametrize("density", DENSITIES)
+def test_pack_sfcsr_beats_layout_with_windows(
+    rows: int, cols: int, pe: int, simd: int, window: int, density: float, finn_test_seed: int
+) -> None:
+    """A word holds the place of every input word in its window in the bits of a window."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    weights = encode_sfcsr(matrix, pe, simd, window=window)
+    weight_bits = 4
+    index_bits = sfidx_width(window)
+    words = pack_sfcsr_beats(weights, weight_bits)
+    assert len(words) == weights.beats
+    assert weights.word_width(weight_bits) == pe * simd * (weight_bits + index_bits) + 1
+    assert max(words, default=0).bit_length() <= weights.word_width(weight_bits)
+    for beat, word in enumerate(words):
+        vals, idxs, last = unpack_beat(word, pe, simd, weight_bits, index_bits)
+        assert vals == weights.val[beat].reshape(-1).tolist()
+        assert idxs == (weights.sfidx[beat] % window).reshape(-1).tolist()
+        assert last == weights.last[beat]
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, n, m, stride", LANE_MASKS)
+def test_cheapest_sfcsr_window_of_lane_mask(
+    rows: int, cols: int, n: int, m: int, stride: int, finn_test_seed: int
+) -> None:
+    """N:M sparsity along the lanes takes windows of M * stride / SIMD input words for
+    every SIMD that divides the stride, without a single padded slot."""
+    matrix = lane_mask(np.random.default_rng(finn_test_seed), rows, cols, n, m, stride)
+    for simd in (d for d in range(1, stride + 1) if stride % d == 0):
+        for pe in (d for d in range(1, rows + 1) if rows % d == 0):
+            window = cheapest_sfcsr_window(matrix, pe, simd)
+            input_words = cols // simd
+            expected = m * stride // simd
+            if sfidx_width(expected) < sfidx_width(input_words):
+                assert window == expected
+            else:
+                assert window == 0
+                continue
+            weights = encode_sfcsr(matrix, pe, simd, window=window)
+            assert weights.window_beats == n * stride // simd
+            assert weights.beats * pe * simd == np.count_nonzero(matrix)
+            assert np.count_nonzero(weights.val) == weights.val.size
+            assert np.array_equal(decode_sfcsr(weights), matrix)
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd", FOLDINGS)
+@pytest.mark.parametrize("density", DENSITIES)
+@pytest.mark.parametrize("regroup", [False, True])
+def test_cheapest_sfcsr_window_matches_brute_force(
+    rows: int, cols: int, pe: int, simd: int, density: float, regroup: bool, finn_test_seed: int
+) -> None:
+    """The window is the smallest one with shorter indices that takes no more beats."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    input_words = cols // simd
+    beats = int(sfcsr_group_beats(matrix, pe, simd, regroup).sum())
+    expected = 0
+    for window in range(1, input_words + 1):
+        if input_words % window or sfidx_width(window) >= sfidx_width(input_words):
+            continue
+        if sfcsr_window_beats(matrix, pe, simd, window) <= beats:
+            expected = window
+            break
+    assert cheapest_sfcsr_window(matrix, pe, simd, regroup) == expected
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_window_of_dense_and_uneven_matrices() -> None:
+    """A dense matrix has one weight per slot and input word, an uneven one no window."""
+    assert cheapest_sfcsr_window(np.ones((4, 32)), 2, 4) == 1
+    uneven = np.zeros((4, 32))
+    uneven[0, :16] = 1
+    assert cheapest_sfcsr_window(uneven, 2, 4) == 0
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("window", [3, 5, 7, -1])
+def test_sfcsr_rejects_windows_that_do_not_divide_the_input_words(window: int) -> None:
+    """The input words have to split into whole windows."""
+    with pytest.raises(FINNInternalError, match="window"):
+        encode_sfcsr(np.ones((4, 16)), 2, 2, window=window)
+    with pytest.raises(FINNInternalError, match="window"):
+        sfcsr_window_beats(np.ones((4, 16)), 2, 2, window)

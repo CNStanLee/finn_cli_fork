@@ -22,13 +22,24 @@ beat of every row group.
 
 On a weight stream a beat is one word, see :func:`pack_sfcsr_beats`. Slot ``(pe, lane)``
 has the number ``pe * SIMD + lane``, and from the least significant bit the word holds the
-weights of all slots, then their input word indices, then the ``last`` flag::
+weights of all slots, then their input word indices (with windows, the places of the
+input words in their windows), then the ``last`` flag::
 
     [ last | sfidx of slot PE*SIMD-1 ... sfidx of slot 0 | val of slot PE*SIMD-1 ... val of slot 0 ]
 
 A layer therefore needs ``sum(sfcsr_group_beats(...))`` beats per input vector instead of
 the ``(rows / PE) * (cols / SIMD)`` steps of the dense schedule. A matrix without zeros
 needs exactly as many beats as steps.
+
+The index of a weight does not have to select among all input words. The input words of an
+input vector can be cut into *windows* of ``window`` consecutive words, and a row group can
+spend a fixed number of beats on each window in turn, as many as the fullest slot of the
+matrix has nonzero weights in a window. A weight then only stores the place of its input
+word in the window of its beat, which takes ``sfidx_width(window)`` bits. A row group
+always takes ``cols / SIMD / window`` times these beats, so that this form suits weights
+of which every slot has the same number in every window, as N:M sparsity along the lanes
+gives them: N of every M inputs kept among the inputs ``l, l + S, l + 2S, ...`` of an
+output, for a stride S that SIMD divides. See :func:`cheapest_sfcsr_window`.
 
 A row group does not have to consist of consecutive rows. The outputs of a layer leave it
 as *output words* of PE rows each, row ``r`` at position ``r % PE`` of output word
@@ -57,13 +68,16 @@ def sfidx_width(num_input_words: int) -> int:
     return max(1, (num_input_words - 1).bit_length())
 
 
-def sfcsr_word_width(pe: int, simd: int, num_input_words: int, weight_bits: int) -> int:
+def sfcsr_word_width(
+    pe: int, simd: int, num_input_words: int, weight_bits: int, window: int = 0
+) -> int:
     """Return the number of bits of one SF-CSR beat.
 
     A beat holds a weight and an input word index for each of the PE x SIMD slots, plus
-    the ``last`` flag.
+    the ``last`` flag. The index selects among the ``window`` input words of a window, or
+    among all input words if ``window`` is 0.
     """
-    return pe * simd * (weight_bits + sfidx_width(num_input_words)) + 1
+    return pe * simd * (weight_bits + sfidx_width(window or num_input_words)) + 1
 
 
 @dataclass(frozen=True, eq=False)
@@ -72,12 +86,15 @@ class SFCSRWeights:
 
     Attributes:
         sfidx: Index of the input word that each slot reads, shape (beats, PE, SIMD).
-            0 for padded slots.
+            For padded slots 0, with windows the first input word of the window.
         val: Weight of each slot, shape (beats, PE, SIMD). 0 for padded slots.
         last: Whether a beat is the final one of its row group, shape (beats,).
         num_input_words: Number of input words per input vector, ``cols / SIMD``.
         out_word: Output word that the row at each position of each row group belongs to,
             shape (row groups, PE). None if row group ``g`` computes output word ``g``.
+        window: Number of input words per window if the weights are stored with their
+            place in a window, 0 if with the index among all input words. With windows
+            every row group spends ``window_beats`` beats on each window in turn.
     """
 
     sfidx: np.ndarray
@@ -85,6 +102,7 @@ class SFCSRWeights:
     last: np.ndarray
     num_input_words: int
     out_word: np.ndarray | None = None
+    window: int = 0
 
     @property
     def beats(self) -> int:
@@ -135,9 +153,22 @@ class SFCSRWeights:
             out_word = np.arange(self.groups).reshape(self.groups, 1)
         return out_word * self.pe + np.arange(self.pe)
 
+    @property
+    def window_beats(self) -> int:
+        """Number of beats that a row group spends on a window, 0 without windows."""
+        if not self.window or not self.groups:
+            return 0
+        return self.beats // self.groups // (self.num_input_words // self.window)
+
+    @property
+    def stored_sfidx(self) -> np.ndarray:
+        """Index that each slot stores, shape (beats, PE, SIMD): the place of its input word
+        in its window, or ``sfidx`` itself without windows."""
+        return self.sfidx % self.window if self.window else self.sfidx
+
     def word_width(self, weight_bits: int) -> int:
         """Return the number of bits of one beat for weights of ``weight_bits`` bits."""
-        return sfcsr_word_width(self.pe, self.simd, self.num_input_words, weight_bits)
+        return sfcsr_word_width(self.pe, self.simd, self.num_input_words, weight_bits, self.window)
 
 
 def _nonzero_slots(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
@@ -217,6 +248,64 @@ def sfcsr_group_beats(matrix: np.ndarray, pe: int, simd: int, regroup: bool = Fa
     return _group_beats(nonzero)
 
 
+def _window_beats(nonzero: np.ndarray, window: int) -> int:
+    """Return the beats per window for the nonzero mask of :func:`_nonzero_slots`: the most
+    nonzero weights that any slot has in one window, at least one."""
+    groups, pe, words, simd = nonzero.shape
+    if window <= 0 or words % window != 0:
+        raise FINNInternalError(
+            f"SF-CSR needs the window to divide the input words, got a window of {window} "
+            f"for {words} input words"
+        )
+    in_window = nonzero.reshape(groups, pe, words // window, window, simd).sum(axis=3)
+    return max(int(in_window.max(initial=0)), 1)
+
+
+def sfcsr_window_beats(matrix: np.ndarray, pe: int, simd: int, window: int) -> int:
+    """Return how many beats a weight matrix takes in SF-CSR form with windows.
+
+    Every row group spends on every window as many beats as the fullest slot of the matrix
+    has nonzero weights in a window, at least one. Regrouping the rows does not change it.
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        pe: Number of rows per row group, has to divide the rows.
+        simd: Number of inputs per input word, has to divide the columns.
+        window: Number of input words per window, has to divide the input words.
+
+    Returns:
+        The number of beats of all row groups together.
+    """
+    nonzero = _nonzero_slots(matrix, pe, simd)
+    groups, _, words, _ = nonzero.shape
+    return groups * (words // window) * _window_beats(nonzero, window)
+
+
+def cheapest_sfcsr_window(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) -> int:
+    """Find the window that stores a weight matrix in SF-CSR form with the shortest indices
+    without taking more beats.
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        pe: Number of rows per row group, has to divide the rows.
+        simd: Number of inputs per input word, has to divide the columns.
+        regroup: Whether the beats to stay within are those of regrouped rows.
+
+    Returns:
+        The smallest window whose indices are shorter than those among all input words and
+        with which the matrix takes no more beats than without windows, 0 if there is none.
+    """
+    nonzero = _nonzero_slots(matrix, pe, simd)
+    groups, _, words, _ = nonzero.shape
+    beats = int(sfcsr_group_beats(matrix, pe, simd, regroup).sum())
+    for window in _divisors(words):
+        if sfidx_width(window) >= sfidx_width(words):
+            break
+        if groups * (words // window) * _window_beats(nonzero, window) <= beats:
+            return window
+    return 0
+
+
 def _divisors(number: int) -> list[int]:
     """Return the divisors of a positive number in ascending order."""
     return [d for d in range(1, number + 1) if number % d == 0]
@@ -284,7 +373,9 @@ def cheapest_sfcsr_folding(
     return best[4], best[3], best[5]
 
 
-def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) -> SFCSRWeights:
+def encode_sfcsr(
+    matrix: np.ndarray, pe: int, simd: int, regroup: bool = False, window: int = 0
+) -> SFCSRWeights:
     """Convert a weight matrix into SF-CSR form for the given folding.
 
     Args:
@@ -292,6 +383,8 @@ def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) 
         pe: Number of rows per row group, has to divide the rows.
         simd: Number of inputs per input word, has to divide the columns.
         regroup: Whether the rows are regrouped, see :func:`sfcsr_row_groups`.
+        window: Number of input words per window to store the weights with their place in
+            a window, has to divide the input words. 0 for indices among all input words.
 
     Returns:
         The SF-CSR form of the matrix, with ``val`` in the data type of the matrix.
@@ -301,22 +394,41 @@ def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) 
         out_word = sfcsr_row_groups(matrix, pe, simd)
         matrix = _regroup_rows(matrix, pe, out_word)
     nonzero = _nonzero_slots(matrix, pe, simd)
-    group_beats = _group_beats(nonzero)
+    groups, _, words, _ = nonzero.shape
+    group, row, word, lane = np.nonzero(nonzero)
+    if window:
+        # every row group has the same beats for every window, and the position of a
+        # nonzero weight among those of its slot in its window is its beat of them
+        per_window = _window_beats(nonzero, window)
+        group_beats = np.full(groups, (words // window) * per_window)
+        in_window = nonzero.reshape(groups, pe, words // window, window, simd)
+        position = (np.cumsum(in_window, axis=3) - 1).reshape(nonzero.shape)
+        beat_of_group = (word // window) * per_window + position[group, row, word, lane]
+    else:
+        # the position of a nonzero weight among the nonzero weights of its slot is the
+        # beat of its row group that it is stored in
+        group_beats = _group_beats(nonzero)
+        beat_of_group = (np.cumsum(nonzero, axis=2) - 1)[group, row, word, lane]
     first_beat = np.cumsum(group_beats) - group_beats
     beats = int(group_beats.sum())
     sfidx = np.zeros((beats, pe, simd), dtype=np.int64)
+    if window and beats:
+        # a padded slot reads the first input word of the window of its beat
+        window_of_beat = (np.arange(beats) - np.repeat(first_beat, group_beats)) // per_window
+        sfidx += (window_of_beat * window).reshape(beats, 1, 1)
     val = np.zeros((beats, pe, simd), dtype=matrix.dtype)
-    # the position of a nonzero weight among the nonzero weights of its slot is the beat of
-    # its row group that it is stored in
-    position = np.cumsum(nonzero, axis=2) - 1
-    group, row, word, lane = np.nonzero(nonzero)
-    beat = first_beat[group] + position[group, row, word, lane]
+    beat = first_beat[group] + beat_of_group
     sfidx[beat, row, lane] = word
     val[beat, row, lane] = matrix.reshape(nonzero.shape)[group, row, word, lane]
     last = np.zeros(beats, dtype=bool)
     last[first_beat + group_beats - 1] = True
     return SFCSRWeights(
-        sfidx=sfidx, val=val, last=last, num_input_words=nonzero.shape[2], out_word=out_word
+        sfidx=sfidx,
+        val=val,
+        last=last,
+        num_input_words=words,
+        out_word=out_word,
+        window=window,
     )
 
 
@@ -385,7 +497,7 @@ def pack_sfcsr_beats(weights: SFCSRWeights, weight_bits: int) -> list[int]:
         raise FINNInternalError(
             f"SF-CSR weights from {val.min()} to {val.max()} do not fit into {weight_bits} bits"
         )
-    index_bits = sfidx_width(weights.num_input_words)
+    index_bits = sfidx_width(weights.window or weights.num_input_words)
     beats = weights.beats
     slots = weights.pe * weights.simd
 
@@ -397,7 +509,7 @@ def pack_sfcsr_beats(weights: SFCSRWeights, weight_bits: int) -> list[int]:
     word_bits = np.concatenate(
         [
             field_bits(val, weight_bits),
-            field_bits(weights.sfidx.astype(np.int64), index_bits),
+            field_bits(weights.stored_sfidx.astype(np.int64), index_bits),
             weights.last.reshape(beats, 1),
         ],
         axis=1,

@@ -77,6 +77,16 @@ module mvu_sfcsr_axi_tb;
 	tb_instance #(.MW(12), .MH(6), .PE(1), .SIMD(2), .AW(4), .WW(4), .SA(0), .SW(0), .RG(1), .DENSITY(40), .SEED(155)) i_regroup_serial (.clk);
 	// regrouping with many input words per output word: two banks for the results
 	tb_instance #(.MW(64), .MH(8), .PE(4), .SIMD(2), .AW(4), .WW(4), .SA(0), .SW(1), .RG(1), .DENSITY(30), .SEED(166)) i_regroup_two_banks (.clk);
+	// indices within windows: 1 of every 4 input words of a slot (1:4 along the lanes), 2-bit indices instead of 4
+	tb_instance #(.MW(64), .MH(8), .PE(2), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .WIN(4), .WINB(1), .DENSITY(100), .SEED(177)) i_window (.clk);
+	// windows of 12 words, not a power of two, 3 beats each; some slots padded
+	tb_instance #(.MW(48), .MH(8), .PE(4), .SIMD(2), .AW(3), .WW(3), .SA(1), .SW(1), .WIN(12), .WINB(3), .DENSITY(80), .SEED(188)) i_window_odd (.clk);
+	// a single window: a fixed number of beats per row group
+	tb_instance #(.MW(16), .MH(6), .PE(3), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .WIN(4), .WINB(2), .DENSITY(90), .SEED(199)) i_window_one (.clk);
+	// windows of a single word, one input word per beat: the index carries nothing
+	tb_instance #(.MW(12), .MH(4), .PE(2), .SIMD(3), .AW(4), .WW(4), .SA(0), .SW(1), .WIN(1), .WINB(1), .DENSITY(70), .SEED(211)) i_window_word (.clk);
+	// windows with regrouped rows and bipolar activations
+	tb_instance #(.MW(64), .MH(16), .PE(4), .SIMD(4), .AW(1), .WW(3), .SA(0), .SW(1), .BA(1), .RG(1), .WIN(8), .WINB(2), .DENSITY(85), .SEED(222)) i_window_regroup (.clk);
 
 	// Watchdog: a unit that stops producing output would otherwise hang the simulation.
 	// All instances are done after 2.5 ms.
@@ -88,10 +98,12 @@ module mvu_sfcsr_axi_tb;
 
 	initial begin
 		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_bipolar.done && i_manype.done
-			&& i_regroup.done && i_regroup_sparse.done && i_regroup_one.done && i_regroup_serial.done && i_regroup_two_banks.done);
+			&& i_regroup.done && i_regroup_sparse.done && i_regroup_one.done && i_regroup_serial.done && i_regroup_two_banks.done
+			&& i_window.done && i_window_odd.done && i_window_one.done && i_window_word.done && i_window_regroup.done);
 		#20;
 		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_bipolar.errors + i_manype.errors
-			+ i_regroup.errors + i_regroup_sparse.errors + i_regroup_one.errors + i_regroup_serial.errors + i_regroup_two_banks.errors == 0)
+			+ i_regroup.errors + i_regroup_sparse.errors + i_regroup_one.errors + i_regroup_serial.errors + i_regroup_two_banks.errors
+			+ i_window.errors + i_window_odd.errors + i_window_one.errors + i_window_word.errors + i_window_regroup.errors == 0)
 			$display("PASS: mvu_sfcsr_axi_tb");
 		else
 			$display("FAIL: mvu_sfcsr_axi_tb");
@@ -112,7 +124,9 @@ module tb_instance #(
 	bit  SW,
 	bit  BA = 0,	// bipolar activations
 	bit  RG = 0,	// regrouped rows: a row group computes rows of other output words
-	int unsigned  DENSITY,	// percentage of nonzero weights
+	int unsigned  WIN = 0,	// input words per window that the weights index within, 0: among all input words
+	int unsigned  WINB = 1,	// with WIN: beats per window; no slot gets more weights in a window
+	int unsigned  DENSITY,	// percentage of nonzero weights, with WIN: of the WINB weights of a slot in a window
 	int unsigned  SEED,
 	int unsigned  VECTORS = 200
 )(
@@ -120,7 +134,8 @@ module tb_instance #(
 );
 	localparam int unsigned  SF = MW/SIMD;
 	localparam int unsigned  NF = MH/PE;
-	localparam int unsigned  SFW = SF > 1? $clog2(SF) : 1;
+	localparam int unsigned  IDX_RANGE = WIN > 0? WIN : SF;
+	localparam int unsigned  SFW = IDX_RANGE > 1? $clog2(IDX_RANGE) : 1;
 	// wide enough for any sum of MW products
 	localparam int unsigned  ACCU_WIDTH = AW + WW + $clog2(MW) + 2;
 	localparam int unsigned  WSW = PE*SIMD*(WW + SFW) + 1;
@@ -169,14 +184,38 @@ module tb_instance #(
 		return lo + $unsigned($random(seed)) % (hi - lo + 1);
 	endfunction
 
+	function automatic int rand_weight();
+		automatic int  w = 0;
+		while(w == 0)  w = SW? rand_range(-(1 << (WW-1)), (1 << (WW-1)) - 1) : rand_range(1, (1 << WW) - 1);
+		return w;
+	endfunction
+
 	function automatic void init_weights();
 		for(int r = 0; r < MH; r++) begin
 			for(int c = 0; c < MW; c++) begin
-				automatic int  w = 0;
-				if($unsigned($random(seed)) % 100 < DENSITY) begin
-					while(w == 0)  w = SW? rand_range(-(1 << (WW-1)), (1 << (WW-1)) - 1) : rand_range(1, (1 << WW) - 1);
+				weights[r][c] = ((WIN == 0) && ($unsigned($random(seed)) % 100 < DENSITY))? rand_weight() : 0;
+			end
+		end
+		if(WIN > 0) begin
+			// every slot: WINB of the input words of each window, of which DENSITY percent get a weight
+			for(int r = 0; r < MH; r++) begin
+				for(int lane = 0; lane < SIMD; lane++) begin
+					for(int win = 0; win < SF/WIN; win++) begin
+						automatic int  placed = 0;
+						while(placed < WINB) begin
+							automatic int  word = win*WIN + rand_range(0, WIN-1);
+							if(weights[r][word*SIMD + lane] == 0) begin
+								weights[r][word*SIMD + lane] = rand_weight();
+								placed++;
+							end
+						end
+					end
 				end
-				weights[r][c] = w;
+			end
+			for(int r = 0; r < MH; r++) begin
+				for(int c = 0; c < MW; c++) begin
+					if($unsigned($random(seed)) % 100 >= DENSITY)  weights[r][c] = 0;
+				end
 			end
 		end
 	endfunction
@@ -184,7 +223,40 @@ module tb_instance #(
 	// Every slot takes the nonzero weights of its row and lane in the order of
 	// their columns; a row group has as many beats as its fullest slot, at
 	// least one, and its final beat carries the last flag.
+	// With windows, a row group has WINB beats for each of its windows, and the
+	// weights of a slot in a window take those beats in the order of their
+	// columns, indexed by their place in the window.
+	function automatic void encode_windows();
+		num_beats = 0;
+		for(int g = 0; g < NF; g++) begin
+			for(int t = 0; t < SF/WIN*WINB; t++)  beats[num_beats + t] = '0;
+			for(int pe = 0; pe < PE; pe++) begin
+				for(int lane = 0; lane < SIMD; lane++) begin
+					for(int win = 0; win < SF/WIN; win++) begin
+						automatic int  fill = 0;
+						for(int i = 0; i < WIN; i++) begin
+							automatic int  w = weights[OUT_WORD[(g*PE + pe)*OWW +: OWW]*PE + pe][(win*WIN + i)*SIMD + lane];
+							if(w != 0) begin
+								automatic int  slot = pe*SIMD + lane;
+								automatic int  beat = num_beats + win*WINB + fill;
+								beats[beat][slot*WW +: WW] = w;
+								beats[beat][PE*SIMD*WW + slot*SFW +: SFW] = i;
+								fill++;
+							end
+						end
+					end
+				end
+			end
+			num_beats += SF/WIN*WINB;
+			beats[num_beats - 1][WSW-1] = 1;
+		end
+	endfunction
+
 	function automatic void encode_sfcsr();
+		if(WIN > 0) begin
+			encode_windows();
+			return;
+		end
 		num_beats = 0;
 		for(int g = 0; g < NF; g++) begin
 			automatic int  fill[PE][SIMD];
@@ -234,7 +306,7 @@ module tb_instance #(
 		.MW(MW), .MH(MH), .PE(PE), .SIMD(SIMD),
 		.ACTIVATION_WIDTH(AW), .WEIGHT_WIDTH(WW), .ACCU_WIDTH(ACCU_WIDTH),
 		.SIGNED_ACTIVATIONS(SA), .BIPOLAR_ACTIVATIONS(BA), .SIGNED_WEIGHTS(SW),
-		.REGROUP(RG), .OUT_WORD(OUT_WORD)
+		.REGROUP(RG), .WINDOW(WIN), .WINDOW_BEATS(WINB), .OUT_WORD(OUT_WORD)
 	) dut (
 		.ap_clk(clk), .ap_rst_n(rst_n),
 		.s_axis_weights_tdata(w_tdata), .s_axis_weights_tvalid(w_tvalid), .s_axis_weights_tready(w_tready),

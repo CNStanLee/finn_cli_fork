@@ -24,6 +24,7 @@ from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import (
 from finn.util.exception import FINNFoldingError, FINNInternalError, FINNUserError
 from finn.util.sfcsr import (
     SFCSRWeights,
+    cheapest_sfcsr_window,
     decode_sfcsr,
     out_word_width,
     sfcsr_group_beats,
@@ -602,3 +603,132 @@ def test_sfcsr_is_left_to_the_analytical_estimates() -> None:
     assert reason is not None and "SF-CSR" in reason
     model, dense = make_mvau(sparse_weights(0), weight_format="dense")
     assert uncovered_variant(model.graph.node[0], dense) is None
+
+
+# Short indices: a weight is stored with the place of its input word in a window
+
+# PE, SIMD of the tests with short indices: 16 input words per input vector
+SHORT_PE, SHORT_SIMD = 4, 2
+
+
+def lane_weights(seed: int, n: int = 1, m: int = 4, stride: int = 4) -> np.ndarray:
+    """Return weights of shape (MW, MH) that keep N of every M of the inputs
+    ``l, l + stride, l + 2 * stride, ...`` of every output."""
+    rng = np.random.default_rng(seed)
+    values = rng.integers(1, 8, size=(MH, MW)) * rng.choice([-1, 1], size=(MH, MW))
+    score = rng.random((MH, MW // stride // m, m, stride))
+    keep = score.argsort(axis=2).argsort(axis=2) < n
+    return (values * keep.reshape(MH, MW)).T.astype(np.float32)
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_short_index_shortens_the_weight_memory_words(finn_test_seed: int) -> None:
+    """Weights with N:M sparsity along the lanes are indexed within windows of
+    M * stride / SIMD input words, which takes the same beats and shorter words."""
+    weights = lane_weights(finn_test_seed)
+    input_words = MW // SHORT_SIMD
+    model, plain = make_mvau(weights, PE=SHORT_PE, SIMD=SHORT_SIMD)
+    plain.prepare_sfcsr(model)
+    model, inst = make_mvau(weights, PE=SHORT_PE, SIMD=SHORT_SIMD, sfcsr_short_index=1)
+    # before the beats are counted: the dense schedule and indices among all input words
+    assert inst.get_instream_width(1) == sfcsr_word_width(SHORT_PE, SHORT_SIMD, input_words, 4)
+    inst.prepare_sfcsr(model)
+    window = 4 * 4 // SHORT_SIMD
+    assert inst.get_nodeattr("sfcsr_window") == window
+    assert inst.get_nodeattr("sfcsr_folding") == [SHORT_PE, SHORT_SIMD, 2]
+    assert plain.get_nodeattr("sfcsr_window") == 0
+    assert inst.get_nodeattr("sfcsr_beats") == plain.get_nodeattr("sfcsr_beats")
+    assert inst.memstream_depth() == plain.memstream_depth()
+    assert inst.get_exp_cycles() == plain.get_exp_cycles()
+    slots = SHORT_PE * SHORT_SIMD
+    assert plain.get_instream_width(1) == slots * (4 + sfidx_width(input_words)) + 1
+    assert inst.get_instream_width(1) == slots * (4 + sfidx_width(window)) + 1
+    assert inst.get_instream_width(1) < plain.get_instream_width(1)
+    # the window belongs to the folding it was found for
+    inst.set_nodeattr("SIMD", 4)
+    assert inst.get_instream_width(1) == sfcsr_word_width(SHORT_PE, 4, MW // 4, 4)
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_window") == 4 * 4 // 4
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_short_index_is_left_out_for_uneven_weights(finn_test_seed: int) -> None:
+    """Weights that are not spread evenly over the windows keep their full indices."""
+    weights = sparse_weights(finn_test_seed)
+    model, plain = make_mvau(weights, PE=SHORT_PE, SIMD=SHORT_SIMD)
+    plain.prepare_sfcsr(model)
+    model, inst = make_mvau(weights, PE=SHORT_PE, SIMD=SHORT_SIMD, sfcsr_short_index=1)
+    inst.prepare_sfcsr(model)
+    assert cheapest_sfcsr_window(weights.T, SHORT_PE, SHORT_SIMD) == 0
+    assert inst.get_nodeattr("sfcsr_window") == 0
+    assert inst.get_instream_width(1) == plain.get_instream_width(1)
+    assert inst.memstream_depth() == plain.memstream_depth()
+    assert inst.node_res_estimation(PART) == plain.node_res_estimation(PART)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("regroup", [0, 1])
+def test_sfcsr_short_index_generated_files(
+    regroup: int, finn_test_seed: int, tmp_path: Path
+) -> None:
+    """The weight memory holds the place of every input word in its window, and the wrapper
+    tells the core the window and the beats per window."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=4)
+    model, inst = make_mvau(
+        weights, PE=SHORT_PE, SIMD=SHORT_SIMD, sfcsr_short_index=1, sfcsr_regroup=regroup
+    )
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    window, per_window = 8, 2
+    index_bits = sfidx_width(window)
+    input_words = MW // SHORT_SIMD
+
+    wrapper = (tmp_path / "mvau_wrapper.v").read_text()
+    assert "$" not in wrapper
+    assert f".WINDOW({window}), .WINDOW_BEATS({per_window})," in wrapper
+    assert f"SFIDX_WIDTH = {index_bits}," in wrapper
+
+    words = [int(line, 16) for line in (tmp_path / "memblock.dat").read_text().split()]
+    slots = SHORT_PE * SHORT_SIMD
+    groups = MH // SHORT_PE
+    assert len(words) == groups * (input_words // window) * per_window
+    assert max(words).bit_length() <= slots * (4 + index_bits) + 1
+    matrix = np.zeros((MH, MW))
+    out_word = sfcsr_row_groups(weights.T, SHORT_PE, SHORT_SIMD)
+    for beat, word in enumerate(words):
+        group, beat_of_group = divmod(beat, (input_words // window) * per_window)
+        assert (word >> (slots * (4 + index_bits))) & 1 == (
+            beat_of_group == (input_words // window) * per_window - 1
+        )
+        for slot in range(slots):
+            raw = (word >> (slot * 4)) & 15
+            place = (word >> (slots * 4 + slot * index_bits)) & ((1 << index_bits) - 1)
+            pe, lane = divmod(slot, SHORT_SIMD)
+            row = (out_word[group, pe] if regroup else group) * SHORT_PE + pe
+            col = ((beat_of_group // per_window) * window + place) * SHORT_SIMD + lane
+            if raw:
+                matrix[row, col] = raw - 16 if raw & 8 else raw
+    assert np.array_equal(matrix, weights.T)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize(
+    "simd, stride, window, depth",
+    [
+        (2, 4, 8, 2 ** (1 + 1 + 3)),  # 16 input words in 2 windows of 8
+        (4, 4, 4, 2 ** (1 + 1 + 2)),  # 8 input words in 2 windows of 4
+        (1, 2, 8, 2 ** (1 + 2 + 3)),  # 32 input words in 4 windows of 8
+    ],
+)
+def test_sfcsr_short_index_activation_memory(
+    simd: int, stride: int, window: int, depth: int, finn_test_seed: int
+) -> None:
+    """The activation memory is addressed by the window and the place in it."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=stride)
+    model, inst = make_mvau(weights, PE=SHORT_PE, SIMD=simd, sfcsr_short_index=1)
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_window") == window
+    assert inst._sfcsr_activation_memory()[0] == depth
+    model, plain = make_mvau(weights, PE=SHORT_PE, SIMD=simd)
+    plain.prepare_sfcsr(model)
+    assert plain._sfcsr_activation_memory()[0] == 2 ** (1 + sfidx_width(MW // simd))

@@ -39,6 +39,29 @@ regroupings (`finn.util.sfcsr.sfcsr_row_groups`). The weight memory keeps its
 format; the core gets the output word of every position of every row group as
 a parameter and puts its results back into order.
 
+### Short indices (`sfcsr_short_index`)
+
+The index of a weight is as long as it takes to select one of the `MW/SIMD`
+input words, which for a deeply folded layer is longer than the weight
+itself: 9 bits next to a 3-bit weight for 4608 inputs at `SIMD=12`. If the
+weights are spread evenly, most of these bits are not needed. The input words
+of an input vector are cut into *windows* of `sfcsr_window` consecutive words,
+every row group spends the same number of beats on each window in turn, and a
+weight only stores the place of its input word in the window of its beat
+(`clog2(sfcsr_window)` bits). The core counts the windows by itself.
+
+This takes weights of which no slot has more nonzero weights in a window than
+there are beats for it. N:M sparsity along the lanes guarantees it: keep N of
+every M inputs among the inputs `l, l+S, l+2S, ...` of every output, for a
+stride `S` that `SIMD` divides. Every slot then has exactly `N*S/SIMD`
+weights in every window of `M*S/SIMD` input words, no slot is ever padded,
+and an index takes `clog2(M*S/SIMD)` bits: 2 bits for 1:4 at `SIMD=S`.
+
+With `sfcsr_short_index` a layer uses the smallest window that does not take
+more beats than indices among all input words would
+(`finn.util.sfcsr.cheapest_sfcsr_window`), and keeps its full indices if there
+is none, as for weights pruned without such a pattern. It never costs cycles.
+
 ## Architecture
 
 * **Activation memories.** The `MW/SIMD` words of an input vector are stored
@@ -112,6 +135,8 @@ Layer selection is **opt-in**, in one of two ways:
     were not switched still limit the throughput.
   * With `sparse_mvau_regroup` (default on), the rows of a layer are regrouped
     wherever that takes fewer beats, in both cases.
+  * With `sparse_mvau_short_index` (default on), a layer stores its weights
+    with short indices wherever its weights allow, in both cases.
 * Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
   file, with `"sfcsr_regroup": 1` for regrouped rows:
 
@@ -132,7 +157,8 @@ Layer selection is **opt-in**, in one of two ways:
 | `weight_format` | `dense` | `sfcsr` selects this core |
 | `resType` | `auto` | multipliers in LUTs (`lut`), DSPs (`dsp`) or left to synthesis (`auto`) |
 | `sfcsr_regroup` | 0 | 1: compute the rows in regrouped row groups, see above |
-| `sfcsr_beats`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, and the `[PE, SIMD]` they were counted for (followed by a 1 with regrouped rows) |
+| `sfcsr_short_index` | 0 | 1: index the weights within windows of input words if they are spread evenly enough, see above |
+| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows and a 2 with short indices) |
 
 `get_exp_cycles` returns `max(MW/SIMD, sfcsr_beats)` per input vector and the
 weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`
@@ -263,7 +289,9 @@ variant with the lowest estimate.
   estimates and the generated files of the node.
 * `tests/fpgadataflow/test_fpgadataflow_mvau.py::test_fpgadataflow_rtl_mvau_sfcsr`:
   node-by-node and stitched-IP rtlsim against the ONNX reference, and the
-  measured cycles against the estimate.
+  measured cycles against the estimate;
+  `test_fpgadataflow_rtl_mvau_sfcsr_short_index` does the same for weights
+  with N:M sparsity along the lanes and short indices.
 * `tests/fpgadataflow/test_specialize_sparse_mvau.py`: which layers the build
   option switches and how it folds them, and builds of a pruned network up to
   the estimate reports (no Vivado) and up to a verified stitched IP.

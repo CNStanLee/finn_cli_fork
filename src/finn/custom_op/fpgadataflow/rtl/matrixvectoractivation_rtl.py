@@ -58,6 +58,7 @@ from finn.util.exception import FINNInternalError, FINNUserError
 from finn.util.settings import get_settings
 from finn.util.sfcsr import (
     SFCSRWeights,
+    cheapest_sfcsr_window,
     encode_sfcsr,
     out_word_width,
     pack_sfcsr_beats,
@@ -178,10 +179,17 @@ class MVAU_rtl(MVAU, RTLBackend):
             # beats (finn.util.sfcsr.sfcsr_row_groups); the core puts its results back
             # into order
             "sfcsr_regroup": ("i", False, 0, {0, 1}),
-            # SF-CSR beats per input vector and the folding [PE, SIMD] they were counted
-            # for, followed by a 1 if with regrouped rows; written by prepare_sfcsr
-            # (read-only)
+            # sfcsr only: store a weight with the place of its input word in a window of
+            # input words instead of among all of them, if the weights are spread evenly
+            # enough for that not to take more beats (finn.util.sfcsr.cheapest_sfcsr_window),
+            # as N:M sparsity along the lanes makes them; shortens the weight memory words
+            "sfcsr_short_index": ("i", False, 0, {0, 1}),
+            # SF-CSR beats per input vector, the input words per window (0 without
+            # windows) and what they were counted for: the folding [PE, SIMD], followed by
+            # a 1 if with regrouped rows and a 2 if with short indices; written by
+            # prepare_sfcsr (read-only)
             "sfcsr_beats": ("i", False, 0),
+            "sfcsr_window": ("i", False, 0),
             "sfcsr_folding": ("ints", False, []),
         }
         my_attrs.update(MVAU.get_nodeattr_types(self))
@@ -478,23 +486,51 @@ class MVAU_rtl(MVAU, RTLBackend):
         """
         self._check_sfcsr_constraints(model)
         self.check_folding()
-        beats = sfcsr_group_beats(
-            self._sfcsr_matrix(model), self.pe, self.simd, self._sfcsr_regroup()
-        ).sum()
+        matrix = self._sfcsr_matrix(model)
+        regroup = self._sfcsr_regroup()
+        beats = sfcsr_group_beats(matrix, self.pe, self.simd, regroup).sum()
+        window = 0
+        if self.get_nodeattr("sfcsr_short_index") == 1:
+            # only a window that does not take more beats
+            window = cheapest_sfcsr_window(matrix, self.pe, self.simd, regroup)
         self.set_nodeattr("sfcsr_beats", int(beats))
-        self.set_nodeattr("sfcsr_folding", self._sfcsr_counted_for())
+        self.set_nodeattr("sfcsr_window", int(window))
+        self.set_nodeattr("sfcsr_folding", self.sfcsr_counted_for())
 
     def _sfcsr_regroup(self) -> bool:
         """Return whether the rows are computed in regrouped row groups."""
         return self.get_nodeattr("sfcsr_regroup") == 1
 
-    def _sfcsr_counted_for(self) -> list[int]:
-        """Return what the count of the SF-CSR beats depends on besides the weights."""
-        return [self.pe, self.simd] + ([1] if self._sfcsr_regroup() else [])
+    def sfcsr_counted_for(self) -> list[int]:
+        """Return what the SF-CSR beats and the window depend on besides the weights: the
+        folding [PE, SIMD], followed by a 1 with regrouped rows and a 2 with short indices."""
+        return (
+            [self.pe, self.simd]
+            + ([1] if self._sfcsr_regroup() else [])
+            + ([2] if self.get_nodeattr("sfcsr_short_index") == 1 else [])
+        )
+
+    def _sfcsr_counted(self) -> bool:
+        """Return whether prepare_sfcsr has run for the current folding and options."""
+        counted_for = list(cast("list[int]", self.get_nodeattr("sfcsr_folding")))
+        return counted_for == self.sfcsr_counted_for()
+
+    def _sfcsr_window(self) -> int:
+        """Return the input words per window that the weights are indexed within, 0 if they
+        are indexed among all input words or prepare_sfcsr has not run for the folding."""
+        if self.get_nodeattr("sfcsr_short_index") == 1 and self._sfcsr_counted():
+            return cast("int", self.get_nodeattr("sfcsr_window"))
+        return 0
 
     def _sfcsr_weights(self, model: ModelWrapper) -> SFCSRWeights:
         """Return the weights in SF-CSR form for the current folding."""
-        return encode_sfcsr(self._sfcsr_matrix(model), self.pe, self.simd, self._sfcsr_regroup())
+        return encode_sfcsr(
+            self._sfcsr_matrix(model),
+            self.pe,
+            self.simd,
+            self._sfcsr_regroup(),
+            self._sfcsr_window(),
+        )
 
     def _sfcsr_period(self) -> int:
         """Return the cycles per input vector: the larger of its input words and its
@@ -508,8 +544,7 @@ class MVAU_rtl(MVAU, RTLBackend):
         of steps of the dense schedule, which no weight matrix exceeds.
         """
         beats = cast("int", self.get_nodeattr("sfcsr_beats"))
-        counted_for = list(cast("list[int]", self.get_nodeattr("sfcsr_folding")))
-        if beats > 0 and counted_for == self._sfcsr_counted_for():
+        if beats > 0 and self._sfcsr_counted():
             return beats
         return self.calc_wmem()
 
@@ -520,7 +555,9 @@ class MVAU_rtl(MVAU, RTLBackend):
         """
         if ind == 1 and self._is_sfcsr_mode():
             weight_bits = self.get_input_datatype(1).bitwidth()
-            return sfcsr_word_width(self.pe, self.simd, self.mw // self.simd, weight_bits)
+            return sfcsr_word_width(
+                self.pe, self.simd, self.mw // self.simd, weight_bits, self._sfcsr_window()
+            )
         return super().get_instream_width(ind)
 
     def memstream_depth(self) -> int:
@@ -588,7 +625,8 @@ class MVAU_rtl(MVAU, RTLBackend):
         # the output word of every position of every row group, as a sized literal
         groups = self.mh // self.pe
         out_word_bits = groups * self.pe * out_word_width(groups)
-        out_words = pack_sfcsr_out_words(self._sfcsr_weights(model))
+        weights = self._sfcsr_weights(model)
+        out_words = pack_sfcsr_out_words(weights)
         code_gen_dict = {
             "$MODULE_NAME_AXI_WRAPPER$": top,
             "$MW$": str(self.mw),
@@ -604,9 +642,11 @@ class MVAU_rtl(MVAU, RTLBackend):
             "$SIGNED_WEIGHTS$": str(int(wdt.signed())),
             "$SIGNED_OUTPUT$": str(int(odt.signed())),
             "$MULT_STYLE$": str(_SFCSR_MULT_STYLE[self.res_type]),
-            "$SFIDX_WIDTH$": str(max(1, (input_words - 1).bit_length())),
+            "$SFIDX_WIDTH$": str(sfidx_width(weights.window or input_words)),
             "$REGROUP$": str(int(self._sfcsr_regroup())),
             "$PERIOD$": str(self._sfcsr_period()),
+            "$WINDOW$": str(weights.window),
+            "$WINDOW_BEATS$": str(max(1, weights.window_beats)),
             "$OUT_WORD$": f"{out_word_bits}'h{out_words:x}",
         }
         template_wrapper = (self._rtllib_dir() / "mvu_sfcsr_axi_wrapper.v").read_text()
@@ -641,9 +681,13 @@ class MVAU_rtl(MVAU, RTLBackend):
         core reads, and whether it is a block RAM.
 
         The memory holds both banks of the input words of a lane, each bank with as many
-        entries as the index of an input word can address.
+        entries as the index of an input word can address. With windows an input word is
+        addressed by its window and its place in it (ADDR_WIDTH in ``mvu_sfcsr_axi.sv``).
         """
-        depth = 2 ** (sfidx_width(self.mw // self.simd) + 1)
+        input_words = self.mw // self.simd
+        window = self._sfcsr_window() or input_words
+        window_bits = (input_words // window - 1).bit_length()
+        depth = 2 ** (1 + window_bits + sfidx_width(window))
         width = self.get_input_datatype(0).bitwidth()
         return depth, width, depth * width > SFCSR_ACT_MEM_BLOCK_BITS
 

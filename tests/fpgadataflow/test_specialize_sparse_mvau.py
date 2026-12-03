@@ -41,7 +41,7 @@ from finn.transformation.fpgadataflow.specialize_layers import (
     lut_equivalents,
 )
 from finn.util.basic import make_build_dir, robust_rmtree
-from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
+from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats, sfidx_width
 from tests.fpgadataflow.test_fpgadataflow_mvau import make_single_fclayer_modelwrapper
 
 PART = "xczu7ev-ffvc1156-2-e"
@@ -1081,3 +1081,110 @@ def test_enable_sparse_mvau_target_fps_build(build_dir: Path) -> None:
             assert slots[True][layer] == slots[False][layer]
         else:
             assert slots[True][layer] < slots[False][layer]
+
+
+# Short indices: weights with N:M sparsity along the lanes are indexed within windows
+
+
+def lane_weights(n: int = 1, m: int = 4, stride: int = 8, seed: int = 0) -> np.ndarray:
+    """Return INT4 weights of shape (MW, MH) that keep N of every M of the inputs
+    ``l, l + stride, l + 2 * stride, ...`` of every output."""
+    rng = np.random.default_rng(seed)
+    values = rng.integers(1, 8, size=(MH, MW)) * rng.choice([-1, 1], size=(MH, MW))
+    score = rng.random((MH, MW // stride // m, m, stride))
+    keep = score.argsort(axis=2).argsort(axis=2) < n
+    return (values * keep.reshape(MH, MW)).T.astype(np.float32)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("short_index", [False, True])
+def test_specialize_sparse_mvau_short_index_at_a_fixed_folding(short_index: bool) -> None:
+    """A layer with N:M sparsity along the lanes is switched with short indices if they
+    are allowed, which takes the same beats and a shorter weight memory word."""
+    weights = lane_weights()
+    switched = make_layer(weights).transform(SpecializeSparseMVAU(1.0, short_index=short_index))
+    inst = getCustomOp(switched.graph.node[0])
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert inst.get_nodeattr("sfcsr_short_index") == int(short_index)
+    assert inst.get_nodeattr("sfcsr_beats") == (MH // PE) * (MW // SIMD) // 4
+    # 8 input words: windows of 4 at the stride of the folding
+    assert inst.get_nodeattr("sfcsr_window") == (4 if short_index else 0)
+    index_bits = sfidx_width(4 if short_index else MW // SIMD)
+    assert inst.get_instream_width(1) == PE * SIMD * (4 + index_bits) + 1
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_short_index_leaves_uneven_weights_alone() -> None:
+    """Weights without the pattern are switched as before."""
+    weights = sparse_weights()
+    plain = getCustomOp(make_layer(weights).transform(SpecializeSparseMVAU(1.0)).graph.node[0])
+    short = getCustomOp(
+        make_layer(weights).transform(SpecializeSparseMVAU(1.0, short_index=True)).graph.node[0]
+    )
+    assert short.get_nodeattr("sfcsr_short_index") == 1
+    assert short.get_nodeattr("sfcsr_window") == 0
+    assert short.get_nodeattr("sfcsr_beats") == plain.get_nodeattr("sfcsr_beats")
+    assert short.get_instream_width(1) == plain.get_instream_width(1)
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_folds_with_short_indices_for_fewer_resources() -> None:
+    """When folding for the lowest estimated resources, short indices count: the layer
+    never takes more weight memory than with full indices, and its folding keeps the
+    weights even."""
+    weights = lane_weights()
+    kwargs = dict(
+        target_cycles_per_frame=DENSE_STEPS, mvau_wwidth_max=36, fpgapart=PART, regroup=True
+    )
+    plain = getCustomOp(
+        make_layer(weights).transform(SpecializeSparseMVAU(1.0, **kwargs)).graph.node[0]
+    )
+    short = getCustomOp(
+        make_layer(weights)
+        .transform(SpecializeSparseMVAU(1.0, short_index=True, **kwargs))
+        .graph.node[0]
+    )
+    assert plain.get_nodeattr("weight_format") == short.get_nodeattr("weight_format") == "sfcsr"
+    simd = short.get_nodeattr("SIMD")
+    assert 8 % simd == 0
+    assert short.get_nodeattr("sfcsr_window") == 4 * 8 // simd
+    assert short.get_exp_cycles() <= DENSE_STEPS
+
+    def memory_bits(inst: object) -> int:
+        return inst.memstream_depth() * inst.get_instream_width(1)
+
+    assert memory_bits(short) < memory_bits(plain)
+    assert lut_equivalents(short.node_res_estimation(PART)) <= lut_equivalents(
+        plain.node_res_estimation(PART)
+    )
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("short_index", [False, True])
+def test_steps_use_short_indices_unless_the_option_is_off(
+    short_index: bool, build_dir: Path
+) -> None:
+    """Both steps that choose sparse layers give them short indices, which
+    sparse_mvau_short_index turns off."""
+    weights = lane_weights()
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        enable_sparse_mvau=True,
+        sparse_mvau_min_speedup=1.0,
+        sparse_mvau_short_index=short_index,
+    )
+    assert DataflowBuildConfig(
+        output_dir="", synth_clk_period_ns=10.0, generate_outputs=[]
+    ).sparse_mvau_short_index
+    fixed = getCustomOp(step_apply_folding_config(make_layer(weights), cfg).graph.node[0])
+    assert fixed.get_nodeattr("weight_format") == "sfcsr"
+    assert fixed.get_nodeattr("sfcsr_window") == (4 if short_index else 0)
+    cfg.target_fps = 1_562_500
+    folded = step_target_fps_parallelization(make_layer(weights, pe=1, simd=1), cfg)
+    inst = getCustomOp(folded.graph.node[0])
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert inst.get_nodeattr("sfcsr_short_index") == int(short_index)
+    assert (inst.get_nodeattr("sfcsr_window") > 0) == short_index
