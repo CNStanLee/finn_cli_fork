@@ -206,9 +206,14 @@ switched in two of the seven networks:
 
 | network | zero weights of its MVAUs | layers switched | with the option |
 |---|---|---|---|
-| cybersecurity MLP w2a2 | 90.6 % | 2 of 4 | out-of-context synthesis: 3018 instead of 5305 LUTs, 4574 instead of 6382 FFs, 21 instead of 22 RAMB18s, 301 instead of 278 MHz; 133 cycles per frame in the RTL simulation of both |
-| ResNet-18 w3a3 (CIFAR-100) | 66.4 % | 2 of 21, with 89 % and 83 % zero weights | estimates: 1691 instead of 1893 RAMB18s, 59997 instead of 58286 LUTs |
+| cybersecurity MLP w2a2 | 90.6 % | 2 of 4 | out-of-context synthesis: 2711 instead of 5305 LUTs, 3672 instead of 6382 FFs, 16 instead of 22 RAMB18s, 281 instead of 278 MHz; 133 cycles per frame in the RTL simulation of both |
+| ResNet-18 w3a3 (CIFAR-100) | 66.4 % | 2 of 21, with 89 % and 83 % zero weights | estimates: 1645 instead of 1893 RAMB18s, 59537 instead of 58286 LUTs |
 | tfc-w2a2, cnv-w2a2, MobileNet-v1 w4a4, KWS MLP w3a3, VGG10 w4a4 | 16 % to 62 % | none | the same as without |
+
+Regrouping the rows accounts for a part of this: without it
+(`sparse_mvau_regroup: false`) the cybersecurity MLP takes 3018 LUTs, 4574 FFs
+and 21 RAMB18s, as its first layer then needs 96 instead of 60 multipliers
+and wider words in its weight memory.
 
 A layer has to be very sparse to get smaller. A weight of `W` bits is stored
 with an index of `I` bits, so that the weight memory only shrinks if the slots
