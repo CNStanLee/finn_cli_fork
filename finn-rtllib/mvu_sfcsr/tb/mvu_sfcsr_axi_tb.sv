@@ -68,6 +68,15 @@ module mvu_sfcsr_axi_tb;
 	tb_instance #(.MW(24), .MH(8), .PE(2), .SIMD(4), .AW(1), .WW(3), .SA(0), .SW(1), .BA(1), .DENSITY(20), .SEED(99)) i_bipolar (.clk);
 	// more slots per lane than one copy of its activation memory serves: copies of 8, 8 and 4 slots
 	tb_instance #(.MW(12), .MH(40), .PE(20), .SIMD(2), .AW(3), .WW(3), .SA(0), .SW(1), .DENSITY(25), .SEED(111)) i_manype (.clk);
+	// regrouped rows: the results are put back into the order of the output words
+	tb_instance #(.MW(16), .MH(24), .PE(4), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .RG(1), .DENSITY(20), .SEED(122)) i_regroup (.clk);
+	// regrouped rows of few and uneven beats: more output words than beats of a row group
+	tb_instance #(.MW(8), .MH(64), .PE(2), .SIMD(2), .AW(3), .WW(3), .SA(1), .SW(1), .RG(1), .DENSITY(8), .SEED(133)) i_regroup_sparse (.clk);
+	// regrouping with a single row group and with a single position
+	tb_instance #(.MW(12), .MH(4), .PE(4), .SIMD(3), .AW(4), .WW(4), .SA(0), .SW(1), .RG(1), .DENSITY(40), .SEED(144)) i_regroup_one (.clk);
+	tb_instance #(.MW(12), .MH(6), .PE(1), .SIMD(2), .AW(4), .WW(4), .SA(0), .SW(0), .RG(1), .DENSITY(40), .SEED(155)) i_regroup_serial (.clk);
+	// regrouping with many input words per output word: two banks for the results
+	tb_instance #(.MW(64), .MH(8), .PE(4), .SIMD(2), .AW(4), .WW(4), .SA(0), .SW(1), .RG(1), .DENSITY(30), .SEED(166)) i_regroup_two_banks (.clk);
 
 	// Watchdog: a unit that stops producing output would otherwise hang the simulation
 	initial begin
@@ -77,9 +86,11 @@ module mvu_sfcsr_axi_tb;
 	end
 
 	initial begin
-		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_bipolar.done && i_manype.done);
+		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_bipolar.done && i_manype.done
+			&& i_regroup.done && i_regroup_sparse.done && i_regroup_one.done && i_regroup_serial.done && i_regroup_two_banks.done);
 		#20;
-		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_bipolar.errors + i_manype.errors == 0)
+		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_bipolar.errors + i_manype.errors
+			+ i_regroup.errors + i_regroup_sparse.errors + i_regroup_one.errors + i_regroup_serial.errors + i_regroup_two_banks.errors == 0)
 			$display("PASS: mvu_sfcsr_axi_tb");
 		else
 			$display("FAIL: mvu_sfcsr_axi_tb");
@@ -99,6 +110,7 @@ module tb_instance #(
 	bit  SA,
 	bit  SW,
 	bit  BA = 0,	// bipolar activations
+	bit  RG = 0,	// regrouped rows: a row group computes rows of other output words
 	int unsigned  DENSITY,	// percentage of nonzero weights
 	int unsigned  SEED,
 	int unsigned  VECTORS = 200
@@ -118,6 +130,32 @@ module tb_instance #(
 	localparam int unsigned  OSW_BA = (OSW + 7)/8 * 8;
 	// a slot holds at most SF weights per row group
 	localparam int unsigned  MAX_BEATS = NF*SF;
+
+	// With RG, every position gets its own pseudo-random order of the output
+	// words: row group g computes row out_word(g, pe)*PE + pe at position pe.
+	// The unit has to work for any such order, not only for the one that
+	// takes the fewest beats.
+	localparam int unsigned  OWW = NF > 1? $clog2(NF) : 1;
+	typedef logic [NF*PE*OWW-1:0]  out_word_t;
+	function automatic out_word_t shuffled_out_words();
+		automatic out_word_t  res = '0;
+		automatic int unsigned  state = SEED + 12345;
+		for(int unsigned  pe = 0; pe < PE; pe++) begin
+			automatic int unsigned  order[NF];
+			for(int unsigned  g = 0; g < NF; g++)  order[g] = RG? g : g;
+			if(RG) begin
+				for(int unsigned  g = NF-1; g > 0; g--) begin
+					automatic int unsigned  other, tmp;
+					state = state * 1103515245 + 12345;
+					other = (state >> 8) % (g + 1);
+					tmp = order[g]; order[g] = order[other]; order[other] = tmp;
+				end
+			end
+			for(int unsigned  g = 0; g < NF; g++)  res[(g*PE + pe)*OWW +: OWW] = order[g];
+		end
+		return res;
+	endfunction
+	localparam out_word_t  OUT_WORD = shuffled_out_words();
 
 	//- Weights, their SF-CSR Beats and the Stimulus -------------------------
 	int  seed = SEED;
@@ -155,7 +193,7 @@ module tb_instance #(
 				for(int lane = 0; lane < SIMD; lane++) begin
 					fill[pe][lane] = 0;
 					for(int word = 0; word < SF; word++) begin
-						automatic int  w = weights[g*PE + pe][word*SIMD + lane];
+						automatic int  w = weights[OUT_WORD[(g*PE + pe)*OWW +: OWW]*PE + pe][word*SIMD + lane];
 						if(w != 0) begin
 							automatic int  slot = pe*SIMD + lane;
 							automatic int  beat = num_beats + fill[pe][lane];
@@ -194,7 +232,8 @@ module tb_instance #(
 	mvu_sfcsr_axi #(
 		.MW(MW), .MH(MH), .PE(PE), .SIMD(SIMD),
 		.ACTIVATION_WIDTH(AW), .WEIGHT_WIDTH(WW), .ACCU_WIDTH(ACCU_WIDTH),
-		.SIGNED_ACTIVATIONS(SA), .BIPOLAR_ACTIVATIONS(BA), .SIGNED_WEIGHTS(SW)
+		.SIGNED_ACTIVATIONS(SA), .BIPOLAR_ACTIVATIONS(BA), .SIGNED_WEIGHTS(SW),
+		.REGROUP(RG), .OUT_WORD(OUT_WORD)
 	) dut (
 		.ap_clk(clk), .ap_rst_n(rst_n),
 		.s_axis_weights_tdata(w_tdata), .s_axis_weights_tvalid(w_tvalid), .s_axis_weights_tready(w_tready),

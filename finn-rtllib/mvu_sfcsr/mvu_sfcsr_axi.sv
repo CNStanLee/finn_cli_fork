@@ -57,6 +57,14 @@
  *	group. Its results are caught in an output queue that absorbs the beats
  *	still in flight when the consumer applies back-pressure, as in
  *	mvu_vvu_axi.sv.
+ *
+ *	With REGROUP a row group computes rows of different output words: row
+ *	`pe` of row group `g` belongs to output word OUT_WORD[g][pe], at its
+ *	position `pe`. Rows with many nonzero weights can share a row group this
+ *	way, which takes fewer beats. The results are then collected in a memory
+ *	per position and put out in the order of the output words once all row
+ *	groups of an input vector are done. This memory has banks for the
+ *	input vectors in flight and takes the place of the output queue.
  *****************************************************************************/
 
 module mvu_sfcsr_axi #(
@@ -73,17 +81,24 @@ module mvu_sfcsr_axi #(
 	bit  SIGNED_WEIGHTS      = 1,
 	bit  SIGNED_OUTPUT      = 1,	// sign-extend the padding bits of the output beat
 	int unsigned  MULT_STYLE = 0,	// 0: left to synthesis, 1: LUTs, 2: DSPs
+	bit  REGROUP = 0,	// row groups compute rows of other output words, see OUT_WORD
+	int unsigned  PERIOD = 0,	// with REGROUP: cycles per input vector, 0 if not known
 
 	// Safely deducible parameters
 	localparam int unsigned  SF = MW/SIMD,
 	localparam int unsigned  NF = MH/PE,
 	localparam int unsigned  SFIDX_WIDTH = SF > 1? $clog2(SF) : 1,
+	localparam int unsigned  OUT_WORD_WIDTH = NF > 1? $clog2(NF) : 1,
 	localparam int unsigned  WEIGHT_STREAM_WIDTH    = PE*SIMD*(WEIGHT_WIDTH + SFIDX_WIDTH) + 1,
 	localparam int unsigned  WEIGHT_STREAM_WIDTH_BA = (WEIGHT_STREAM_WIDTH + 7)/8 * 8,
 	localparam int unsigned  INPUT_STREAM_WIDTH     = SIMD * ACTIVATION_WIDTH,
 	localparam int unsigned  INPUT_STREAM_WIDTH_BA  = (INPUT_STREAM_WIDTH  + 7)/8 * 8,
 	localparam int unsigned  OUTPUT_STREAM_WIDTH    = PE*ACCU_WIDTH,
-	localparam int unsigned  OUTPUT_STREAM_WIDTH_BA = (OUTPUT_STREAM_WIDTH + 7)/8 * 8
+	localparam int unsigned  OUTPUT_STREAM_WIDTH_BA = (OUTPUT_STREAM_WIDTH + 7)/8 * 8,
+
+	// With REGROUP: the output word of the row at position pe of row group g
+	// in the bits (g*PE + pe)*OUT_WORD_WIDTH +: OUT_WORD_WIDTH
+	parameter logic [NF*PE*OUT_WORD_WIDTH-1:0]  OUT_WORD = '0
 )(
 	// Global Control
 	input	logic  ap_clk,
@@ -145,7 +160,7 @@ module mvu_sfcsr_axi #(
 	//	released with the last weight beat of the last row group. The write
 	//	side only ever fills an empty bank and the read side only ever reads
 	//	a full one, so that they never work on the same bank.
-	uwire  idle;	// output queue is backing up
+	uwire  idle;	// output queue is backing up, or no bank is free for results
 
 	logic [1:0]              Full   = '0;
 	logic                    WrBank =  0;
@@ -344,13 +359,16 @@ module mvu_sfcsr_axi #(
 	uwire  ovld = OVld0;
 	uwire output_t  odat = ODat0;
 
-	//- Output Queue (as in mvu_vvu_axi.sv blkOutput) ------------------------
-	//	Every beat in the pipeline may complete a row group, so that up to
-	//	CORE_LATENCY results can still arrive after the lock has engaged, on
-	//	top of the one that is queued when it does.
+	//- Output ---------------------------------------------------------------
 	localparam int unsigned  CORE_LATENCY  = SUM_STAGE + 1;
-	localparam int unsigned  MAX_IN_FLIGHT = CORE_LATENCY + 2;
-	if(1) begin : blkOutput
+	uwire           out_vld;
+	uwire output_t  out_dat;
+	if(!REGROUP) begin : blkOutput
+		//- Output Queue (as in mvu_vvu_axi.sv blkOutput) --------------------
+		//	Every beat in the pipeline may complete a row group, so that up to
+		//	CORE_LATENCY results can still arrive after the lock has engaged,
+		//	on top of the one that is queued when it does.
+		localparam int unsigned  MAX_IN_FLIGHT = CORE_LATENCY + 2;
 		logic signed [$clog2(MAX_IN_FLIGHT+1):0]  OPtr = '1;	// -1 | 0, 1, ..., MAX_IN_FLIGHT
 		(* SHREG_EXTRACT = "YES" *)
 		output_t  OBuf[0:MAX_IN_FLIGHT];
@@ -388,18 +406,107 @@ module mvu_sfcsr_axi #(
 			end
 		end
 		assign	idle = OLock;
-
-		assign	m_axis_output_tvalid = OVld;
-		if(OUTPUT_STREAM_WIDTH_BA > OUTPUT_STREAM_WIDTH) begin : genPad
-			assign	m_axis_output_tdata = {
-				{(OUTPUT_STREAM_WIDTH_BA-OUTPUT_STREAM_WIDTH){SIGNED_OUTPUT? OReg[PE-1][ACCU_WIDTH-1] : 1'b0}},
-				OReg
-			};
-		end : genPad
-		else begin : genNoPad
-			assign	m_axis_output_tdata = OReg;
-		end : genNoPad
+		assign	out_vld = OVld;
+		assign	out_dat = OReg;
 
 	end : blkOutput
+	else begin : blkReorder
+		//- Output Reordering ------------------------------------------------
+		//	The results of a row group belong to different output words. Every
+		//	position has a memory for its results of an input vector, written
+		//	at the output word of the row and read word by word once all row
+		//	groups are done. The memory has several banks: the results of the
+		//	next input vectors are collected while those of the current one
+		//	are put out. Weights are only read while a bank is free for the
+		//	results of their input vector, i.e. while fewer input vectors than
+		//	banks are between their last weight beat and their last output
+		//	word. This takes NF cycles on top of the latency of the pipeline,
+		//	during which a vector is completed every PERIOD cycles, at most
+		//	every max(SF, NF) cycles: with one bank more than vectors that
+		//	complete in that time, the unit never waits for a bank unless the
+		//	output stalls. A PERIOD that the weights do not keep costs
+		//	throughput, but no results.
+		localparam int unsigned  MIN_PERIOD = PERIOD > 0? PERIOD : SF > NF? SF : NF;
+		localparam int unsigned  OUT_BANKS_MIN = 1 + (CORE_LATENCY + NF + 2 + MIN_PERIOD-1) / MIN_PERIOD;
+		localparam int unsigned  BANK_WIDTH = $clog2(OUT_BANKS_MIN);
+		localparam int unsigned  OUT_BANKS  = 2**BANK_WIDTH;
+		localparam int unsigned  OUT_MEM_DEPTH = OUT_BANKS * 2**OUT_WORD_WIDTH;
+		localparam  OUT_MEM_STYLE = OUT_MEM_DEPTH * ACCU_WIDTH > 9216? "block" : "distributed";
+
+		logic [OUT_BANKS-1:0]       OFull   = '0;	// bank holds the results of an input vector
+		logic [BANK_WIDTH-1:0]      OWrBank = '0;
+		logic [OUT_WORD_WIDTH-1:0]  OWrGrp  = '0;	// row group of the next result
+		logic [BANK_WIDTH-1:0]      ORdBank = '0;
+		logic [OUT_WORD_WIDTH-1:0]  ORdIdx  = '0;	// next output word
+		logic [BANK_WIDTH:0]        Pend    = '0;	// input vectors that occupy a bank: 0, ..., OUT_BANKS
+		logic                       OVld    =  0;
+
+		uwire  wr_last   = ovld && (OWrGrp == NF-1);
+		uwire  take      = OFull[ORdBank] && (m_axis_output_tready || !OVld);
+		uwire  take_last = take && (ORdIdx == NF-1);
+		uwire output_t  rd_dat;
+		for(genvar  pe = 0; pe < PE; pe++) begin : genOutPE
+			// output word of this position for every row group
+			logic [OUT_WORD_WIDTH-1:0]  Rom[NF];
+			initial begin
+				for(int unsigned  g = 0; g < NF; g++)  Rom[g] = OUT_WORD[(g*PE + pe)*OUT_WORD_WIDTH +: OUT_WORD_WIDTH];
+			end
+
+			(* ram_style = OUT_MEM_STYLE *)
+			logic [ACCU_WIDTH-1:0]  Mem[OUT_MEM_DEPTH];
+			logic [ACCU_WIDTH-1:0]  RdReg = 'x;
+			always_ff @(posedge clk) begin
+				if(ovld)  Mem[{OWrBank, Rom[OWrGrp]}] <= odat[pe];
+				if(take)  RdReg <= Mem[{ORdBank, ORdIdx}];
+			end
+			assign	rd_dat[pe] = RdReg;
+		end : genOutPE
+
+		always_ff @(posedge clk) begin
+			if(rst) begin
+				OFull   <= '0;
+				OWrBank <= '0;
+				OWrGrp  <= '0;
+				ORdBank <= '0;
+				ORdIdx  <= '0;
+				Pend    <= '0;
+				OVld    <=  0;
+			end
+			else begin
+				assert(!ovld || !OFull[OWrBank]) else begin
+					$error("%m: Result for a bank that has not been put out yet.");
+				end
+				if(ovld)  OWrGrp <= wr_last? '0 : OWrGrp + 1;
+				if(wr_last) begin
+					OFull[OWrBank] <= 1;
+					OWrBank <= OWrBank + 1;
+				end
+
+				if(m_axis_output_tready || !OVld)  OVld <= take;
+				if(take)  ORdIdx <= take_last? '0 : ORdIdx + 1;
+				if(take_last) begin
+					OFull[ORdBank] <= 0;
+					ORdBank <= ORdBank + 1;
+				end
+
+				Pend <= Pend + (rd_done && !take_last) - (take_last && !rd_done);
+			end
+		end
+		assign	idle = Pend[BANK_WIDTH];
+		assign	out_vld = OVld;
+		assign	out_dat = rd_dat;
+
+	end : blkReorder
+
+	assign	m_axis_output_tvalid = out_vld;
+	if(OUTPUT_STREAM_WIDTH_BA > OUTPUT_STREAM_WIDTH) begin : genPad
+		assign	m_axis_output_tdata = {
+			{(OUTPUT_STREAM_WIDTH_BA-OUTPUT_STREAM_WIDTH){SIGNED_OUTPUT? out_dat[PE-1][ACCU_WIDTH-1] : 1'b0}},
+			out_dat
+		};
+	end : genPad
+	else begin : genNoPad
+		assign	m_axis_output_tdata = out_dat;
+	end : genNoPad
 
 endmodule : mvu_sfcsr_axi
