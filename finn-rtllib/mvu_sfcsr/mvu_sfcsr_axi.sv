@@ -42,7 +42,9 @@
  *	A padded slot carries a weight of zero.
  *
  *	The SF = MW/SIMD words of an input vector are stored in one small memory
- *	per lane, which the slots of that lane read at the index of their weight.
+ *	per lane (replicated for every eight slots of the lane, in block RAM
+ *	if it is large), which the slots of that lane read at the index of their
+ *	weight.
  *	There are two banks of this memory: the next input vector is received
  *	while the current one is being processed, so that the unit takes the
  *	larger of SF and the number of weight beats in cycles per input vector.
@@ -176,24 +178,36 @@ module mvu_sfcsr_axi #(
 	end
 
 	//- Stage 1: Activation Memories and Weight Registers --------------------
-	//	One memory per lane holds that lane's element of every input word of
+	//	The memory of a lane holds that lane's element of every input word of
 	//	both banks. It is read by the PE slots of the lane, each at the index
-	//	of its own weight.
+	//	of its own weight. Synthesis only maps a memory with a limited number
+	//	of ports to RAM and dissolves it into registers and multiplexers
+	//	otherwise, so that a lane has one copy of its memory for every
+	//	ACT_MEM_SLOTS of its slots. A memory of more bits than half a RAMB18
+	//	goes to block RAM, which synthesis replicates for every slot, a
+	//	smaller one to distributed RAM.
+	localparam int unsigned  ACT_MEM_SLOTS  = 8;
+	localparam int unsigned  ACT_MEM_COPIES = (PE + ACT_MEM_SLOTS-1) / ACT_MEM_SLOTS;
+	localparam int unsigned  ACT_MEM_DEPTH  = 2**(SFIDX_WIDTH+1);
+	localparam  ACT_MEM_STYLE = ACT_MEM_DEPTH * ACTIVATION_WIDTH > 9216? "block" : "distributed";
 	act_t  A1 = 'x;
 	val_t  W1 = 'x;
 	always_ff @(posedge clk) begin
 		W1 <= w_val;
 	end
 	for(genvar  lane = 0; lane < SIMD; lane++) begin : genLane
-		logic [ACTIVATION_WIDTH-1:0]  Mem[2**(SFIDX_WIDTH+1)];
-		always_ff @(posedge clk) begin
-			if(wr)  Mem[{WrBank, WrIdx}] <= iword[lane];
-		end
-		for(genvar  pe = 0; pe < PE; pe++) begin : genPE
+		for(genvar  c = 0; c < ACT_MEM_COPIES; c++) begin : genCopy
+			(* ram_style = ACT_MEM_STYLE *)
+			logic [ACTIVATION_WIDTH-1:0]  Mem[ACT_MEM_DEPTH];
 			always_ff @(posedge clk) begin
-				A1[pe][lane] <= Mem[{RdBank, w_idx[pe][lane]}];
+				if(wr)  Mem[{WrBank, WrIdx}] <= iword[lane];
 			end
-		end : genPE
+			for(genvar  pe = c*ACT_MEM_SLOTS; (pe < PE) && (pe < (c+1)*ACT_MEM_SLOTS); pe++) begin : genPE
+				always_ff @(posedge clk) begin
+					A1[pe][lane] <= Mem[{RdBank, w_idx[pe][lane]}];
+				end
+			end : genPE
+		end : genCopy
 	end : genLane
 
 `ifndef SYNTHESIS

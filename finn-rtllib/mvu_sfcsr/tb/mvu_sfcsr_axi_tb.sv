@@ -64,6 +64,8 @@ module mvu_sfcsr_axi_tb;
 	tb_instance #(.MW(8), .MH(4), .PE(1), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .DENSITY(0), .SEED(77)) i_zero (.clk);
 	// wide datapath
 	tb_instance #(.MW(32), .MH(4), .PE(2), .SIMD(16), .AW(8), .WW(8), .SA(1), .SW(1), .DENSITY(15), .SEED(88)) i_wide (.clk);
+	// more slots per lane than one copy of its activation memory serves: copies of 8, 8 and 4 slots
+	tb_instance #(.MW(12), .MH(40), .PE(20), .SIMD(2), .AW(3), .WW(3), .SA(0), .SW(1), .DENSITY(25), .SEED(111)) i_manype (.clk);
 
 	// Watchdog: a unit that stops producing output would otherwise hang the simulation
 	initial begin
@@ -73,9 +75,9 @@ module mvu_sfcsr_axi_tb;
 	end
 
 	initial begin
-		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done);
+		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_manype.done);
 		#20;
-		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors == 0)
+		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_manype.errors == 0)
 			$display("PASS: mvu_sfcsr_axi_tb");
 		else
 			$display("FAIL: mvu_sfcsr_axi_tb");

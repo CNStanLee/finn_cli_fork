@@ -30,7 +30,10 @@ the `(MH/PE) * (MW/SIMD)` steps of the dense schedule.
 * **Activation memories.** The `MW/SIMD` words of an input vector are stored
   in one small memory per lane, which the `PE` slots of that lane read at the
   index of their weight. A slot therefore selects among input words by a
-  memory address and needs no multiplexer over the inputs.
+  memory address and needs no multiplexer over the inputs. Every slot has its
+  own read port: a lane has a copy of its memory for every eight slots, in
+  distributed RAM, or in block RAM (one per slot) once the two banks hold
+  more bits than half a RAMB18.
 * **Two banks.** The memories hold two input vectors: the next one is received
   while the current one is processed. An input vector takes the larger of
   `MW/SIMD` and its number of beats in cycles.
