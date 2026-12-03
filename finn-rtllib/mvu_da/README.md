@@ -42,6 +42,18 @@ Layer selection is **opt-in**, in one of two ways:
   mode, tiling, pumping or explicit `resType: dsp`) to the DA core. The
   folding itself is never changed, so partially folded layers keep their
   implementation and designs do not grow by enabling the option.
+* Build config option `da_mvau_unroll: true` on top of it, for a folding derived
+  from `target_fps` (`step_target_fps_parallelization`): a folded layer is
+  unrolled into the DA core as well if that is estimated to take fewer
+  resources than the layer as it is. A zero weight costs nothing in an adder
+  graph, so that a layer with few nonzero weights can be smaller fully unrolled
+  than folded, without a weight memory and with one cycle per input vector.
+  The solver gives the cost of the adder graph before any synthesis; it is
+  compared with the estimate of the folded layer (dense, or on the sparse RTL
+  MVU with `enable_sparse_mvau`), memories counted as the LUTs that would hold
+  them and the bits of the input and output streams included. The solver is
+  run for layers of up to 16384 nonzero weights. A folding from
+  `folding_config_file` is never changed.
 * Per layer: `preferred_impl_style="rtl"` together with `mem_mode="internal_embedded"`
   in the specialize/folding config files. Without either, such a node stays an
   HLS MVAU and an info message points at the RTL alternative when it qualifies.
