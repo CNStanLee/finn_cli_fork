@@ -7,6 +7,7 @@ import numpy as np
 from finn.util.exception import FINNInternalError
 from finn.util.sfcsr import (
     SFCSRWeights,
+    cheapest_sfcsr_folding,
     decode_sfcsr,
     encode_sfcsr,
     pack_sfcsr_beats,
@@ -341,3 +342,84 @@ def test_pack_sfcsr_beats_rejects_weights_that_do_not_fit() -> None:
 def test_pack_sfcsr_beats_of_matrix_without_rows() -> None:
     """A matrix without rows has no words."""
     assert pack_sfcsr_beats(encode_sfcsr(np.zeros((0, 4)), 1, 2), 4) == []
+
+
+def brute_force_cheapest_folding(
+    matrix: np.ndarray, max_cycles: int, max_simd: int | None
+) -> tuple[int, int, int] | None:
+    """Judge every folding of a matrix one by one as a reference."""
+    rows, cols = matrix.shape
+    best = None
+    for pe in range(1, rows + 1):
+        for simd in range(1, cols + 1):
+            if rows % pe or cols % simd or (max_simd is not None and simd > max_simd):
+                continue
+            beats = sum(naive_group_beats(matrix, pe, simd))
+            cycles = max(cols // simd, beats)
+            if cycles <= max_cycles:
+                key = (pe * simd, cycles, simd)
+                if best is None or key < best[0]:
+                    best = (key, (pe, simd, beats))
+    return None if best is None else best[1]
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols", [(8, 12), (16, 9), (6, 64), (5, 7), (12, 12)])
+@pytest.mark.parametrize("density", [0.0, 0.05, 0.3, 1.0])
+def test_cheapest_sfcsr_folding_matches_brute_force(
+    rows: int, cols: int, density: float, finn_test_seed: int
+) -> None:
+    """For every cycle limit the search returns the folding a full enumeration finds."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    for max_simd in (None, 1, 4):
+        for max_cycles in (1, 2, 3, 5, 8, 13, 30, rows * cols):
+            expected = brute_force_cheapest_folding(matrix, max_cycles, max_simd)
+            assert cheapest_sfcsr_folding(matrix, max_cycles, max_simd) == expected
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_small_matrix() -> None:
+    """The fewer cycles are allowed, the more slots the cheapest folding needs."""
+    # a single slot serves the four weights of the matrix one after the other, but it needs
+    # a beat for each of the four rows and the four input words
+    assert cheapest_sfcsr_folding(MATRIX, 16) == (1, 1, 5)
+    assert cheapest_sfcsr_folding(MATRIX, 5) == (1, 1, 5)
+    # two rows at a time: 3 beats, but still four input words
+    assert cheapest_sfcsr_folding(MATRIX, 4) == (2, 1, 3)
+    # two input words of two lanes: 2 beats
+    assert cheapest_sfcsr_folding(MATRIX, 2) == (2, 2, 2)
+    # a single cycle needs the whole matrix at once
+    assert cheapest_sfcsr_folding(MATRIX, 1) == (4, 4, 1)
+    assert cheapest_sfcsr_folding(MATRIX, 0) is None
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_respects_max_simd() -> None:
+    """Without wide input words the input words bound the cycles from below."""
+    assert cheapest_sfcsr_folding(MATRIX, 1, max_simd=2) is None
+    assert cheapest_sfcsr_folding(MATRIX, 2, max_simd=2) == (2, 2, 2)
+    assert cheapest_sfcsr_folding(MATRIX, 2, max_simd=1) is None
+    assert cheapest_sfcsr_folding(MATRIX, 4, max_simd=1) == (2, 1, 3)
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_of_sparse_matrix_needs_few_slots() -> None:
+    """A matrix with few weights reaches the cycles of a dense folding with fewer slots."""
+    rng = np.random.default_rng(0)
+    matrix = random_matrix(rng, 32, 64, 0.1)
+    # the dense schedule takes 64 steps with 4 x 8 slots
+    pe, simd, beats = cheapest_sfcsr_folding(matrix, 64)
+    assert pe * simd < 32 / 2
+    assert max(64 // simd, beats) <= 64
+    assert beats == int(sfcsr_group_beats(matrix, pe, simd).sum())
+    # a matrix without zeros needs all of them
+    dense = np.ones((32, 64))
+    pe, simd, beats = cheapest_sfcsr_folding(dense, 64)
+    assert (pe * simd, beats) == (32, 64)
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_rejects_wrong_shapes() -> None:
+    """Only matrices can be folded."""
+    with pytest.raises(FINNInternalError, match="needs a weight matrix"):
+        cheapest_sfcsr_folding(np.zeros((2, 2, 2)), 4)

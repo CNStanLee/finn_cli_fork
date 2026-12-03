@@ -155,6 +155,61 @@ def sfcsr_group_beats(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
     return _group_beats(_nonzero_slots(matrix, pe, simd))
 
 
+def _divisors(number: int) -> list[int]:
+    """Return the divisors of a positive number in ascending order."""
+    return [d for d in range(1, number + 1) if number % d == 0]
+
+
+def cheapest_sfcsr_folding(
+    matrix: np.ndarray, max_cycles: int, max_simd: int | None = None
+) -> tuple[int, int, int] | None:
+    """Find the folding with the fewest slots that processes a weight matrix in SF-CSR form
+    within a number of cycles per input vector.
+
+    A layer with PE x SIMD slots takes the larger of its ``cols / SIMD`` input words and
+    its SF-CSR beats in cycles per input vector. Among the foldings with the fewest slots
+    that stay within ``max_cycles``, the one with the fewest cycles is returned, and among
+    those the one with the smallest SIMD.
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        max_cycles: Largest number of cycles per input vector the layer may take.
+        max_simd: Largest SIMD to consider, any divisor of the columns if None.
+
+    Returns:
+        ``(PE, SIMD, beats)`` of the cheapest folding, or None if no folding stays within
+        ``max_cycles``.
+    """
+    if matrix.ndim != 2:
+        raise FINNInternalError(f"SF-CSR needs a weight matrix, got {matrix.ndim} dimensions")
+    rows, cols = matrix.shape
+    nonzeros = int(np.count_nonzero(matrix))
+    foldings = sorted(
+        (pe * simd, simd, pe)
+        for pe in _divisors(rows)
+        for simd in _divisors(cols)
+        if max_simd is None or simd <= max_simd
+    )
+    best: tuple[int, int, int, int, int] | None = None  # slots, cycles, SIMD, PE, beats
+    for slots, simd, pe in foldings:
+        if best is not None and slots > best[0]:
+            break  # all foldings with the fewest slots have been judged
+        input_words = cols // simd
+        # a row group takes at least one beat, and a beat holds at most one weight per slot
+        if max(input_words, rows // pe, -(-nonzeros // slots)) > max_cycles:
+            continue
+        beats = int(sfcsr_group_beats(matrix, pe, simd).sum())
+        cycles = max(input_words, beats)
+        if cycles > max_cycles:
+            continue
+        candidate = (slots, cycles, simd, pe, beats)
+        if best is None or candidate < best:
+            best = candidate
+    if best is None:
+        return None
+    return best[3], best[2], best[4]
+
+
 def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int) -> SFCSRWeights:
     """Convert a weight matrix into SF-CSR form for the given folding.
 
