@@ -687,7 +687,8 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: at the same folding. It requires weights in an on-chip memory
     #: (mem_mode=internal_decoupled) and standalone thresholds. If the folding is
     #: derived from target_fps, the layers with sparse weights are folded anew for
-    #: the throughput of the network with as few multipliers as possible. A folding
+    #: the throughput of the network with the lowest estimated resources, and a layer
+    #: is only switched if these do not exceed those of the dense layer. A folding
     #: from folding_config_file is never changed.
     enable_sparse_mvau: bool = False
 

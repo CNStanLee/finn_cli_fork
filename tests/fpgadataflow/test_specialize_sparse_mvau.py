@@ -38,6 +38,7 @@ from finn.transformation.fpgadataflow.specialize_layers import (
     SpecializeDAMVAU,
     SpecializeLayers,
     SpecializeSparseMVAU,
+    lut_equivalents,
 )
 from finn.util.basic import make_build_dir, robust_rmtree
 from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
@@ -47,6 +48,8 @@ PART = "xczu7ev-ffvc1156-2-e"
 MW, MH = 64, 32
 PE, SIMD = 4, 8
 DENSE_STEPS = (MH // PE) * (MW // SIMD)
+# with 4 bit weights, the default mvau_wwidth_max of 36 allows up to SIMD=9
+MAX_SIMD = 9
 
 
 def sparse_weights(density: float = 0.1, seed: int = 0) -> np.ndarray:
@@ -83,6 +86,34 @@ def make_layer(
     model = model.transform(MinimizeAccumulatorWidth())
     model = model.transform(InferDataTypes())
     return model.transform(SpecializeLayers(PART))
+
+
+def cheapest_by_resources(
+    weights: np.ndarray, max_cycles: int, min_speedup: float = 2.0, **layer: int | str
+) -> tuple[int, int, int] | None:
+    """Return (PE, SIMD, beats) of the sparse folding with the lowest estimated resources
+    that stays within the cycles, gains enough and does not need more than the dense layer
+    with PE and SIMD, by trying every folding."""
+    dense = getCustomOp(make_layer(weights, **layer).graph.node[0]).node_res_estimation(PART)
+    best = None
+    for pe in (d for d in range(1, MH + 1) if MH % d == 0):
+        for simd in (d for d in range(1, MAX_SIMD + 1) if MW % d == 0):
+            beats = int(sfcsr_group_beats(weights.T, pe, simd).sum())
+            cycles = max(MW // simd, beats)
+            if cycles > max_cycles or (MW * MH) / (pe * simd * cycles) < min_speedup:
+                continue
+            # the sparse variant at this folding, switched whatever it gains
+            sparse = make_layer(weights, **{**layer, "pe": pe, "simd": simd}).transform(
+                SpecializeSparseMVAU(min_speedup=0)
+            )
+            resources = getCustomOp(sparse.graph.node[0]).node_res_estimation(PART)
+            luts = lut_equivalents(resources)
+            if luts > lut_equivalents(dense) or resources["DSP"] > dense["DSP"]:
+                continue
+            candidate = (luts, pe * simd, cycles, simd, pe, beats)
+            if best is None or candidate < best:
+                best = candidate
+    return None if best is None else (best[4], best[3], best[5])
 
 
 def sfcsr_speedup(weights: np.ndarray, pe: int = PE, simd: int = SIMD) -> float:
@@ -278,10 +309,6 @@ def test_specialize_sparse_mvau_speedup_is_bounded_by_the_input_words() -> None:
     assert inst.get_exp_cycles() == MW // SIMD
 
 
-# with 4 bit weights, the default mvau_wwidth_max of 36 allows up to SIMD=9
-MAX_SIMD = 9
-
-
 @pytest.mark.fpgadataflow
 @pytest.mark.parametrize("impl", ["hls", "rtl"])
 @pytest.mark.parametrize("target", [DENSE_STEPS, 2 * DENSE_STEPS, DENSE_STEPS // 2])
@@ -370,6 +397,117 @@ def test_specialize_sparse_mvau_gain_counts_multipliers_and_cycles() -> None:
 
 
 @pytest.mark.fpgadataflow
+def test_lut_equivalents_count_memories_as_distributed_ram() -> None:
+    """A LUT holds 64 bits as distributed RAM, a RAMB18 18 kbit and a URAM 288 kbit."""
+    assert lut_equivalents({"LUT": 10, "BRAM_18K": 0, "URAM": 0, "DSP": 3}) == 10
+    assert lut_equivalents({"LUT": 10, "BRAM_18K": 2, "URAM": 1, "DSP": 0}) == 10 + 2 * 288 + 4608
+    assert lut_equivalents({}) == 0
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("impl", ["hls", "rtl"])
+@pytest.mark.parametrize("target", [DENSE_STEPS, 2 * DENSE_STEPS, DENSE_STEPS // 2])
+@pytest.mark.parametrize("density", [0.1, 0.3])
+def test_specialize_sparse_mvau_folds_for_the_lowest_estimated_resources(
+    impl: str, target: int, density: float
+) -> None:
+    """With a part to estimate resources for, the sparse layer gets the folding with the
+    lowest estimate among those that stay within the cycles and gain enough."""
+    weights = sparse_weights(density)
+    model = make_layer(weights, impl)
+    dense = getCustomOp(model.graph.node[0]).node_res_estimation(PART)
+    switched = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=target, fpgapart=PART))
+    inst = getCustomOp(switched.graph.node[0])
+    expected = cheapest_by_resources(weights, target, impl=impl)
+    if expected is None:
+        assert switched.graph.node[0] == model.graph.node[0]
+        return
+    pe, simd, beats = expected
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
+    assert inst.get_nodeattr("sfcsr_beats") == beats
+    assert inst.get_nodeattr("sfcsr_folding") == [pe, simd]
+    assert inst.get_exp_cycles() == max(MW // simd, beats) <= target
+    resources = inst.node_res_estimation(PART)
+    assert lut_equivalents(resources) <= lut_equivalents(dense)
+    assert resources["DSP"] <= dense["DSP"]
+    # not more than the folding with the fewest multipliers takes
+    fewest = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=target))
+    assert lut_equivalents(resources) <= lut_equivalents(
+        getCustomOp(fewest.graph.node[0]).node_res_estimation(PART)
+    )
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_folding_by_resources_differs_from_fewest_multipliers() -> None:
+    """The folding with the fewest multipliers is not the one with the lowest resources:
+    it has more input words, which take wider indices and deeper activation memories."""
+    weights = sparse_weights()
+    model = make_layer(weights)
+    fewest = getCustomOp(
+        model.transform(SpecializeSparseMVAU(target_cycles_per_frame=DENSE_STEPS)).graph.node[0]
+    )
+    cheapest = getCustomOp(
+        model.transform(
+            SpecializeSparseMVAU(target_cycles_per_frame=DENSE_STEPS, fpgapart=PART)
+        ).graph.node[0]
+    )
+    assert cheapest.get_nodeattr("SIMD") > fewest.get_nodeattr("SIMD")
+    assert lut_equivalents(cheapest.node_res_estimation(PART)) < lut_equivalents(
+        fewest.node_res_estimation(PART)
+    )
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_keeps_layer_that_would_need_more_resources() -> None:
+    """Weights of two bits are stored with an index of several bits each: at a moderate
+    sparsity the weight memory of the sparse variant outgrows what the multipliers save."""
+    rng = np.random.default_rng(0)
+    weights = (rng.choice([-1, 1], size=(MW, MH)) * (rng.random((MW, MH)) < 0.3)).astype(np.float32)
+    model = make_layer(weights, wdt="INT2")
+    dense = getCustomOp(model.graph.node[0]).node_res_estimation(PART)
+    # by the multipliers alone the layer is switched ...
+    fewest = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=DENSE_STEPS))
+    inst = getCustomOp(fewest.graph.node[0])
+    assert fewest.graph.node[0].op_type == "MVAU_rtl"
+    assert inst.get_nodeattr("PE") * inst.get_nodeattr("SIMD") <= PE * SIMD // 2
+    assert lut_equivalents(inst.node_res_estimation(PART)) > lut_equivalents(dense)
+    # ... which the estimated resources prevent
+    kept, modified = SpecializeSparseMVAU(target_cycles_per_frame=DENSE_STEPS, fpgapart=PART).apply(
+        model
+    )
+    assert not modified
+    assert kept.graph.node[0] == model.graph.node[0]
+    assert cheapest_by_resources(weights, DENSE_STEPS, wdt="INT2") is None
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_does_not_take_more_dsps() -> None:
+    """A sparse variant with its multipliers in DSPs has one per slot, the dense RTL MVAU
+    packs several multiplications into one."""
+    weights = sparse_weights()
+    model = make_layer(weights, "rtl", resType="dsp")
+    dense = getCustomOp(model.graph.node[0]).node_res_estimation(PART)
+    target = DENSE_STEPS // 2
+    fewest = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=target))
+    assert getCustomOp(fewest.graph.node[0]).node_res_estimation(PART)["DSP"] > dense["DSP"]
+    result = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=target, fpgapart=PART))
+    assert getCustomOp(result.graph.node[0]).node_res_estimation(PART)["DSP"] <= dense["DSP"]
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_estimates_do_not_apply_to_a_fixed_folding() -> None:
+    """At a fixed folding a layer is switched for its speed, whatever its resources."""
+    weights = sparse_weights()
+    model = make_layer(weights)
+    for fpgapart in (None, PART):
+        switched = model.transform(SpecializeSparseMVAU(fpgapart=fpgapart))
+        inst = getCustomOp(switched.graph.node[0])
+        assert inst.get_nodeattr("weight_format") == "sfcsr"
+        assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (PE, SIMD)
+
+
+@pytest.mark.fpgadataflow
 def test_specialize_sparse_mvau_counts_the_beats_of_a_changed_folding_again() -> None:
     """A sparse layer whose folding was changed afterwards gets its beats counted again."""
     weights = sparse_weights()
@@ -444,6 +582,47 @@ def test_step_apply_folding_config_switches_sparse_layers(
 
 
 @pytest.mark.fpgadataflow
+@pytest.mark.parametrize(
+    "target_fps, folding_file, expected",
+    [
+        # fixed before the build or by the configuration file: switched for its speed
+        (None, False, "MVAU_rtl"),
+        (None, True, "MVAU_rtl"),
+        (1_000_000, True, "MVAU_rtl"),
+        # derived from target_fps: step_target_fps_parallelization has made the choice
+        (1_000_000, False, "MVAU_hls"),
+    ],
+)
+def test_step_apply_folding_config_leaves_a_folding_from_target_fps_alone(
+    target_fps: int | None, folding_file: bool, expected: str, build_dir: Path
+) -> None:
+    """A layer that step_target_fps_parallelization kept dense for its resources is not
+    switched for its speed afterwards."""
+    weights = sparse_weights()
+    assert sfcsr_speedup(weights) > 2.0
+    model = make_layer(weights)
+    folding_config_file = None
+    if folding_file:
+        folding_config_file = build_dir / "folding_config.json"
+        folding_config_file.write_text(
+            json.dumps({"Defaults": {}, model.graph.node[0].name: {"PE": PE, "SIMD": SIMD}})
+        )
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        target_fps=target_fps,
+        folding_config_file=folding_config_file,
+        enable_sparse_mvau=True,
+    )
+    model = step_apply_folding_config(model, cfg)
+    inst = getCustomOp(model.graph.node[0])
+    assert model.graph.node[0].op_type == expected
+    assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (PE, SIMD)
+
+
+@pytest.mark.fpgadataflow
 @pytest.mark.parametrize("enable", [False, True])
 def test_step_target_fps_parallelization_folds_sparse_layers(enable: bool, build_dir: Path) -> None:
     """The folding derived from target_fps gives a sparse layer fewer multipliers for the
@@ -465,7 +644,7 @@ def test_step_target_fps_parallelization_folds_sparse_layers(enable: bool, build
     inst = getCustomOp(node)
     suggested = json.loads((cfg.get_report_directory() / "auto_folding_config.json").read_text())
     if enable:
-        pe, simd, beats = cheapest_sfcsr_folding(weights.T, DENSE_STEPS, max_simd=MAX_SIMD)
+        pe, simd, beats = cheapest_by_resources(weights, DENSE_STEPS)
         assert node.op_type == "MVAU_rtl"
         assert node.name == "MVAU_rtl_0"
         assert inst.get_nodeattr("weight_format") == "sfcsr"
@@ -499,8 +678,8 @@ def test_step_target_fps_parallelization_never_slows_the_network_down(build_dir:
     assert cfg._resolve_cycles_per_frame() == 100
     model = step_target_fps_parallelization(model, cfg)
     inst = getCustomOp(model.graph.node[0])
-    pe, simd, beats = cheapest_sfcsr_folding(weights.T, DENSE_STEPS, max_simd=MAX_SIMD)
-    assert (pe, simd) != cheapest_sfcsr_folding(weights.T, 100, max_simd=MAX_SIMD)[:2]
+    pe, simd, beats = cheapest_by_resources(weights, DENSE_STEPS)
+    assert (pe, simd) != cheapest_by_resources(weights, 100)[:2]
     assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
     assert inst.get_exp_cycles() <= DENSE_STEPS
 
@@ -531,7 +710,7 @@ def test_step_target_fps_parallelization_folds_for_the_achieved_cycles(build_dir
 
     sparse = step_target_fps_parallelization(model, cfg)
     inst = getCustomOp(sparse.graph.node[0])
-    pe, simd, beats = cheapest_sfcsr_folding(weights.T, achieved, max_simd=MAX_SIMD)
+    pe, simd, beats = cheapest_by_resources(weights, achieved, pe=MH, simd=SIMD)
     assert sparse.graph.node[0].op_type == "MVAU_rtl"
     assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
     assert inst.get_exp_cycles() == achieved

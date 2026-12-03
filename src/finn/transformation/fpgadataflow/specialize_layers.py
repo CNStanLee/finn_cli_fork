@@ -33,6 +33,7 @@ layers to their optimal hardware implementation variants (HLS or RTL) based on F
 target, layer constraints, and user preferences.
 """
 
+import math
 import numpy as np
 from onnx import NodeProto, helper
 from qonnx.core.modelwrapper import ModelWrapper
@@ -569,6 +570,22 @@ class SpecializeDAMVAU(Transformation):
         return (model, graph_modified)
 
 
+# A RAMB18 and a URAM counted in LUTs, to compare the estimated resources of the dense and
+# the sparse variant of a layer by a single figure: as distributed RAM a LUT holds 64 bits,
+# a RAMB18 holds 18 kbit and a URAM 288 kbit
+BRAM18_IN_LUTS = 288
+URAM_IN_LUTS = 16 * BRAM18_IN_LUTS
+
+
+def lut_equivalents(resources: dict[str, int | float]) -> float:
+    """Return the LUTs and the memories of a resource estimate as LUTs."""
+    return (
+        resources.get("LUT", 0)
+        + BRAM18_IN_LUTS * resources.get("BRAM_18K", 0)
+        + URAM_IN_LUTS * resources.get("URAM", 0)
+    )
+
+
 class SpecializeSparseMVAU(Transformation):
     """Switch folded MVAU layers with sparse weights to the sparse RTL MVU.
 
@@ -588,12 +605,20 @@ class SpecializeSparseMVAU(Transformation):
     times faster the layer gets, and a layer that is not folded along its outputs (PE = MH)
     is never switched.
 
-    With ``target_cycles_per_frame`` the sparse variant is folded anew: among all foldings
-    that keep the layer within these cycles per frame it gets the one with the fewest
-    multipliers (:func:`finn.util.sfcsr.cheapest_sfcsr_folding`), with SIMD limited like in
-    ``SetFolding`` by ``mvau_wwidth_max``. The gain is then mostly how many times fewer
-    multipliers the layer needs for the same throughput. A layer that no folding brings
-    within the cycles keeps its folding.
+    With ``target_cycles_per_frame`` the sparse variant is folded anew, with SIMD limited
+    like in ``SetFolding`` by ``mvau_wwidth_max``. The gain is then mostly how many times
+    fewer multipliers the layer needs for the same throughput. A layer that no folding
+    brings within the cycles keeps its folding.
+
+    * Without ``fpgapart`` it gets the folding with the fewest multipliers that keeps the
+      layer within these cycles per frame (:func:`finn.util.sfcsr.cheapest_sfcsr_folding`).
+    * With ``fpgapart`` the resources are estimated. Fewer multipliers do not always make a
+      layer smaller: every weight is stored with the index of its input word, and every
+      slot reads the input words from a memory. Only foldings that gain ``min_speedup``
+      and are not estimated to need more resources than the layer as it is are considered:
+      neither more LUTs and memories, counted as :func:`lut_equivalents`, nor more DSPs.
+      The sparse variant gets the one with the lowest estimate, and the layer is kept as
+      it is if there is none.
     """
 
     def __init__(
@@ -601,28 +626,69 @@ class SpecializeSparseMVAU(Transformation):
         min_speedup: float = 2.0,
         target_cycles_per_frame: int | None = None,
         mvau_wwidth_max: int = 36,
+        fpgapart: str | None = None,
     ) -> None:
         """Set the gain from which on a layer is switched and, optionally, the cycles per
-        frame to fold the sparse layers for."""
+        frame to fold the sparse layers for and the part to estimate their resources for."""
         super().__init__()
         self.min_speedup = min_speedup
         self.target_cycles_per_frame = target_cycles_per_frame
         self.mvau_wwidth_max = mvau_wwidth_max
+        self.fpgapart = fpgapart
 
-    def _sparse_folding(self, inst: "MVAU_rtl", model: ModelWrapper) -> tuple[int, int]:
-        """Return the folding (PE, SIMD) the sparse variant of a layer gets."""
-        pe, simd = inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")
+    def _sparse_folding(
+        self, inst: "MVAU_rtl", dense_inst: "HWCustomOp", model: ModelWrapper
+    ) -> tuple[int, int] | None:
+        """Return the folding (PE, SIMD) the sparse variant of a layer gets, or None if the
+        layer is to be kept as it is.
+
+        Args:
+            inst: The sparse variant of the layer, with the folding of the layer.
+            dense_inst: The layer as it is.
+            model: Model the layer belongs to.
+        """
+        folding = (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD"))
         if self.target_cycles_per_frame is None:
-            return pe, simd
+            return folding
         vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
         weight_bits = inst.get_input_datatype(1).bitwidth()
+        input_width = inst.get_nodeattr("MW")
+        dense_time = folding[0] * folding[1] * inst.calc_wmem()
+        fpgapart = self.fpgapart
+        estimated_luts = None
+        if fpgapart is not None:
+            dense_resources = dense_inst.node_res_estimation(fpgapart)
+
+            def estimated_luts(pe: int, simd: int, beats: int) -> float:
+                """Return the resources of a folding as LUTs, infinity if it is not to be
+                used."""
+                if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
+                    return math.inf
+                inst.set_nodeattr("PE", pe)
+                inst.set_nodeattr("SIMD", simd)
+                inst.set_nodeattr("sfcsr_beats", beats)
+                inst.set_nodeattr("sfcsr_folding", [pe, simd])
+                resources = inst.node_res_estimation(fpgapart)
+                luts = lut_equivalents(resources)
+                if (
+                    luts > lut_equivalents(dense_resources)
+                    or resources["DSP"] > dense_resources["DSP"]
+                ):
+                    return math.inf
+                return luts
+
         cheapest = cheapest_sfcsr_folding(
             # one row per output: the weights are stored as (MW, MH)
             model.get_initializer(inst.onnx_node.input[1]).T,
             self.target_cycles_per_frame // vectors,
             max_simd=max(1, self.mvau_wwidth_max // weight_bits),
+            cost=estimated_luts,
         )
-        return (pe, simd) if cheapest is None else cheapest[:2]
+        if cheapest is None:
+            # without estimates, a layer that no folding brings within the cycles is
+            # judged at its folding
+            return None if fpgapart is not None else folding
+        return cheapest[:2]
 
     def apply(self, model: ModelWrapper) -> tuple[ModelWrapper, bool]:
         """Replace eligible MVAU nodes with sparse weights by the sparse variant."""
@@ -660,11 +726,22 @@ class SpecializeSparseMVAU(Transformation):
                 new_inst.prepare_sfcsr(model)
                 dense_slots = new_inst.get_nodeattr("PE") * new_inst.get_nodeattr("SIMD")
                 dense_cycles = new_inst.calc_wmem()
-                pe, simd = self._sparse_folding(new_inst, model)
-                if pe * simd != dense_slots or simd != new_inst.get_nodeattr("SIMD"):
-                    new_inst.set_nodeattr("PE", pe)
-                    new_inst.set_nodeattr("SIMD", simd)
-                    new_inst.prepare_sfcsr(model)
+                dense = (
+                    f"PE={node_inst.get_nodeattr('PE')}, SIMD={node_inst.get_nodeattr('SIMD')} "
+                    f"with {dense_cycles} dense steps per input vector"
+                )
+                folding = self._sparse_folding(new_inst, node_inst, model)
+                if folding is None:
+                    log.info(
+                        f"{node.name}: keeping the {node.op_type} ({dense}) since no folding "
+                        f"of the sparse RTL MVU both gains {self.min_speedup:g}x in multiplier "
+                        f"time and stays within the estimated resources of the layer."
+                    )
+                    continue
+                pe, simd = folding
+                new_inst.set_nodeattr("PE", pe)
+                new_inst.set_nodeattr("SIMD", simd)
+                new_inst.prepare_sfcsr(model)
             except FINNUserError as e:
                 log.info(f"Keeping the {node.op_type}: {e}")
                 continue
@@ -672,10 +749,6 @@ class SpecializeSparseMVAU(Transformation):
             input_words = new_inst.get_nodeattr("MW") // simd
             sparse_cycles = max(input_words, beats)
             gain = (dense_slots * dense_cycles) / (pe * simd * sparse_cycles)
-            dense = (
-                f"PE={node_inst.get_nodeattr('PE')}, SIMD={node_inst.get_nodeattr('SIMD')} "
-                f"with {dense_cycles} dense steps per input vector"
-            )
             sparse = (
                 f"PE={pe}, SIMD={simd} with {beats} SF-CSR beats and {input_words} input "
                 f"words per input vector"

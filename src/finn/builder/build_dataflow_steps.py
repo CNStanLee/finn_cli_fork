@@ -1477,6 +1477,7 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
                     cfg.sparse_mvau_min_speedup,
                     target_cycles_per_frame=achieved_cycles or target_cycles_per_frame,
                     mvau_wwidth_max=cfg.mvau_wwidth_max,
+                    fpgapart=cfg._resolve_fpga_part(),
                 )
             )
             model = model.transform(AnnotateCycles())
@@ -1555,9 +1556,14 @@ def step_apply_folding_config(model: ModelWrapper, cfg: DataflowBuildConfig) -> 
         # become distributed-arithmetic cores
         model = model.transform(SpecializeDAMVAU())
 
-    if cfg.enable_sparse_mvau:
-        # folded MVAUs whose sparse weights take far fewer cycles in SF-CSR form
-        # become sparse cores
+    if cfg.enable_sparse_mvau and (
+        cfg.folding_config_file is not None or cfg._resolve_cycles_per_frame() is None
+    ):
+        # The folding has been fixed, by the configuration file or before the build:
+        # folded MVAUs whose sparse weights take far fewer cycles in SF-CSR form become
+        # sparse cores, which makes them faster. For a folding derived from target_fps,
+        # step_target_fps_parallelization has made this choice by the resources of the
+        # layers, which a second choice by their speed would undo.
         model = model.transform(SpecializeSparseMVAU(cfg.sparse_mvau_min_speedup))
 
     # Fail early if a layer cannot be implemented with its folding
