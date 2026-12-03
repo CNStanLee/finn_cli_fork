@@ -50,7 +50,8 @@ the `(MH/PE) * (MW/SIMD)` steps of the dense schedule.
 | Sparse weight format | `weight_format: sfcsr` |
 | Weights in an on-chip memory | `mem_mode: internal_decoupled` |
 | Standalone thresholds | `noActivation = 1` (`standalone_thresholds: true` in the build config) |
-| Static integer weights and integer activations | initializer present, `runtime_writeable_weights = 0`, no `BIPOLAR` datatype, no `binaryXnorMode` |
+| Static integer weights | initializer present, `runtime_writeable_weights = 0`, no `BIPOLAR` weights (which are never zero), no `binaryXnorMode` |
+| Integer or `BIPOLAR` activations | `BIPOLAR` activations are multiplied as -1 and +1 |
 | No tiling, pumping, MLO | `TH = 1`, `pumpedCompute = pumpedMemory = 0`, not a loop body with per-iteration weights |
 
 The core pays off for layers that are folded along the outputs (`PE < MH`) and

@@ -572,8 +572,9 @@ class SpecializeSparseMVAU(Transformation):
 
     Runs after the folding has been decided (build option ``enable_sparse_mvau``): every
     ``MVAU_hls``/``MVAU_rtl`` node that meets the constraints of the sparse core (weights in
-    an on-chip memory, standalone thresholds, static integer weights and integer activations
-    other than BIPOLAR, no runtime writeable weights, tiling, pumping or loop body) is
+    an on-chip memory, standalone thresholds, static integer weights other than BIPOLAR,
+    integer or BIPOLAR activations, no runtime writeable weights, tiling, pumping or loop
+    body) is
     replaced by an ``MVAU_rtl`` with ``weight_format="sfcsr"`` if that makes it at least
     ``min_speedup`` times faster. The sparse core takes the larger of the MW/SIMD input
     words and the SF-CSR beats of the weights in cycles per input vector, the dense

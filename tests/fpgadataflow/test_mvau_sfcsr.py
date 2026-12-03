@@ -221,8 +221,7 @@ def test_sfcsr_beats_follow_the_folding(finn_test_seed: int) -> None:
         ({"mem_mode": "external"}, "set mem_mode to internal_decoupled"),
         ({"noActivation": 0}, "requires standalone thresholds"),
         ({"binaryXnorMode": 1}, "does not support binaryXnorMode"),
-        ({"inputDataType": "BIPOLAR"}, "needs integer activations other than BIPOLAR"),
-        ({"inputDataType": "FIXED<8,4>"}, "needs integer activations other than BIPOLAR"),
+        ({"inputDataType": "FIXED<8,4>"}, "needs integer or BIPOLAR activations"),
         ({"weightDataType": "BIPOLAR"}, "needs integer weights other than BIPOLAR"),
         ({"runtime_writeable_weights": 1}, "runtime_writeable_weights is not possible"),
         ({"mlo_max_iter": 2}, "cannot be used inside a loop body"),
@@ -353,6 +352,25 @@ def test_sfcsr_wrapper_parameters(
     assert f"parameter\tSFIDX_WIDTH = {sfidx_bits}," in wrapper
     assert f"parameter\tSIGNED_ACTIVATIONS = {signed_act}," in wrapper
     assert f"parameter\tSIGNED_OUTPUT = {signed_out}," in wrapper
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_bipolar_activations(tmp_path: Path) -> None:
+    """Bipolar activations are supported, as single bits that stand for -1 and +1."""
+    model, inst = make_mvau(sparse_weights(0), inputDataType="BIPOLAR")
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    wrapper = (tmp_path / "mvau_wrapper.v").read_text()
+    assert "$" not in wrapper
+    assert "parameter\tBIPOLAR_ACTIVATIONS = 1," in wrapper
+    assert "parameter\tSIGNED_ACTIVATIONS = 0," in wrapper
+    assert "parameter\tACTIVATION_WIDTH = 1," in wrapper
+    assert inst.get_instream_width(0) == SIMD
+    # other activations are not bipolar
+    model, inst = make_mvau(sparse_weights(0), inputDataType="INT4")
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    assert "parameter\tBIPOLAR_ACTIVATIONS = 0," in (tmp_path / "mvau_wrapper.v").read_text()
 
 
 @pytest.mark.fpgadataflow

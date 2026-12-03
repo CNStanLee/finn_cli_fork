@@ -24,8 +24,11 @@ import finn.builder.build_dataflow as build
 import finn.builder.build_dataflow_config as build_cfg
 from finn.builder.build_dataflow_config import DataflowBuildConfig
 from finn.builder.build_dataflow_steps import step_apply_folding_config
+from finn.transformation.fpgadataflow.hlssynth_ip import HLSSynthIP
 from finn.transformation.fpgadataflow.minimize_accumulator_width import MinimizeAccumulatorWidth
 from finn.transformation.fpgadataflow.minimize_weight_bit_width import MinimizeWeightBitWidth
+from finn.transformation.fpgadataflow.prepare_ip import PrepareIP
+from finn.transformation.fpgadataflow.prepare_rtlsim import PrepareRTLSim
 from finn.transformation.fpgadataflow.set_exec_mode import SetExecMode
 from finn.transformation.fpgadataflow.specialize_layers import (
     SpecializeDAMVAU,
@@ -122,6 +125,51 @@ def test_specialize_sparse_mvau_switches_folded_sparse_layer(impl: str) -> None:
     switched = switched.transform(SetExecMode("cppsim"))
     x = np.random.default_rng(2).integers(0, 16, (1, MW)).astype(np.float32)
     assert np.array_equal(oxe.execute_onnx(switched, {"inp": x})["outp"], x @ weights)
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_switches_layer_with_bipolar_activations() -> None:
+    """A layer with bipolar activations and integer weights, which is never an RTL MVAU
+    otherwise, becomes the sparse RTL MVAU as well."""
+    weights = sparse_weights()
+    model = make_layer(weights, idt="BIPOLAR")
+    assert model.graph.node[0].op_type == "MVAU_hls"
+    switched = model.transform(SpecializeSparseMVAU())
+    inst = getCustomOp(switched.graph.node[0])
+    assert switched.graph.node[0].op_type == "MVAU_rtl"
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert inst.get_nodeattr("inputDataType") == "BIPOLAR"
+    assert inst.get_nodeattr("binaryXnorMode") == 0
+    assert inst.get_instream_width(0) == SIMD
+    switched = switched.transform(SetExecMode("cppsim"))
+    x = np.random.default_rng(3).choice([-1.0, 1.0], size=(1, MW)).astype(np.float32)
+    assert np.array_equal(oxe.execute_onnx(switched, {"inp": x})["outp"], x @ weights)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.slow
+@pytest.mark.vivado
+@pytest.mark.parametrize("idt", ["BIPOLAR", "UINT4"])
+def test_specialize_sparse_mvau_rtlsim_of_switched_hls_layer(idt: str) -> None:
+    """The RTL simulation of a layer that was switched from the HLS MVAU computes the same
+    as the weight matrix, for bipolar activations as for integer ones."""
+    weights = sparse_weights()
+    model = make_layer(weights, idt=idt)
+    assert model.graph.node[0].op_type == "MVAU_hls"
+    model = model.transform(SpecializeSparseMVAU())
+    assert model.graph.node[0].op_type == "MVAU_rtl"
+    model = model.transform(SetExecMode("rtlsim"))
+    model = model.transform(PrepareIP(PART, 5.0))
+    model = model.transform(HLSSynthIP())
+    model = model.transform(PrepareRTLSim())
+    rng = np.random.default_rng(4)
+    if idt == "BIPOLAR":
+        x = rng.choice([-1.0, 1.0], size=(1, MW)).astype(np.float32)
+    else:
+        x = rng.integers(0, 16, (1, MW)).astype(np.float32)
+    assert np.array_equal(oxe.execute_onnx(model, {"inp": x})["outp"], x @ weights)
+    inst = getCustomOp(model.graph.node[0])
+    assert 0 < inst.get_nodeattr("cycles_rtlsim") - inst.get_exp_cycles() < MW // SIMD + 24
 
 
 @pytest.mark.fpgadataflow

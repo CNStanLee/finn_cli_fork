@@ -406,8 +406,8 @@ class MVAU_rtl(MVAU, RTLBackend):
                 "weights are never zero.",
             ),
             (
-                idt.is_integer() and idt != DataType["BIPOLAR"],
-                f"{name}: the sparse MVU{hint} needs integer activations other than BIPOLAR, "
+                idt.is_integer(),
+                f"{name}: the sparse MVU{hint} needs integer or BIPOLAR activations, "
                 f"got {idt.name}.",
             ),
             (
@@ -550,6 +550,7 @@ class MVAU_rtl(MVAU, RTLBackend):
         wdt = self.get_input_datatype(1)
         odt = self.get_output_datatype()
         input_words = self.mw // self.simd
+        bipolar_activations = idt == DataType["BIPOLAR"]
         code_gen_dict = {
             "$MODULE_NAME_AXI_WRAPPER$": top,
             "$MW$": str(self.mw),
@@ -559,7 +560,9 @@ class MVAU_rtl(MVAU, RTLBackend):
             "$ACTIVATION_WIDTH$": str(idt.bitwidth()),
             "$WEIGHT_WIDTH$": str(wdt.bitwidth()),
             "$ACCU_WIDTH$": str(odt.bitwidth()),
-            "$SIGNED_ACTIVATIONS$": str(int(idt.signed())),
+            # bipolar activations travel as single bits, 0 for -1 and 1 for +1
+            "$SIGNED_ACTIVATIONS$": str(int(idt.signed() and not bipolar_activations)),
+            "$BIPOLAR_ACTIVATIONS$": str(int(bipolar_activations)),
             "$SIGNED_WEIGHTS$": str(int(wdt.signed())),
             "$SIGNED_OUTPUT$": str(int(odt.signed())),
             "$MULT_STYLE$": str(_SFCSR_MULT_STYLE[self.res_type]),
@@ -689,6 +692,10 @@ class MVAU_rtl(MVAU, RTLBackend):
                     expected_inp_shape = self.get_folded_input_shape(in_ind)
                     reshaped_input = context[inputs].reshape(expected_inp_shape)
                     export_idt = self.get_input_datatype(in_ind)
+                    if export_idt == DataType["BIPOLAR"]:
+                        # bipolar activations travel as single bits, 0 for -1 and 1 for +1
+                        reshaped_input = (reshaped_input + 1) / 2
+                        export_idt = DataType["BINARY"]
                     # make copy before saving the array
                     reshaped_input = reshaped_input.copy()
                     np.save(str(Path(code_gen_dir) / "input_0.npy"), reshaped_input)
