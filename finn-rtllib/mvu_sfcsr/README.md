@@ -171,6 +171,26 @@ throughput (4160 cycles) for which the dense MVAUs need 8 x 8 (4096 cycles),
 at 0.6 times the LUTs of the RTL MVAU and none of its 16 DSPs, and at a third of
 the LUTs of the HLS MVAU.
 
+### Example networks
+
+`enable_sparse_mvau` with a folding derived from `target_fps` on the example
+networks of `src/finn/benchmarking/dut` (standalone thresholds, xczu7ev, 5 ns),
+each against the build without the option at the same `target_fps`. Layers are
+switched in two of the seven networks:
+
+| network | zero weights of its MVAUs | layers switched | with the option |
+|---|---|---|---|
+| cybersecurity MLP w2a2 | 90.6 % | 2 of 4 | out-of-context synthesis: 3018 instead of 5305 LUTs, 4574 instead of 6382 FFs, 21 instead of 22 RAMB18s, 301 instead of 278 MHz; 133 cycles per frame in the RTL simulation of both |
+| ResNet-18 w3a3 (CIFAR-100) | 66.4 % | 2 of 21, with 89 % and 83 % zero weights | estimates: 1691 instead of 1893 RAMB18s, 59997 instead of 58286 LUTs |
+| tfc-w2a2, cnv-w2a2, MobileNet-v1 w4a4, KWS MLP w3a3, VGG10 w4a4 | 16 % to 62 % | none | the same as without |
+
+A layer has to be very sparse to get smaller. A weight of `W` bits is stored
+with an index of `I` bits, so that the weight memory only shrinks if the slots
+of all SF-CSR beats together hold less than `W / (W + I)` of the weights of
+the matrix. The first layer of tfc-w2a2 (69 % zero weights of 2 bits) takes
+509 instead of 1015 LUTs on the sparse core with the fewest multipliers, but
+15 instead of 7 RAMB18s, and is therefore kept as it is.
+
 ## Verification
 
 * `tests/util/test_sfcsr.py` (no Vivado): the format against plain-loop
