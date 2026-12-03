@@ -682,17 +682,22 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
 
     #: Whether folded MVAU layers with sparse constant weights are switched to the
     #: sparse RTL MVAU (MVAU_rtl with weight_format=sfcsr, see
-    #: finn-rtllib/mvu_sfcsr/README.md) after the folding has been applied. The
-    #: sparse core keeps the PE x SIMD multipliers of a layer but only stores and
-    #: processes its nonzero weights, so that the layer takes fewer cycles per input
-    #: vector. It requires weights in an on-chip memory (mem_mode=internal_decoupled)
-    #: and standalone thresholds. The folding itself is never changed by this option.
+    #: finn-rtllib/mvu_sfcsr/README.md). The sparse core only stores and processes
+    #: the nonzero weights of a layer, so that it takes fewer cycles per input vector
+    #: at the same folding. It requires weights in an on-chip memory
+    #: (mem_mode=internal_decoupled) and standalone thresholds. If the folding is
+    #: derived from target_fps, the layers with sparse weights are folded anew for
+    #: the throughput of the network with as few multipliers as possible. A folding
+    #: from folding_config_file is never changed.
     enable_sparse_mvau: bool = False
 
-    #: (Only relevant if enable_sparse_mvau is set) How many times fewer cycles per
-    #: input vector a layer has to take with the sparse RTL MVAU to be switched to it.
-    #: The sparse core needs more LUTs than the dense MVAU at the same folding, which
-    #: this reduction has to be worth.
+    #: (Only relevant if enable_sparse_mvau is set) How much a layer has to gain to be
+    #: switched to the sparse RTL MVAU: how many times less multiplier time, the
+    #: product of its PE x SIMD multipliers and its cycles per input vector, it has
+    #: to take. At a fixed folding this is how many times faster the layer gets, for
+    #: a folding derived from target_fps mostly how many times fewer multipliers it
+    #: needs. A multiplier of the sparse core needs more LUTs than one of the dense
+    #: MVAU, which this gain has to be worth.
     sparse_mvau_min_speedup: float = 2.0
 
     #: (Optional) Bitwidth threshold for choosing between Requant and Thresholding

@@ -1465,6 +1465,21 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
             ),
             apply_to_subgraphs=True,
         )
+        if cfg.enable_sparse_mvau:
+            # The dense folding sets the throughput of the network, which is often higher
+            # than the target as the folding factors have to divide the layer sizes.
+            # Layers with sparse weights reach it with fewer multipliers on the sparse RTL
+            # MVU, so they are folded anew for the cycles per frame that the dense folding
+            # achieved: the network never gets slower by this.
+            achieved_cycles = max(model.analysis(exp_cycles_per_layer).values(), default=0)
+            model = model.transform(
+                SpecializeSparseMVAU(
+                    cfg.sparse_mvau_min_speedup,
+                    target_cycles_per_frame=achieved_cycles or target_cycles_per_frame,
+                    mvau_wwidth_max=cfg.mvau_wwidth_max,
+                )
+            )
+            model = model.transform(AnnotateCycles())
         model = model.transform(GiveUniqueNodeNamesRecursive())
         # extract the suggested configuration and save it as json
         hw_attrs = [

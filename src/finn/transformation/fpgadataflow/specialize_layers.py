@@ -46,11 +46,13 @@ from finn.custom_op.fpgadataflow.rtl import custom_op as rtl_variants
 from finn.util.basic import get_dsp_block, get_dsp_datapath_limits, is_versal
 from finn.util.exception import FINNConfigurationError, FINNUnsupportedOpError, FINNUserError
 from finn.util.logging import log
+from finn.util.sfcsr import cheapest_sfcsr_folding
 
 if TYPE_CHECKING:
     import numpy.typing as npt
 
     from finn.custom_op.fpgadataflow.hwcustomop import HWCustomOp
+    from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import MVAU_rtl
 
 
 def _determine_impl_style(
@@ -574,18 +576,53 @@ class SpecializeSparseMVAU(Transformation):
     ``MVAU_hls``/``MVAU_rtl`` node that meets the constraints of the sparse core (weights in
     an on-chip memory, standalone thresholds, static integer weights other than BIPOLAR,
     integer or BIPOLAR activations, no runtime writeable weights, tiling, pumping or loop
-    body) is
-    replaced by an ``MVAU_rtl`` with ``weight_format="sfcsr"`` if that makes it at least
-    ``min_speedup`` times faster. The sparse core takes the larger of the MW/SIMD input
-    words and the SF-CSR beats of the weights in cycles per input vector, the dense
-    schedule (MH/PE) * (MW/SIMD). The folding is never changed, so a layer that is not
-    folded along its outputs (PE = MH) is never switched.
+    body) is replaced by an ``MVAU_rtl`` with ``weight_format="sfcsr"`` if that pays off.
+
+    The sparse core takes the larger of the MW/SIMD input words and the SF-CSR beats of the
+    weights in cycles per input vector, the dense schedule (MH/PE) * (MW/SIMD). What a layer
+    gains is measured as the ratio of multiplier time, the product of the PE x SIMD
+    multipliers and the cycles per input vector, of the dense layer to that of the sparse
+    one. A layer is switched if it gains at least ``min_speedup``.
+
+    Without ``target_cycles_per_frame`` the folding is never changed: the gain is how many
+    times faster the layer gets, and a layer that is not folded along its outputs (PE = MH)
+    is never switched.
+
+    With ``target_cycles_per_frame`` the sparse variant is folded anew: among all foldings
+    that keep the layer within these cycles per frame it gets the one with the fewest
+    multipliers (:func:`finn.util.sfcsr.cheapest_sfcsr_folding`), with SIMD limited like in
+    ``SetFolding`` by ``mvau_wwidth_max``. The gain is then mostly how many times fewer
+    multipliers the layer needs for the same throughput. A layer that no folding brings
+    within the cycles keeps its folding.
     """
 
-    def __init__(self, min_speedup: float = 2.0) -> None:
-        """Set the cycle reduction from which on a layer is switched."""
+    def __init__(
+        self,
+        min_speedup: float = 2.0,
+        target_cycles_per_frame: int | None = None,
+        mvau_wwidth_max: int = 36,
+    ) -> None:
+        """Set the gain from which on a layer is switched and, optionally, the cycles per
+        frame to fold the sparse layers for."""
         super().__init__()
         self.min_speedup = min_speedup
+        self.target_cycles_per_frame = target_cycles_per_frame
+        self.mvau_wwidth_max = mvau_wwidth_max
+
+    def _sparse_folding(self, inst: "MVAU_rtl", model: ModelWrapper) -> tuple[int, int]:
+        """Return the folding (PE, SIMD) the sparse variant of a layer gets."""
+        pe, simd = inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")
+        if self.target_cycles_per_frame is None:
+            return pe, simd
+        vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
+        weight_bits = inst.get_input_datatype(1).bitwidth()
+        cheapest = cheapest_sfcsr_folding(
+            # one row per output: the weights are stored as (MW, MH)
+            model.get_initializer(inst.onnx_node.input[1]).T,
+            self.target_cycles_per_frame // vectors,
+            max_simd=max(1, self.mvau_wwidth_max // weight_bits),
+        )
+        return (pe, simd) if cheapest is None else cheapest[:2]
 
     def apply(self, model: ModelWrapper) -> tuple[ModelWrapper, bool]:
         """Replace eligible MVAU nodes with sparse weights by the sparse variant."""
@@ -594,10 +631,16 @@ class SpecializeSparseMVAU(Transformation):
         for node_ind, node in enumerate(list(graph.node)):
             if node.op_type not in ("MVAU_hls", "MVAU_rtl"):
                 continue
-            if node.op_type == "MVAU_rtl" and (
-                getCustomOp(node).get_nodeattr("weight_format") == "sfcsr"
-            ):
-                continue  # already the sparse core
+            node_inst = getCustomOp(node)
+            if node.op_type == "MVAU_rtl" and node_inst.get_nodeattr("weight_format") == "sfcsr":
+                # already the sparse core: count its beats again if its folding has changed
+                folding = [node_inst.get_nodeattr("PE"), node_inst.get_nodeattr("SIMD")]
+                if list(node_inst.get_nodeattr("sfcsr_folding")) != folding:
+                    try:
+                        node_inst.prepare_sfcsr(model)
+                    except FINNUserError as e:
+                        log.warning(f"Could not count the SF-CSR beats again: {e}")
+                continue
             # the sparse variant of the node, judged before it replaces the node
             new_node = helper.make_node(
                 "MVAU_rtl",
@@ -615,27 +658,40 @@ class SpecializeSparseMVAU(Transformation):
             try:
                 # checks the constraints and counts the SF-CSR beats of the weights
                 new_inst.prepare_sfcsr(model)
+                dense_slots = new_inst.get_nodeattr("PE") * new_inst.get_nodeattr("SIMD")
+                dense_cycles = new_inst.calc_wmem()
+                pe, simd = self._sparse_folding(new_inst, model)
+                if pe * simd != dense_slots or simd != new_inst.get_nodeattr("SIMD"):
+                    new_inst.set_nodeattr("PE", pe)
+                    new_inst.set_nodeattr("SIMD", simd)
+                    new_inst.prepare_sfcsr(model)
             except FINNUserError as e:
                 log.info(f"Keeping the {node.op_type}: {e}")
                 continue
-            dense_cycles = new_inst.calc_wmem()
             beats = new_inst.get_nodeattr("sfcsr_beats")
-            input_words = new_inst.get_nodeattr("MW") // new_inst.get_nodeattr("SIMD")
-            speedup = dense_cycles / max(input_words, beats)
-            if speedup < self.min_speedup:
+            input_words = new_inst.get_nodeattr("MW") // simd
+            sparse_cycles = max(input_words, beats)
+            gain = (dense_slots * dense_cycles) / (pe * simd * sparse_cycles)
+            dense = (
+                f"PE={node_inst.get_nodeattr('PE')}, SIMD={node_inst.get_nodeattr('SIMD')} "
+                f"with {dense_cycles} dense steps per input vector"
+            )
+            sparse = (
+                f"PE={pe}, SIMD={simd} with {beats} SF-CSR beats and {input_words} input "
+                f"words per input vector"
+            )
+            if gain < self.min_speedup:
                 log.info(
-                    f"{node.name}: keeping the {node.op_type} since the sparse RTL MVU would "
-                    f"only be {speedup:.2f}x faster ({beats} SF-CSR beats and {input_words} "
-                    f"input words against {dense_cycles} dense steps per input vector), "
-                    f"less than the required {self.min_speedup:g}x."
+                    f"{node.name}: keeping the {node.op_type} ({dense}) since the sparse RTL "
+                    f"MVU ({sparse}) would only gain {gain:.2f}x in multiplier time, less "
+                    f"than the required {self.min_speedup:g}x."
                 )
                 continue
             graph.node.insert(node_ind, new_node)
             graph.node.remove(node)
             log.info(
-                f"{node.name}: using the sparse RTL MVU, {speedup:.2f}x faster ({beats} "
-                f"SF-CSR beats and {input_words} input words against {dense_cycles} dense "
-                f"steps per input vector)."
+                f"{node.name}: using the sparse RTL MVU ({sparse}) instead of the "
+                f"{node.op_type} ({dense}), a gain of {gain:.2f}x in multiplier time."
             )
             graph_modified = True
         return (model, graph_modified)

@@ -1,5 +1,6 @@
 """Tests for the build option ``enable_sparse_mvau``: the ``SpecializeSparseMVAU``
-transformation, its place in ``step_apply_folding_config`` and a build of a pruned network.
+transformation, its place in ``step_target_fps_parallelization`` and
+``step_apply_folding_config``, and builds of a pruned network.
 """
 
 import pytest
@@ -23,7 +24,10 @@ from torch import nn
 import finn.builder.build_dataflow as build
 import finn.builder.build_dataflow_config as build_cfg
 from finn.builder.build_dataflow_config import DataflowBuildConfig
-from finn.builder.build_dataflow_steps import step_apply_folding_config
+from finn.builder.build_dataflow_steps import (
+    step_apply_folding_config,
+    step_target_fps_parallelization,
+)
 from finn.transformation.fpgadataflow.hlssynth_ip import HLSSynthIP
 from finn.transformation.fpgadataflow.minimize_accumulator_width import MinimizeAccumulatorWidth
 from finn.transformation.fpgadataflow.minimize_weight_bit_width import MinimizeWeightBitWidth
@@ -36,7 +40,7 @@ from finn.transformation.fpgadataflow.specialize_layers import (
     SpecializeSparseMVAU,
 )
 from finn.util.basic import make_build_dir, robust_rmtree
-from finn.util.sfcsr import sfcsr_group_beats
+from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
 from tests.fpgadataflow.test_fpgadataflow_mvau import make_single_fclayer_modelwrapper
 
 PART = "xczu7ev-ffvc1156-2-e"
@@ -274,6 +278,115 @@ def test_specialize_sparse_mvau_speedup_is_bounded_by_the_input_words() -> None:
     assert inst.get_exp_cycles() == MW // SIMD
 
 
+# with 4 bit weights, the default mvau_wwidth_max of 36 allows up to SIMD=9
+MAX_SIMD = 9
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("impl", ["hls", "rtl"])
+@pytest.mark.parametrize("target", [DENSE_STEPS, 2 * DENSE_STEPS, DENSE_STEPS // 2])
+def test_specialize_sparse_mvau_folds_for_the_cycles_per_frame(impl: str, target: int) -> None:
+    """With cycles per frame to reach, the sparse layer gets the folding with the fewest
+    multipliers that stays within them."""
+    weights = sparse_weights()
+    model = make_layer(weights, impl)
+    switched = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=target))
+    inst = getCustomOp(switched.graph.node[0])
+    pe, simd, beats = cheapest_sfcsr_folding(weights.T, target, max_simd=MAX_SIMD)
+    assert switched.graph.node[0].op_type == "MVAU_rtl"
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
+    assert inst.get_nodeattr("sfcsr_beats") == beats
+    assert inst.get_nodeattr("sfcsr_folding") == [pe, simd]
+    assert inst.get_exp_cycles() == max(MW // simd, beats) <= target
+    # fewer multipliers than the dense folding, which takes DENSE_STEPS
+    assert pe * simd < PE * SIMD
+    assert simd <= MAX_SIMD
+    if target >= DENSE_STEPS:
+        assert pe * simd <= PE * SIMD // 2
+
+    # the switched node computes the same as the weight matrix
+    switched = switched.transform(SetExecMode("cppsim"))
+    x = np.random.default_rng(2).integers(0, 16, (1, MW)).astype(np.float32)
+    assert np.array_equal(oxe.execute_onnx(switched, {"inp": x})["outp"], x @ weights)
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_cycles_per_frame_cover_all_input_vectors() -> None:
+    """The cycles per frame are shared by the input vectors of a frame."""
+    weights = sparse_weights()
+    single = make_layer(weights).transform(SpecializeSparseMVAU(target_cycles_per_frame=64))
+    conv = make_layer(weights, numInputVectors=[1, 3, 3]).transform(
+        SpecializeSparseMVAU(target_cycles_per_frame=9 * 64)
+    )
+    single_inst, conv_inst = getCustomOp(single.graph.node[0]), getCustomOp(conv.graph.node[0])
+    for attr in ("PE", "SIMD", "sfcsr_beats"):
+        assert conv_inst.get_nodeattr(attr) == single_inst.get_nodeattr(attr), attr
+    assert conv_inst.get_exp_cycles() == 9 * single_inst.get_exp_cycles() <= 9 * 64
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_limits_simd_like_set_folding() -> None:
+    """mvau_wwidth_max bounds the SIMD of the sparse folding as it bounds the dense one."""
+    weights = sparse_weights()
+    model = make_layer(weights)
+    # 8 cycles need SIMD >= 8: 8 input words
+    wide = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=8, mvau_wwidth_max=36))
+    assert getCustomOp(wide.graph.node[0]).get_nodeattr("SIMD") == 8
+    assert getCustomOp(wide.graph.node[0]).get_exp_cycles() == 8
+    # 4 bit weights with at most 16 bits per multiplier row: SIMD <= 4, so that no folding
+    # reaches 8 cycles and the layer keeps its folding
+    narrow = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=8, mvau_wwidth_max=16))
+    inst = getCustomOp(narrow.graph.node[0])
+    assert narrow.graph.node[0].op_type == "MVAU_rtl"
+    assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (PE, SIMD)
+    assert inst.get_exp_cycles() == max(
+        MW // SIMD, int(sfcsr_group_beats(weights.T, PE, SIMD).sum())
+    )
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_keeps_dense_layers_when_folding_anew() -> None:
+    """A layer without zeros needs all its multipliers, whatever the folding."""
+    model = make_layer(sparse_weights(density=1.0))
+    kept, modified = SpecializeSparseMVAU(target_cycles_per_frame=DENSE_STEPS).apply(model)
+    assert not modified
+    assert kept.graph.node[0] == model.graph.node[0]
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_gain_counts_multipliers_and_cycles() -> None:
+    """The gain is the multiplier time of the dense layer over that of the sparse one."""
+    weights = sparse_weights()
+    model = make_layer(weights)
+    pe, simd, beats = cheapest_sfcsr_folding(weights.T, DENSE_STEPS, max_simd=MAX_SIMD)
+    gain = (PE * SIMD * DENSE_STEPS) / (pe * simd * max(MW // simd, beats))
+    assert gain > sfcsr_speedup(weights) > 2.0
+    for min_speedup, expected in [(gain, "MVAU_rtl"), (gain + 0.01, "MVAU_hls")]:
+        result = model.transform(
+            SpecializeSparseMVAU(min_speedup, target_cycles_per_frame=DENSE_STEPS)
+        )
+        assert result.graph.node[0].op_type == expected, min_speedup
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_counts_the_beats_of_a_changed_folding_again() -> None:
+    """A sparse layer whose folding was changed afterwards gets its beats counted again."""
+    weights = sparse_weights()
+    model = make_layer(weights).transform(SpecializeSparseMVAU())
+    inst = getCustomOp(model.graph.node[0])
+    inst.set_nodeattr("PE", 2)
+    inst.set_nodeattr("SIMD", 4)
+    assert inst.get_exp_cycles() == (MH // 2) * (MW // 4)  # the stale count is not used
+    model, modified = SpecializeSparseMVAU().apply(model)
+    inst = getCustomOp(model.graph.node[0])
+    beats = int(sfcsr_group_beats(weights.T, 2, 4).sum())
+    assert not modified
+    assert inst.get_nodeattr("sfcsr_folding") == [2, 4]
+    assert inst.get_nodeattr("sfcsr_beats") == beats
+    assert inst.get_exp_cycles() == max(MW // 4, beats)
+
+
 @pytest.fixture
 def build_dir() -> Iterator[Path]:
     """Provide a scratch directory for a build."""
@@ -328,6 +441,101 @@ def test_step_apply_folding_config_switches_sparse_layers(
         assert inst.get_exp_cycles() < DENSE_STEPS
     else:
         assert inst.get_exp_cycles() == DENSE_STEPS
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("enable", [False, True])
+def test_step_target_fps_parallelization_folds_sparse_layers(enable: bool, build_dir: Path) -> None:
+    """The folding derived from target_fps gives a sparse layer fewer multipliers for the
+    same cycles per frame, and the suggested folding configuration records it."""
+    weights = sparse_weights()
+    model = make_layer(weights, pe=1, simd=1)
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        # 64 cycles of 10 ns per frame
+        target_fps=1_562_500,
+        enable_sparse_mvau=enable,
+    )
+    assert cfg._resolve_cycles_per_frame() == DENSE_STEPS
+    model = step_target_fps_parallelization(model, cfg)
+    node = model.graph.node[0]
+    inst = getCustomOp(node)
+    suggested = json.loads((cfg.get_report_directory() / "auto_folding_config.json").read_text())
+    if enable:
+        pe, simd, beats = cheapest_sfcsr_folding(weights.T, DENSE_STEPS, max_simd=MAX_SIMD)
+        assert node.op_type == "MVAU_rtl"
+        assert node.name == "MVAU_rtl_0"
+        assert inst.get_nodeattr("weight_format") == "sfcsr"
+        assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
+        assert pe * simd < PE * SIMD
+        assert inst.get_exp_cycles() == max(MW // simd, beats) <= DENSE_STEPS
+        assert inst.get_nodeattr("cycles_estimate") == inst.get_exp_cycles()
+        assert (suggested["MVAU_rtl_0"]["PE"], suggested["MVAU_rtl_0"]["SIMD"]) == (pe, simd)
+    else:
+        assert node.op_type == "MVAU_hls"
+        assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (PE, SIMD)
+        assert inst.get_exp_cycles() == DENSE_STEPS
+        assert (suggested["MVAU_hls_0"]["PE"], suggested["MVAU_hls_0"]["SIMD"]) == (PE, SIMD)
+
+
+@pytest.mark.fpgadataflow
+def test_step_target_fps_parallelization_never_slows_the_network_down(build_dir: Path) -> None:
+    """The dense folding is often faster than the target, as its folding factors have to
+    divide the layer sizes. The sparse layers are folded for what it achieved."""
+    weights = sparse_weights()
+    model = make_layer(weights, pe=1, simd=1)
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        # 100 cycles per frame: the dense folding takes 64, the next slower one 128
+        target_fps=1_000_000,
+        enable_sparse_mvau=True,
+    )
+    assert cfg._resolve_cycles_per_frame() == 100
+    model = step_target_fps_parallelization(model, cfg)
+    inst = getCustomOp(model.graph.node[0])
+    pe, simd, beats = cheapest_sfcsr_folding(weights.T, DENSE_STEPS, max_simd=MAX_SIMD)
+    assert (pe, simd) != cheapest_sfcsr_folding(weights.T, 100, max_simd=MAX_SIMD)[:2]
+    assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
+    assert inst.get_exp_cycles() <= DENSE_STEPS
+
+
+@pytest.mark.fpgadataflow
+def test_step_target_fps_parallelization_folds_for_the_achieved_cycles(build_dir: Path) -> None:
+    """If the dense folding misses the target, the sparse layers are folded for the cycles
+    it achieved: they do not get faster than the network, but cheaper."""
+    weights = sparse_weights()
+    model = make_layer(weights, pe=1, simd=1)
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        # 2 cycles per frame, out of reach with SIMD limited to 8: 8 input words
+        target_fps=50_000_000,
+        enable_sparse_mvau=True,
+    )
+    assert cfg._resolve_cycles_per_frame() == 2
+    dense = step_target_fps_parallelization(
+        model, DataflowBuildConfig(**{**cfg.__dict__, "enable_sparse_mvau": False})
+    )
+    dense_inst = getCustomOp(dense.graph.node[0])
+    achieved = dense_inst.get_exp_cycles()
+    assert achieved == MW // SIMD == 8
+    assert (dense_inst.get_nodeattr("PE"), dense_inst.get_nodeattr("SIMD")) == (MH, SIMD)
+
+    sparse = step_target_fps_parallelization(model, cfg)
+    inst = getCustomOp(sparse.graph.node[0])
+    pe, simd, beats = cheapest_sfcsr_folding(weights.T, achieved, max_simd=MAX_SIMD)
+    assert sparse.graph.node[0].op_type == "MVAU_rtl"
+    assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
+    assert inst.get_exp_cycles() == achieved
+    assert pe * simd <= MH * SIMD // 2
 
 
 class PrunedMLP(nn.Module):
@@ -481,3 +689,49 @@ def test_enable_sparse_mvau_build_to_stitched_ip(build_dir: Path) -> None:
     results = sorted(path.name for path in (output / "verification_output").iterdir())
     assert len(results) == 4
     assert all(name.endswith("_SUCCESS.npy") for name in results), results
+
+
+@pytest.mark.fpgadataflow
+def test_enable_sparse_mvau_target_fps_build(build_dir: Path) -> None:
+    """With a folding derived from target_fps, the network keeps its throughput and the
+    layer with sparse weights gets by with fewer multipliers."""
+    model_file, _, _ = export_pruned_mlp(build_dir)
+    slots, cycles, formats = {}, {}, {}
+    for enable in (False, True):
+        output = build_dir / f"output_{enable}"
+        cfg = DataflowBuildConfig(
+            output_dir=str(output),
+            synth_clk_period_ns=5.0,
+            fpga_part=PART,
+            standalone_thresholds=True,
+            target_fps=2_000_000,
+            steps=build_cfg.estimate_only_dataflow_steps,
+            generate_outputs=[build_cfg.DataflowOutputType.ESTIMATE_REPORTS],
+            save_intermediate_models=True,
+            enable_sparse_mvau=enable,
+        )
+        assert build.build_dataflow_cfg(str(model_file), cfg) == 0
+        final = ModelWrapper(
+            str(output / "intermediate_models" / "step_generate_estimate_reports.onnx")
+        )
+        performance = json.loads(
+            (output / "report" / "estimate_network_performance.json").read_text()
+        )
+        mvaus = [getCustomOp(node) for node in final.graph.node if node.op_type == "MVAU_rtl"]
+        assert len(mvaus) == 3
+        slots[enable] = [inst.get_nodeattr("PE") * inst.get_nodeattr("SIMD") for inst in mvaus]
+        formats[enable] = [inst.get_nodeattr("weight_format") for inst in mvaus]
+        cycles[enable] = performance["max_cycles"]
+    # 100 cycles of 5 ns per frame, and never slower than with the dense folding
+    assert cycles[False] <= 100
+    assert cycles[True] <= cycles[False]
+    assert formats[False] == ["dense", "dense", "dense"]
+    # about 90 % of the weights of the first layer are zero: at least half the multipliers
+    assert formats[True][0] == "sfcsr"
+    assert slots[True][0] <= slots[False][0] // 2
+    # a layer that stays dense keeps its folding
+    for layer in (1, 2):
+        if formats[True][layer] == "dense":
+            assert slots[True][layer] == slots[False][layer]
+        else:
+            assert slots[True][layer] < slots[False][layer]
