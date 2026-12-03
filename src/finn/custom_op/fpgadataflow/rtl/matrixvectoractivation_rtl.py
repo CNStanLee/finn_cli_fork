@@ -112,6 +112,14 @@ _RTL_SOURCES_SFCSR = ["mvu_sfcsr_axi.sv"]
 # resType to the MULT_STYLE parameter of the sparse MVU core
 _SFCSR_MULT_STYLE = {"auto": 0, "lut": 1, "dsp": 2}
 
+# LUT estimate of the sparse MVU core beyond the structure of its datapath: the control
+# of the banks, the output queue and the memstream, and per multiplier its pipeline
+# and index logic. Fitted to the 14 LUT multiplier runs of ci/cfg/microbenchmark_sparse.yml
+# (out-of-context synthesis of the stitched node, xczu7ev, 5 ns), which the estimate then
+# matches within 5 %.
+SFCSR_LUT_BASE = 200
+SFCSR_LUT_PER_MULTIPLIER = 7
+
 # Depth up to which a RAMB18 in SDP mode has the given width (UG573 Table 1-10)
 _RAMB18_ASPECT_RATIOS = ((512, 36), (1024, 18), (2048, 9), (4096, 4), (8192, 2), (16384, 1))
 
@@ -623,8 +631,10 @@ class MVAU_rtl(MVAU, RTLBackend):
     def _lut_estimation_sfcsr(self) -> int:
         """Estimate the LUTs of the sparse core from its structure.
 
-        The terms follow the datapath of ``mvu_sfcsr_axi.sv``. They have not been
-        calibrated against synthesis results yet.
+        The terms follow the datapath of ``mvu_sfcsr_axi.sv``, with a base and a share per
+        LUT multiplier fitted to out-of-context synthesis results (``SFCSR_LUT_BASE`` and
+        ``SFCSR_LUT_PER_MULTIPLIER``). With DSP multipliers synthesis also moves adders into
+        the DSPs: the single measurement of that style is 1.3 times below the estimate.
         """
         p = self.pe
         q = self.simd
@@ -636,14 +646,16 @@ class MVAU_rtl(MVAU, RTLBackend):
         depth, _, block = self._sfcsr_activation_memory()
         activation_luts = 0 if block else p * q * a * (1 if depth <= 64 else 2 * depth // 64)
         # one LUT per partial product bit unless the multipliers are mapped to DSPs
-        mult_luts = 0 if self.res_type == "dsp" else p * q * w * a
+        mult_luts = 0 if self.res_type == "dsp" else p * q * (w * a + SFCSR_LUT_PER_MULTIPLIER)
         addertree_luts = p * (q - 1) * (w + a + 2)
         # accumulator and SRL output queue
         acc_luts = 2 * p * acc
         weight_luts = 0
         if self.ram_style == "distributed":
             weight_luts = self.get_instream_width(1) * math.ceil(self._sfcsr_beats() / 64)
-        return int(activation_luts + mult_luts + addertree_luts + acc_luts + weight_luts)
+        return int(
+            SFCSR_LUT_BASE + activation_luts + mult_luts + addertree_luts + acc_luts + weight_luts
+        )
 
     def adapt_for_loop_body(self, input_types: "list[LoopBodyInputType]") -> None:  # noqa: ARG002
         """Adapt MVAU_rtl for loop body execution.

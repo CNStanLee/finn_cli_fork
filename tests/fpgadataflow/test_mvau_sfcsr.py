@@ -16,7 +16,11 @@ from qonnx.custom_op.registry import getCustomOp
 from qonnx.util.basic import qonnx_make_model
 
 from finn.analysis.fpgadataflow.empirical_qor_estimation import uncovered_variant
-from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import MVAU_rtl
+from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import (
+    SFCSR_LUT_BASE,
+    SFCSR_LUT_PER_MULTIPLIER,
+    MVAU_rtl,
+)
 from finn.util.exception import FINNFoldingError, FINNInternalError, FINNUserError
 from finn.util.sfcsr import (
     SFCSRWeights,
@@ -422,8 +426,12 @@ def test_sfcsr_resource_estimates(finn_test_seed: int) -> None:
     model, dsp = make_mvau(weights, resType="dsp", ram_style="block")
     dsp.prepare_sfcsr(model)
     assert dsp.dsp_estimation(PART) == PE * SIMD
-    # one LUT per partial product bit of the 4 x 4 bit multipliers less
-    assert lut.lut_estimation(PART) - dsp.lut_estimation(PART) == PE * SIMD * 4 * 4
+    # without the LUTs of the 4 x 4 bit multipliers: one per partial product bit and
+    # the share fitted to synthesis results
+    assert lut.lut_estimation(PART) - dsp.lut_estimation(PART) == PE * SIMD * (
+        4 * 4 + SFCSR_LUT_PER_MULTIPLIER
+    )
+    assert dsp.lut_estimation(PART) > SFCSR_LUT_BASE
 
     model, distributed = make_mvau(weights, resType="lut", ram_style="distributed")
     distributed.prepare_sfcsr(model)
