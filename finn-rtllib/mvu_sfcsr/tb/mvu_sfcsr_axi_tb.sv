@@ -78,9 +78,10 @@ module mvu_sfcsr_axi_tb;
 	// regrouping with many input words per output word: two banks for the results
 	tb_instance #(.MW(64), .MH(8), .PE(4), .SIMD(2), .AW(4), .WW(4), .SA(0), .SW(1), .RG(1), .DENSITY(30), .SEED(166)) i_regroup_two_banks (.clk);
 
-	// Watchdog: a unit that stops producing output would otherwise hang the simulation
+	// Watchdog: a unit that stops producing output would otherwise hang the simulation.
+	// All instances are done after 2.5 ms.
 	initial begin
-		#200ms;
+		#10ms;
 		$display("FAIL: mvu_sfcsr_axi_tb timed out");
 		$finish;
 	end
