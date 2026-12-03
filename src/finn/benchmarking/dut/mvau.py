@@ -117,6 +117,7 @@ class bench_mvau(MicrobenchDUT):
         "da_latency_cutoff": "rtl + internal_embedded only: alkaid pipelining cutoff (optional)",
         "weight_format": "rtl + internal_decoupled only: dense (default) or sfcsr (sparse core)",
         "res_type": "weight_format sfcsr only: multipliers in lut (default), dsp or auto",
+        "sfcsr_regroup": "weight_format sfcsr only: regroup the rows (default false)",
     }
 
     @staticmethod
@@ -143,6 +144,8 @@ class bench_mvau(MicrobenchDUT):
             return "weight_format sfcsr requires the rtl backend and internal_decoupled mem_mode"
         if weight_format != "sfcsr" and params.get("res_type") is not None:
             return "res_type must be unset (weight_format sfcsr only)"
+        if weight_format != "sfcsr" and params.get("sfcsr_regroup"):
+            return "sfcsr_regroup must be unset (weight_format sfcsr only)"
         if backend == "rtl":
             if act is not None:
                 return "MVAU_rtl only supports standalone thresholds"
@@ -327,6 +330,7 @@ class bench_mvau(MicrobenchDUT):
         backend: str = "hls",
         weight_format: str = "dense",
         res_type: str | None = None,
+        sfcsr_regroup: bool = False,
     ) -> ModelWrapper:
         """Create a single MVAU ONNX model with specified parameters.
 
@@ -356,6 +360,8 @@ class bench_mvau(MicrobenchDUT):
                                     sparse core. Defaults to "dense".
             res_type (str, optional): Multiplier style of the sparse core ("lut", "dsp" or
                                     "auto"). Defaults to None, which selects "lut".
+            sfcsr_regroup (bool, optional): Whether the sparse core computes the rows in
+                                    regrouped row groups. Defaults to False.
 
         Returns:
             ModelWrapper: Complete ONNX model with optimized MVAU implementation
@@ -436,7 +442,11 @@ class bench_mvau(MicrobenchDUT):
             ram_style_thresholds=ram_style_thresholds,
             runtime_writeable_weights=0,
             # only the RTL MVAU knows the attribute
-            **({"weight_format": "sfcsr"} if weight_format == "sfcsr" else {}),
+            **(
+                {"weight_format": "sfcsr", "sfcsr_regroup": int(sfcsr_regroup)}
+                if weight_format == "sfcsr"
+                else {}
+            ),
         )
 
         graph = helper.make_graph(
@@ -555,6 +565,9 @@ class bench_mvau(MicrobenchDUT):
         if wdt != DataType["BIPOLAR"]:
             info["dense_steps"] = (mw // simd) * (mh // pe)
             info["sfcsr_beats"] = int(sfcsr_group_beats(w.T, pe, simd).sum())
+            info["sfcsr_beats_regrouped"] = int(
+                sfcsr_group_beats(w.T, pe, simd, regroup=True).sum()
+            )
 
         # Generate thresholds
         if act is None:
@@ -604,6 +617,7 @@ class bench_mvau(MicrobenchDUT):
             backend,
             params.get("weight_format") or "dense",
             params.get("res_type"),
+            bool(params.get("sfcsr_regroup")),
         )
         if params.get("weight_format") == "sfcsr":
             # count the beats on the node, which its cycle and resource estimates use

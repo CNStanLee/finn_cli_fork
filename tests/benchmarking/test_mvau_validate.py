@@ -139,6 +139,22 @@ def test_sparse_core_model():
     dsp_model, _ = bench_mvau.make_model(_sparse(res_type="dsp"), part)
     assert getCustomOp(dsp_model.graph.node[0]).get_nodeattr("resType") == "dsp"
 
+    # regrouped rows: fewer beats or as many
+    np.random.seed(bench_mvau.SEED)  # noqa: NPY002
+    regrouped_model, regrouped_info = bench_mvau.make_model(_sparse(sfcsr_regroup=True), part)
+    regrouped = getCustomOp(regrouped_model.graph.node[0])
+    regrouped_beats = int(sfcsr_group_beats(weights.T, 4, 8, regroup=True).sum())
+    assert inst.get_nodeattr("sfcsr_regroup") == 0
+    assert regrouped.get_nodeattr("sfcsr_regroup") == 1
+    assert regrouped.get_nodeattr("sfcsr_beats") == regrouped_beats <= beats
+    assert (
+        info["sfcsr_beats_regrouped"] == regrouped_info["sfcsr_beats_regrouped"] == regrouped_beats
+    )
+    assert "sfcsr_regroup must be unset" in bench_mvau.validate(
+        _sparse(weight_format=None, sfcsr_regroup=True)
+    )
+    assert bench_mvau.validate(_sparse(sfcsr_regroup=True)) is None
+
     # the dense variants of the same matrix log the same beats for comparison
     for backend in ("rtl", "hls"):
         np.random.seed(bench_mvau.SEED)  # noqa: NPY002
