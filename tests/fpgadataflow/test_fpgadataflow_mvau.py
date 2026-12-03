@@ -1134,20 +1134,23 @@ def test_fpgadataflow_mvau_hls_threshold_width_cppsim():
     ), f"Min input test failed: expected {y_min_expected}, got {y_min_produced}"
 
 
-# (MW, MH, PE, SIMD, input datatype, weight datatype, N, M, stride, regroup, window)
+# (MW, MH, PE, SIMD, input datatype, weight datatype, N, M, stride, regroup, window, drop)
+# drop: fraction of the kept weights that are zero after all, as after quantization
 SFCSR_SHORT_INDEX_CONFIGS = [
-    (64, 8, 2, 4, "UINT4", "INT4", 1, 4, 4, 0, 4),  # 1:4 at the stride of the folding
-    (48, 8, 4, 2, "INT4", "INT3", 1, 4, 6, 0, 12),  # folded below the stride: windows of 12
-    (64, 16, 4, 4, "INT4", "INT3", 2, 8, 4, 1, 8),  # 2:8 with the option to regroup rows
-    (32, 8, 2, 8, "UINT4", "INT4", 1, 4, 8, 0, 0),  # a single group per lane: full indices
+    (64, 8, 2, 4, "UINT4", "INT4", 1, 4, 4, 0, 4, 0),  # 1:4 at the stride of the folding
+    (48, 8, 4, 2, "INT4", "INT3", 1, 4, 6, 0, 12, 0),  # folded below the stride: windows of 12
+    (64, 16, 4, 4, "INT4", "INT3", 2, 8, 4, 1, 8, 0),  # 2:8 with the option to regroup rows
+    (32, 8, 2, 8, "UINT4", "INT4", 1, 4, 8, 0, 0, 0),  # a single group per lane: full indices
+    (64, 8, 2, 4, "UINT4", "INT2", 1, 4, 4, 0, 4, 0.3),  # padded slots, more beats than without
 ]
 
 
 @pytest.mark.parametrize(
-    "mw, mh, pe, simd, idt, wdt, n, m, stride, regroup, window",
+    "mw, mh, pe, simd, idt, wdt, n, m, stride, regroup, window, drop",
     SFCSR_SHORT_INDEX_CONFIGS,
     ids=[
         f"{c[0]}x{c[1]}_pe{c[2]}_simd{c[3]}_{c[4]}x{c[5]}_{c[6]}of{c[7]}_stride{c[8]}"
+        + f"_drop{c[11]}" * bool(c[11])
         for c in SFCSR_SHORT_INDEX_CONFIGS
     ],
 )
@@ -1155,7 +1158,7 @@ SFCSR_SHORT_INDEX_CONFIGS = [
 @pytest.mark.slow
 @pytest.mark.vivado
 def test_fpgadataflow_rtl_mvau_sfcsr_short_index(
-    mw, mh, pe, simd, idt, wdt, n, m, stride, regroup, window
+    mw, mh, pe, simd, idt, wdt, n, m, stride, regroup, window, drop
 ):
     """Weights with N:M sparsity along the lanes, stored with the place of their input
     words in windows: the sparse core computes the same as the ONNX model."""
@@ -1170,7 +1173,10 @@ def test_fpgadataflow_rtl_mvau_sfcsr_short_index(
     score = np.random.rand(mh, mw // stride // m, m, stride)
     keep = score.argsort(axis=2).argsort(axis=2) < n
     W = (W * keep.reshape(mh, mw).T).astype(np.float32)
-    model = make_single_matmul_modelwrapper(ifm, ofm, idt, wdt, W)
+    W = W * (np.random.rand(mw, mh) >= drop)
+    # every row group takes the beats of full windows
+    beats = (mh // pe) * (mw // simd) * n // m
+    model = make_single_matmul_modelwrapper(ifm, ofm, idt, wdt, W.astype(np.float32))
     model = model.transform(GiveUniqueNodeNames())
     model = model.transform(GiveReadableTensorNames())
 
@@ -1196,6 +1202,7 @@ def test_fpgadataflow_rtl_mvau_sfcsr_short_index(
             "weight_format": "sfcsr",
             "sfcsr_regroup": regroup,
             "sfcsr_short_index": 1,
+            "sfcsr_max_beats": beats,
             "resType": "lut",
         },
     }
@@ -1212,7 +1219,6 @@ def test_fpgadataflow_rtl_mvau_sfcsr_short_index(
 
     inst = getCustomOp(model.graph.node[0])
     input_words = mw // simd
-    beats = (mh // pe) * input_words * n // m
     assert inst.get_nodeattr("sfcsr_beats") == beats
     assert inst.get_nodeattr("sfcsr_window") == window
     index_bits = max(1, ((window or input_words) - 1).bit_length())

@@ -64,6 +64,7 @@ from finn.util.sfcsr import (
     pack_sfcsr_beats,
     pack_sfcsr_out_words,
     sfcsr_group_beats,
+    sfcsr_window_beats,
     sfcsr_word_width,
     sfidx_width,
 )
@@ -180,14 +181,17 @@ class MVAU_rtl(MVAU, RTLBackend):
             # into order
             "sfcsr_regroup": ("i", False, 0, {0, 1}),
             # sfcsr only: store a weight with the place of its input word in a window of
-            # input words instead of among all of them, if the weights are spread evenly
-            # enough for that not to take more beats (finn.util.sfcsr.cheapest_sfcsr_window),
-            # as N:M sparsity along the lanes makes them; shortens the weight memory words
+            # input words instead of among all of them, if that takes fewer bits of weight
+            # memory (finn.util.sfcsr.cheapest_sfcsr_window), as it does for weights that
+            # are spread evenly, such as N:M sparsity along the lanes. A row group then
+            # always takes the beats of its fullest slot; they may add up to the input
+            # words per input vector, which bound the cycles anyway, or to sfcsr_max_beats
             "sfcsr_short_index": ("i", False, 0, {0, 1}),
+            "sfcsr_max_beats": ("i", False, 0),
             # SF-CSR beats per input vector, the input words per window (0 without
             # windows) and what they were counted for: the folding [PE, SIMD], followed by
-            # a 1 if with regrouped rows and a 2 if with short indices; written by
-            # prepare_sfcsr (read-only)
+            # a 1 if with regrouped rows and by a 2 and sfcsr_max_beats if with short
+            # indices; written by prepare_sfcsr (read-only)
             "sfcsr_beats": ("i", False, 0),
             "sfcsr_window": ("i", False, 0),
             "sfcsr_folding": ("ints", False, []),
@@ -487,12 +491,32 @@ class MVAU_rtl(MVAU, RTLBackend):
         self._check_sfcsr_constraints(model)
         self.check_folding()
         matrix = self._sfcsr_matrix(model)
-        regroup = self._sfcsr_regroup()
-        beats = sfcsr_group_beats(matrix, self.pe, self.simd, regroup).sum()
+        beats = sfcsr_group_beats(matrix, self.pe, self.simd, self._sfcsr_regroup()).sum()
+        self.set_sfcsr_beats(matrix, int(beats))
+
+    def set_sfcsr_beats(self, matrix: np.ndarray, beats: int) -> None:
+        """Choose between indices among all input words and within windows for the current
+        folding and store the beats of the choice.
+
+        Args:
+            matrix: Weights of shape (MH, MW), one row per output.
+            beats: SF-CSR beats of the weights without windows, with regrouped rows if
+                ``sfcsr_regroup`` is set.
+        """
         window = 0
         if self.get_nodeattr("sfcsr_short_index") == 1:
-            # only a window that does not take more beats
-            window = cheapest_sfcsr_window(matrix, self.pe, self.simd, regroup)
+            # beats up to the input words do not cost cycles
+            budget = max(self.mw // self.simd, cast("int", self.get_nodeattr("sfcsr_max_beats")))
+            window = cheapest_sfcsr_window(
+                matrix,
+                self.pe,
+                self.simd,
+                self._sfcsr_regroup(),
+                budget,
+                self.get_input_datatype(1).bitwidth(),
+            )
+            if window:
+                beats = sfcsr_window_beats(matrix, self.pe, self.simd, window)
         self.set_nodeattr("sfcsr_beats", int(beats))
         self.set_nodeattr("sfcsr_window", int(window))
         self.set_nodeattr("sfcsr_folding", self.sfcsr_counted_for())
@@ -503,11 +527,13 @@ class MVAU_rtl(MVAU, RTLBackend):
 
     def sfcsr_counted_for(self) -> list[int]:
         """Return what the SF-CSR beats and the window depend on besides the weights: the
-        folding [PE, SIMD], followed by a 1 with regrouped rows and a 2 with short indices."""
+        folding [PE, SIMD], followed by a 1 with regrouped rows and by a 2 and
+        sfcsr_max_beats with short indices."""
+        short_index = self.get_nodeattr("sfcsr_short_index") == 1
         return (
             [self.pe, self.simd]
             + ([1] if self._sfcsr_regroup() else [])
-            + ([2] if self.get_nodeattr("sfcsr_short_index") == 1 else [])
+            + ([2, cast("int", self.get_nodeattr("sfcsr_max_beats"))] if short_index else [])
         )
 
     def _sfcsr_counted(self) -> bool:

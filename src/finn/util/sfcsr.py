@@ -36,10 +36,11 @@ input vector can be cut into *windows* of ``window`` consecutive words, and a ro
 spend a fixed number of beats on each window in turn, as many as the fullest slot of the
 matrix has nonzero weights in a window. A weight then only stores the place of its input
 word in the window of its beat, which takes ``sfidx_width(window)`` bits. A row group
-always takes ``cols / SIMD / window`` times these beats, so that this form suits weights
-of which every slot has the same number in every window, as N:M sparsity along the lanes
-gives them: N of every M inputs kept among the inputs ``l, l + S, l + 2S, ...`` of an
-output, for a stride S that SIMD divides. See :func:`cheapest_sfcsr_window`.
+always takes ``cols / SIMD / window`` times these beats, more than it would need without
+windows if its slots are not full. This form therefore suits weights of which every slot
+has about the same number in every window, as N:M sparsity along the lanes gives them:
+N of every M inputs kept among the inputs ``l, l + S, l + 2S, ...`` of an output, for a
+stride S that SIMD divides. See :func:`cheapest_sfcsr_window`.
 
 A row group does not have to consist of consecutive rows. The outputs of a layer leave it
 as *output words* of PE rows each, row ``r`` at position ``r % PE`` of output word
@@ -281,29 +282,47 @@ def sfcsr_window_beats(matrix: np.ndarray, pe: int, simd: int, window: int) -> i
     return groups * (words // window) * _window_beats(nonzero, window)
 
 
-def cheapest_sfcsr_window(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) -> int:
-    """Find the window that stores a weight matrix in SF-CSR form with the shortest indices
-    without taking more beats.
+def cheapest_sfcsr_window(
+    matrix: np.ndarray,
+    pe: int,
+    simd: int,
+    regroup: bool = False,
+    max_beats: int | None = None,
+    weight_bits: int = 1,
+) -> int:
+    """Find the window that stores a weight matrix in SF-CSR form in the fewest bits.
+
+    With a window every row group takes the same beats, which are more than without
+    windows unless every row group has a slot that is full in every window. A window is
+    only considered if its indices are shorter than those among all input words and if it
+    does not take more beats than ``max_beats``, or than the matrix takes without windows
+    if that is more.
 
     Args:
         matrix: Weight matrix of shape (rows, cols), one row per output.
         pe: Number of rows per row group, has to divide the rows.
         simd: Number of inputs per input word, has to divide the columns.
-        regroup: Whether the beats to stay within are those of regrouped rows.
+        regroup: Whether the matrix would be stored with regrouped rows without windows.
+        max_beats: Beats that the matrix may take with windows. None: no more than without.
+        weight_bits: Number of bits of a weight, for the bits of a beat.
 
     Returns:
-        The smallest window whose indices are shorter than those among all input words and
-        with which the matrix takes no more beats than without windows, 0 if there is none.
+        The window with which the beats of the matrix take the fewest bits, the smallest
+        of several, or 0 if the matrix takes the fewest bits without windows.
     """
     nonzero = _nonzero_slots(matrix, pe, simd)
     groups, _, words, _ = nonzero.shape
     beats = int(sfcsr_group_beats(matrix, pe, simd, regroup).sum())
+    limit = beats if max_beats is None else max(beats, max_beats)
+    best, best_bits = 0, beats * sfcsr_word_width(pe, simd, words, weight_bits)
     for window in _divisors(words):
         if sfidx_width(window) >= sfidx_width(words):
             break
-        if groups * (words // window) * _window_beats(nonzero, window) <= beats:
-            return window
-    return 0
+        window_beats = groups * (words // window) * _window_beats(nonzero, window)
+        bits = window_beats * sfcsr_word_width(pe, simd, words, weight_bits, window)
+        if window_beats <= limit and bits < best_bits:
+            best, best_bits = window, bits
+    return best
 
 
 def _divisors(number: int) -> list[int]:

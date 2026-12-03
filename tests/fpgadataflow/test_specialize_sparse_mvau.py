@@ -1188,3 +1188,33 @@ def test_steps_use_short_indices_unless_the_option_is_off(
     assert inst.get_nodeattr("weight_format") == "sfcsr"
     assert inst.get_nodeattr("sfcsr_short_index") == int(short_index)
     assert (inst.get_nodeattr("sfcsr_window") > 0) == short_index
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_folds_underfull_windows_with_short_indices() -> None:
+    """Weights that have lost some of their N:M weights, as quantization leaves them, are
+    still folded with short indices if that takes less weight memory within the cycles."""
+    weights = lane_weights(stride=2)
+    kept = np.ascontiguousarray(weights.T).reshape(MH, MW // 2 // 4, 4, 2)
+    for row in range(MH):  # every output has lost the weights of one of its 8 groups per lane
+        for lane in range(2):
+            kept[row, (row + lane) % 8, :, lane] = 0
+    weights = np.ascontiguousarray(kept.reshape(MH, MW).T)
+    kwargs = dict(
+        target_cycles_per_frame=DENSE_STEPS, mvau_wwidth_max=36, fpgapart=PART, regroup=True
+    )
+    plain = getCustomOp(
+        make_layer(weights).transform(SpecializeSparseMVAU(1.0, **kwargs)).graph.node[0]
+    )
+    short = getCustomOp(
+        make_layer(weights)
+        .transform(SpecializeSparseMVAU(1.0, short_index=True, **kwargs))
+        .graph.node[0]
+    )
+    assert plain.get_nodeattr("weight_format") == short.get_nodeattr("weight_format") == "sfcsr"
+    assert short.get_nodeattr("sfcsr_max_beats") == DENSE_STEPS
+    assert short.get_nodeattr("sfcsr_window") > 0
+    assert short.get_exp_cycles() <= DENSE_STEPS
+    assert lut_equivalents(short.node_res_estimation(PART)) <= lut_equivalents(
+        plain.node_res_estimation(PART)
+    )

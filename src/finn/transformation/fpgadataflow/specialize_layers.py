@@ -47,7 +47,7 @@ from finn.custom_op.fpgadataflow.rtl import custom_op as rtl_variants
 from finn.util.basic import get_dsp_block, get_dsp_datapath_limits, is_versal
 from finn.util.exception import FINNConfigurationError, FINNUnsupportedOpError, FINNUserError
 from finn.util.logging import log
-from finn.util.sfcsr import cheapest_sfcsr_folding, cheapest_sfcsr_window, sfcsr_group_beats
+from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -735,6 +735,10 @@ class SpecializeSparseMVAU(Transformation):
         inst.set_nodeattr("SIMD", simd)
         inst.set_nodeattr("sfcsr_regroup", 0)
         inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
+        if self.target_cycles_per_frame is not None:
+            # with short indices a layer may take the cycles it is folded for
+            vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
+            inst.set_nodeattr("sfcsr_max_beats", self.target_cycles_per_frame // vectors)
         inst.prepare_sfcsr(model)
         if self.regroup:
             beats = inst.get_nodeattr("sfcsr_beats")
@@ -759,6 +763,7 @@ class SpecializeSparseMVAU(Transformation):
         if self.target_cycles_per_frame is None:
             return folding
         vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
+        max_cycles = self.target_cycles_per_frame // vectors
         weight_bits = inst.get_input_datatype(1).bitwidth()
         input_width = inst.get_nodeattr("MW")
         # one row per output: the weights are stored as (MW, MH)
@@ -772,20 +777,18 @@ class SpecializeSparseMVAU(Transformation):
             def estimated_luts(pe: int, simd: int, beats: int) -> float:
                 """Return the resources of a folding as LUTs, infinity if it is not to be
                 used."""
-                if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
-                    return math.inf
                 # the rows are regrouped where that takes fewer beats, as in _set_folding
                 regroup = int(self.regroup and beats < sfcsr_group_beats(matrix, pe, simd).sum())
                 inst.set_nodeattr("PE", pe)
                 inst.set_nodeattr("SIMD", simd)
                 inst.set_nodeattr("sfcsr_regroup", regroup)
                 inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
-                inst.set_nodeattr("sfcsr_beats", beats)
-                window = 0
-                if self.short_index:
-                    window = cheapest_sfcsr_window(matrix, pe, simd, bool(regroup))
-                inst.set_nodeattr("sfcsr_window", window)
-                inst.set_nodeattr("sfcsr_folding", inst.sfcsr_counted_for())
+                inst.set_nodeattr("sfcsr_max_beats", max_cycles)
+                # with short indices the layer may take more beats, within the cycles
+                inst.set_sfcsr_beats(matrix, beats)
+                beats = inst.get_nodeattr("sfcsr_beats")
+                if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
+                    return math.inf
                 resources = inst.node_res_estimation(fpgapart)
                 luts = lut_equivalents(resources)
                 if (
@@ -797,7 +800,7 @@ class SpecializeSparseMVAU(Transformation):
 
         cheapest = cheapest_sfcsr_folding(
             matrix,
-            self.target_cycles_per_frame // vectors,
+            max_cycles,
             max_simd=max(1, self.mvau_wwidth_max // weight_bits),
             cost=estimated_luts,
             regroup=self.regroup,

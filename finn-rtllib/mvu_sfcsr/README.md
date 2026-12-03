@@ -57,10 +57,16 @@ stride `S` that `SIMD` divides. Every slot then has exactly `N*S/SIMD`
 weights in every window of `M*S/SIMD` input words, no slot is ever padded,
 and an index takes `clog2(M*S/SIMD)` bits: 2 bits for 1:4 at `SIMD=S`.
 
-With `sfcsr_short_index` a layer uses the smallest window that does not take
-more beats than indices among all input words would
-(`finn.util.sfcsr.cheapest_sfcsr_window`), and keeps its full indices if there
-is none, as for weights pruned without such a pattern. It never costs cycles.
+Weights that have lost some of these N weights, as quantization leaves them,
+still fit: their slots are padded, and a row group takes the beats of full
+windows where it could do with a few less. With `sfcsr_short_index` a layer
+therefore uses the window with which its beats take the fewest bits
+(`finn.util.sfcsr.cheapest_sfcsr_window`), among the windows whose beats stay
+within the input words per input vector, which bound the cycles anyway, or
+within `sfcsr_max_beats`. When the sparse layers are folded for the cycles of
+a throughput target, that is those cycles: short indices then never make a
+layer slower than its target. A layer keeps its full indices if no window
+saves bits, as for weights pruned without such a pattern.
 
 ## Architecture
 
@@ -157,8 +163,9 @@ Layer selection is **opt-in**, in one of two ways:
 | `weight_format` | `dense` | `sfcsr` selects this core |
 | `resType` | `auto` | multipliers in LUTs (`lut`), DSPs (`dsp`) or left to synthesis (`auto`) |
 | `sfcsr_regroup` | 0 | 1: compute the rows in regrouped row groups, see above |
-| `sfcsr_short_index` | 0 | 1: index the weights within windows of input words if they are spread evenly enough, see above |
-| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows and a 2 with short indices) |
+| `sfcsr_short_index` | 0 | 1: index the weights within windows of input words if that takes fewer bits of weight memory, see above |
+| `sfcsr_max_beats` | 0 | with `sfcsr_short_index`: beats per input vector that a layer may take to shorten its indices, if more than its input words and than its beats with full indices |
+| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows, and by a 2 and `sfcsr_max_beats` with short indices) |
 
 `get_exp_cycles` returns `max(MW/SIMD, sfcsr_beats)` per input vector and the
 weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`

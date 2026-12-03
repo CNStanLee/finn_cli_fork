@@ -847,3 +847,69 @@ def test_sfcsr_rejects_windows_that_do_not_divide_the_input_words(window: int) -
         encode_sfcsr(np.ones((4, 16)), 2, 2, window=window)
     with pytest.raises(FINNInternalError, match="window"):
         sfcsr_window_beats(np.ones((4, 16)), 2, 2, window)
+
+
+def underfull_lane_mask(rng: np.random.Generator, rows: int, cols: int, stride: int):
+    """Return a 1:4 mask along the lanes of which some groups have lost their weight, as
+    quantization leaves it: no slot is full in every window."""
+    matrix = lane_mask(rng, rows, cols, 1, 4, stride)
+    kept = matrix.reshape(rows, cols // stride // 4, 4, stride)
+    groups = kept.shape[1]
+    for row in range(rows):
+        for lane in range(stride):
+            kept[row, (row + lane) % groups, :, lane] = 0  # one group of every lane is empty
+    return kept.reshape(rows, cols)
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_window_takes_more_beats_within_a_budget(finn_test_seed: int) -> None:
+    """A window whose beats exceed those without windows is only taken within max_beats,
+    and only if the beats then take fewer bits."""
+    matrix = underfull_lane_mask(np.random.default_rng(finn_test_seed), 8, 192, 12)
+    pe, simd, weight_bits = 2, 12, 3
+    plain = int(sfcsr_group_beats(matrix, pe, simd).sum())
+    windowed = sfcsr_window_beats(matrix, pe, simd, 4)
+    # every slot has a weight in 3 of its 4 windows
+    assert plain == (8 // pe) * 3
+    assert windowed == (8 // pe) * 4
+    assert cheapest_sfcsr_window(matrix, pe, simd, weight_bits=weight_bits) == 0
+    assert cheapest_sfcsr_window(matrix, pe, simd, False, windowed - 1, weight_bits) == 0
+    assert cheapest_sfcsr_window(matrix, pe, simd, False, windowed, weight_bits) == 4
+    assert cheapest_sfcsr_window(matrix, pe, simd, False, 10 * windowed, weight_bits) == 4
+    # 2 instead of 4 index bits next to 3-bit weights outweigh a third more beats
+    plain_bits = plain * sfcsr_word_width(pe, simd, 16, weight_bits)
+    assert windowed * sfcsr_word_width(pe, simd, 16, weight_bits, 4) < plain_bits
+    weights = encode_sfcsr(matrix, pe, simd, window=4)
+    assert weights.beats == windowed
+    assert np.array_equal(decode_sfcsr(weights), matrix)
+    # with wide weights the index bits do not pay for the beats
+    assert cheapest_sfcsr_window(matrix, pe, simd, False, windowed, weight_bits=32) == 0
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd", FOLDINGS)
+@pytest.mark.parametrize("density", [0.05, 0.3, 1.0])
+@pytest.mark.parametrize("weight_bits", [1, 4])
+def test_cheapest_sfcsr_window_within_a_budget_matches_brute_force(
+    rows: int,
+    cols: int,
+    pe: int,
+    simd: int,
+    density: float,
+    weight_bits: int,
+    finn_test_seed: int,
+) -> None:
+    """Within the budget the window is the one whose beats take the fewest bits."""
+    matrix = random_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    input_words = cols // simd
+    plain = int(sfcsr_group_beats(matrix, pe, simd).sum())
+    for budget in (0, plain, 2 * plain, (rows // pe) * input_words):
+        best = (plain * sfcsr_word_width(pe, simd, input_words, weight_bits), 0)
+        for window in range(1, input_words + 1):
+            if input_words % window or sfidx_width(window) >= sfidx_width(input_words):
+                continue
+            beats = sfcsr_window_beats(matrix, pe, simd, window)
+            if beats <= max(plain, budget):
+                bits = beats * sfcsr_word_width(pe, simd, input_words, weight_bits, window)
+                best = min(best, (bits, window))
+        assert cheapest_sfcsr_window(matrix, pe, simd, False, budget, weight_bits) == best[1]

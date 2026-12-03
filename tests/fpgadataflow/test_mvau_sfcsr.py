@@ -29,6 +29,7 @@ from finn.util.sfcsr import (
     out_word_width,
     sfcsr_group_beats,
     sfcsr_row_groups,
+    sfcsr_window_beats,
     sfcsr_word_width,
     sfidx_width,
 )
@@ -635,7 +636,7 @@ def test_sfcsr_short_index_shortens_the_weight_memory_words(finn_test_seed: int)
     inst.prepare_sfcsr(model)
     window = 4 * 4 // SHORT_SIMD
     assert inst.get_nodeattr("sfcsr_window") == window
-    assert inst.get_nodeattr("sfcsr_folding") == [SHORT_PE, SHORT_SIMD, 2]
+    assert inst.get_nodeattr("sfcsr_folding") == [SHORT_PE, SHORT_SIMD, 2, 0]
     assert plain.get_nodeattr("sfcsr_window") == 0
     assert inst.get_nodeattr("sfcsr_beats") == plain.get_nodeattr("sfcsr_beats")
     assert inst.memstream_depth() == plain.memstream_depth()
@@ -654,12 +655,15 @@ def test_sfcsr_short_index_shortens_the_weight_memory_words(finn_test_seed: int)
 @pytest.mark.fpgadataflow
 def test_sfcsr_short_index_is_left_out_for_uneven_weights(finn_test_seed: int) -> None:
     """Weights that are not spread evenly over the windows keep their full indices."""
-    weights = sparse_weights(finn_test_seed)
+    # the first half of the inputs of every fourth output only: full slots next to empty ones
+    weights = np.zeros((MW, MH), dtype=np.float32)
+    weights[: MW // 2, ::4] = sparse_weights(finn_test_seed, density=1.0)[: MW // 2, ::4]
     model, plain = make_mvau(weights, PE=SHORT_PE, SIMD=SHORT_SIMD)
     plain.prepare_sfcsr(model)
     model, inst = make_mvau(weights, PE=SHORT_PE, SIMD=SHORT_SIMD, sfcsr_short_index=1)
     inst.prepare_sfcsr(model)
-    assert cheapest_sfcsr_window(weights.T, SHORT_PE, SHORT_SIMD) == 0
+    budget = max(MW // SHORT_SIMD, plain.get_nodeattr("sfcsr_beats"))
+    assert cheapest_sfcsr_window(weights.T, SHORT_PE, SHORT_SIMD, False, budget, 4) == 0
     assert inst.get_nodeattr("sfcsr_window") == 0
     assert inst.get_instream_width(1) == plain.get_instream_width(1)
     assert inst.memstream_depth() == plain.memstream_depth()
@@ -732,3 +736,37 @@ def test_sfcsr_short_index_activation_memory(
     model, plain = make_mvau(weights, PE=SHORT_PE, SIMD=simd)
     plain.prepare_sfcsr(model)
     assert plain._sfcsr_activation_memory()[0] == 2 ** (1 + sfidx_width(MW // simd))
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_short_index_takes_more_beats_within_its_budget(finn_test_seed: int) -> None:
+    """Weights that do not fill every window are indexed within windows if the beats that
+    costs stay within the input words or sfcsr_max_beats, and take fewer bits."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=2)
+    kept = np.ascontiguousarray(weights.T).reshape(MH, MW // 2 // 4, 4, 2)
+    for row in range(4):  # the first outputs have lost the weights of one group per lane
+        for lane in range(2):
+            kept[row, (row + lane) % 4, :, lane] = 0
+    weights = np.ascontiguousarray(kept.reshape(MH, MW).T)
+    pe, simd = 1, 2
+    input_words = MW // simd
+    model, plain = make_mvau(weights, PE=pe, SIMD=simd)
+    plain.prepare_sfcsr(model)
+    windowed = sfcsr_window_beats(weights.T, pe, simd, 4)
+    assert windowed == MH * input_words // 4
+    assert input_words < plain.get_nodeattr("sfcsr_beats") == windowed - 4
+    # without a budget beyond the input words the beats are not raised
+    model, inst = make_mvau(weights, PE=pe, SIMD=simd, sfcsr_short_index=1)
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_window") == 0
+    assert inst.get_nodeattr("sfcsr_beats") == plain.get_nodeattr("sfcsr_beats")
+    model, inst = make_mvau(
+        weights, PE=pe, SIMD=simd, sfcsr_short_index=1, sfcsr_max_beats=windowed
+    )
+    inst.prepare_sfcsr(model)
+    assert inst.get_nodeattr("sfcsr_window") == 4
+    assert inst.get_nodeattr("sfcsr_beats") == windowed
+    assert inst.get_nodeattr("sfcsr_folding") == [pe, simd, 2, windowed]
+    assert inst.memstream_depth() == inst.get_exp_cycles() == windowed
+    plain_bits = plain.memstream_depth() * plain.get_instream_width(1)
+    assert inst.memstream_depth() * inst.get_instream_width(1) < plain_bits
