@@ -222,6 +222,39 @@ the matrix. The first layer of tfc-w2a2 (69 % zero weights of 2 bits) takes
 509 instead of 1015 LUTs on the sparse core with the fewest multipliers, but
 15 instead of 7 RAMB18s, and is therefore kept as it is.
 
+### Folded, unrolled or left dense
+
+The cybersecurity MLP (90.6 % zero weights) built for two throughput targets
+with the options that choose how its four MVAUs are implemented (xczu7ev,
+5 ns, out-of-context synthesis of the stitched IP, cycles per frame from its
+RTL simulation; every build verified against the Python model node by node
+and as a stitched IP). `H`: HLS MVAU, `S`: sparse RTL MVU, `Sr`: with regrouped
+rows, `D`: distributed-arithmetic RTL MVU (`finn-rtllib/mvu_da`), each with
+PE x SIMD.
+
+| `target_fps` | options | MVAUs | LUT | FF | RAMB18 | fmax (MHz) | cycles per frame |
+|---|---|---|---|---|---|---|---|
+| 1 M | none | H8x40 H1x32 H1x32 H1x1 | 5305 | 6382 | 22 | 278 | 133 |
+| | `enable_sparse_mvau`, `sparse_mvau_regroup: false` | S4x24 H1x32 S1x4 H1x1 | 3018 | 4574 | 21 | 301 | 133 |
+| | `enable_sparse_mvau` | Sr4x15 H1x32 S1x4 H1x1 | 2711 | 3672 | 16 | 281 | 133 |
+| | `enable_da_mvau`, `da_mvau_unroll` | H8x40 H1x32 D64x64 D1x64 | 5413 | 6654 | 20 | 251 | 133 |
+| | all of them | Sr4x15 H1x32 S1x4 D1x64 | 2738 | 3834 | 16 | 304 | 133 |
+| 5 M | none | H32x40 H4x32 H4x32 H1x2 | 16781 | 19078 | 72 | 246 | 37 |
+| | `enable_sparse_mvau` | Sr16x25 H4x32 Sr4x8 H1x2 | 9927 | 15980 | 78 | 210 | 37 |
+| | `enable_da_mvau`, `da_mvau_unroll`, or all of them | D64x600 D64x64 D64x64 D1x64 | 9100 | 8721 | 0 | 266 | 32 |
+
+At the lower target the layers are smallest folded on the sparse core: an
+adder graph of all nonzero weights of the first layer would take more than
+its few multipliers and its weight memory. The two small layers that
+`da_mvau_unroll` unrolls there lose a block RAM or some LUTs, but need wider
+stream converters, which leaves no gain in LUTs. At the higher target a
+folded layer needs many multipliers, and the adder graphs of the fully
+unrolled layers take fewer LUTs than any folded variant, no block RAM and no
+HLS run: built without verification under the same load, the network of the
+last row takes 1524 s instead of the 2684 s of the dense one (2620 s with the
+sparse core for two of its layers). With all options every layer gets the
+variant with the lowest estimate.
+
 ## Verification
 
 * `tests/util/test_sfcsr.py` (no Vivado): the format against plain-loop
