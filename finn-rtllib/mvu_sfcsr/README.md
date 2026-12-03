@@ -55,9 +55,21 @@ the `(MH/PE) * (MW/SIMD)` steps of the dense schedule.
 
 The core pays off for layers that are folded along the outputs (`PE < MH`) and
 have few nonzero weights per slot. With `PE = MH` there is a single group of
-rows, which the dense MVU finishes in `MW/SIMD` steps as well.
+rows, which the dense MVU finishes in `MW/SIMD` steps as well. It has its own
+datapath, so the limits of the DSP-based RTL MVU on the weight and activation
+types do not apply: `SpecializeSparseMVAU` also switches layers that were
+specialized to `MVAU_hls`.
 
-Per-layer configuration in the folding config:
+Layer selection is **opt-in**, in one of two ways:
+
+* Build config option `enable_sparse_mvau: true`: after the folding has been
+  applied (`step_apply_folding_config`), `SpecializeSparseMVAU` switches every
+  `MVAU_hls`/`MVAU_rtl` that meets the requirements above and takes at least
+  `sparse_mvau_min_speedup` (default 2) times fewer cycles per input vector
+  with this core. The folding itself is never changed, so the layers that
+  were not switched still limit the throughput they were folded for.
+* Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
+  file:
 
 ```json
 "MVAU_rtl_0": {
@@ -104,3 +116,6 @@ template), `memblock.dat` (weight memory image, one beat per line) and
 * `tests/fpgadataflow/test_fpgadataflow_mvau.py::test_fpgadataflow_rtl_mvau_sfcsr`:
   node-by-node and stitched-IP rtlsim against the ONNX reference, and the
   measured cycles against the estimate.
+* `tests/fpgadataflow/test_specialize_sparse_mvau.py`: which layers the build
+  option switches, and builds of a pruned network up to the estimate reports
+  (no Vivado) and up to a verified stitched IP.
