@@ -419,6 +419,49 @@ def test_sfcsr_resource_estimates(finn_test_seed: int) -> None:
 
 
 @pytest.mark.fpgadataflow
+@pytest.mark.parametrize(
+    ("mw", "idt", "luts_per_bit", "brams_per_slot"),
+    [
+        (16, "UINT2", 1, 0),  # 32 entries: a LUT per slot and bit
+        (128, "UINT2", 8, 0),  # 256 entries: two LUTs per 64 entries
+        (2048, "UINT2", 128, 0),  # 4096 entries of 2 bits: not yet half a RAMB18
+        (2048, "UINT4", 0, 1),  # 4096 entries of 4 bits: a RAMB18 per slot
+        (4096, "UINT8", 0, 4),  # 8192 entries of 8 bits: four RAMB18s of 8192 x 2 per slot
+    ],
+)
+def test_sfcsr_activation_memory_estimates(
+    mw: int, idt: str, luts_per_bit: int, brams_per_slot: int
+) -> None:
+    """The activation memory of a slot holds both banks of the input words. It is estimated
+    as distributed RAM up to half a RAMB18 and as block RAM beyond."""
+    mh, pe, simd = 4, 2, 1
+
+    def datapath_luts(matrix_width: int) -> tuple[MVAU_rtl, int]:
+        """Return a node and its LUT estimate without the weight memory."""
+        weights = np.zeros((matrix_width, mh), dtype=np.float32)
+        weights[0, :] = 1
+        model, inst = make_mvau(
+            weights,
+            MW=matrix_width,
+            MH=mh,
+            PE=pe,
+            SIMD=simd,
+            inputDataType=idt,
+            ram_style="distributed",
+        )
+        inst.prepare_sfcsr(model)
+        weight_luts = inst.get_instream_width(1) * -(-inst.get_nodeattr("sfcsr_beats") // 64)
+        return inst, inst.lut_estimation(PART) - weight_luts
+
+    inst, luts = datapath_luts(mw)
+    # the weight memory is in distributed RAM
+    assert inst.bram_estimation(PART) == pe * simd * brams_per_slot
+    # against the same datapath with 32 entries, which take one LUT per slot and bit
+    _, reference_luts = datapath_luts(16)
+    assert luts - reference_luts == pe * simd * DataType[idt].bitwidth() * (luts_per_bit - 1)
+
+
+@pytest.mark.fpgadataflow
 def test_sfcsr_is_left_to_the_analytical_estimates() -> None:
     """The empirical QoR models were fitted on the dense RTL MVAU and do not apply."""
     model, inst = make_mvau(sparse_weights(0))

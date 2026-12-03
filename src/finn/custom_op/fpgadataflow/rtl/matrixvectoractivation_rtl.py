@@ -56,7 +56,13 @@ from finn.util.basic import get_dsp_block, get_dsp_datapath_limits
 from finn.util.data_packing import npy_to_rtlsim_input, rtlsim_output_to_npy
 from finn.util.exception import FINNInternalError, FINNUserError
 from finn.util.settings import get_settings
-from finn.util.sfcsr import encode_sfcsr, pack_sfcsr_beats, sfcsr_group_beats, sfcsr_word_width
+from finn.util.sfcsr import (
+    encode_sfcsr,
+    pack_sfcsr_beats,
+    sfcsr_group_beats,
+    sfcsr_word_width,
+    sfidx_width,
+)
 
 if TYPE_CHECKING:
     from finn.custom_op.fpgadataflow.rtl.da_codegen import DACore
@@ -105,6 +111,13 @@ _RTL_SOURCES_TILED = [
 _RTL_SOURCES_SFCSR = ["mvu_sfcsr_axi.sv"]
 # resType to the MULT_STYLE parameter of the sparse MVU core
 _SFCSR_MULT_STYLE = {"auto": 0, "lut": 1, "dsp": 2}
+
+# Depth up to which a RAMB18 in SDP mode has the given width (UG573 Table 1-10)
+_RAMB18_ASPECT_RATIOS = ((512, 36), (1024, 18), (2048, 9), (4096, 4), (8192, 2), (16384, 1))
+
+# An activation memory of the sparse MVU core goes to block RAM if it holds more bits than
+# half a RAMB18, to distributed RAM otherwise (ACT_MEM_STYLE in mvu_sfcsr_axi.sv)
+SFCSR_ACT_MEM_BLOCK_BITS = 9216
 
 # Coarse LUT estimate per weight and operand bit for the distributed-arithmetic
 # core before the alkaid solution (da_cost) is available; ~1 LUT per (W+A) per
@@ -579,6 +592,31 @@ class MVAU_rtl(MVAU, RTLBackend):
             ]
         return [f"{top}_wrapper.v", *_RTL_SOURCES_SFCSR]
 
+    def _sfcsr_activation_memory(self) -> tuple[int, int, bool]:
+        """Return the depth and the width of the activation memory that a slot of the sparse
+        core reads, and whether it is a block RAM.
+
+        The memory holds both banks of the input words of a lane, each bank with as many
+        entries as the index of an input word can address.
+        """
+        depth = 2 ** (sfidx_width(self.mw // self.simd) + 1)
+        width = self.get_input_datatype(0).bitwidth()
+        return depth, width, depth * width > SFCSR_ACT_MEM_BLOCK_BITS
+
+    def bram_estimation(self, fpgapart: str) -> int:
+        """Estimate the RAMB18s of the weight memory and, for the sparse core, those of its
+        activation memories in block RAM."""
+        brams = super().bram_estimation(fpgapart)
+        if self._is_sfcsr_mode():
+            depth, width, block = self._sfcsr_activation_memory()
+            if block:
+                # a block RAM per slot, in the widest SDP aspect ratio of its depth
+                # (UG573 Table 1-10)
+                ratio = next((w for d, w in _RAMB18_ASPECT_RATIOS if depth <= d), None)
+                per_slot = math.ceil(width / ratio) if ratio else width * math.ceil(depth / 16384)
+                brams += self.pe * self.simd * per_slot
+        return brams
+
     def _lut_estimation_sfcsr(self) -> int:
         """Estimate the LUTs of the sparse core from its structure.
 
@@ -590,9 +628,10 @@ class MVAU_rtl(MVAU, RTLBackend):
         w = self.get_input_datatype(1).bitwidth()
         a = self.get_input_datatype(0).bitwidth()
         acc = self.get_output_datatype().bitwidth()
-        input_words = self.mw // q
-        # activation memories: both banks, one read port per slot, 64 entries per LUT
-        activation_luts = p * q * a * math.ceil(2 * input_words / 64)
+        # activation memories in distributed RAM: per slot and activation bit a LUT for up
+        # to 64 entries and two per 64 entries beyond (synthesis results of the core)
+        depth, _, block = self._sfcsr_activation_memory()
+        activation_luts = 0 if block else p * q * a * (1 if depth <= 64 else 2 * depth // 64)
         # one LUT per partial product bit unless the multipliers are mapped to DSPs
         mult_luts = 0 if self.res_type == "dsp" else p * q * w * a
         addertree_luts = p * (q - 1) * (w + a + 2)
