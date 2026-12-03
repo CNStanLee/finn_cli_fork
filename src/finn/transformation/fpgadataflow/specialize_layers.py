@@ -510,7 +510,96 @@ class SpecializeDAMVAU(Transformation):
     ``mem_mode="internal_embedded"`` and ``resType="lut"``, i.e. its constant
     weight matrix is compiled into an adder graph instead of a MAC array. The
     folding is never changed, so designs do not grow by enabling the option.
+
+    With ``unroll_fpgapart`` (build option ``da_mvau_unroll``, for a folding derived
+    from ``target_fps``) a folded layer is unrolled into the DA core as well if that is
+    estimated to take fewer resources than the layer as it is. A zero weight costs
+    nothing in an adder graph, so that a layer with few nonzero weights can be smaller
+    fully unrolled than folded, without a weight memory and with one cycle per input
+    vector. The solver, which takes seconds for some thousand nonzero weights, gives the
+    cost of the adder graph before any synthesis; the resources of both variants are
+    compared as :func:`lut_equivalents`, together with the bits of their input and
+    output streams, which the neighbouring layers have to be adapted to. Layers with
+    more than ``max_nonzeros`` nonzero weights are not tried.
     """
+
+    def __init__(
+        self,
+        unroll_fpgapart: str | None = None,
+        clk_ns: float | None = None,
+        max_nonzeros: int = 16384,
+    ) -> None:
+        """Set the part to estimate resources for if folded layers may be unrolled, the
+        clock period their adder graphs are pipelined for and the largest number of
+        nonzero weights to run the solver for."""
+        super().__init__()
+        self.unroll_fpgapart = unroll_fpgapart
+        self.clk_ns = clk_ns
+        self.max_nonzeros = max_nonzeros
+
+    @staticmethod
+    def _da_variant(node: NodeProto) -> tuple[NodeProto, "MVAU_rtl"]:
+        """Return the DA variant of an MVAU node and its instance."""
+        new_node = helper.make_node(
+            "MVAU_rtl",
+            node.input,
+            node.output,
+            domain="finn.custom_op.fpgadataflow.rtl",
+            name=node.name,
+        )
+        allowed = set(rtl_variants["MVAU_rtl"](new_node).get_nodeattr_types().keys())
+        for attribute in node.attribute:
+            if attribute.name in allowed:
+                new_node.attribute.append(attribute)
+        # set the attributes before inserting: the graph stores a copy of the node
+        new_inst = cast("MVAU_rtl", getCustomOp(new_node))
+        new_inst.set_nodeattr("mem_mode", "internal_embedded")
+        new_inst.set_nodeattr("resType", "lut")
+        new_inst.set_nodeattr("weight_format", "dense")
+        new_inst.set_nodeattr("sfcsr_regroup", 0)
+        return new_node, new_inst
+
+    def _unrolled(self, node: NodeProto, model: ModelWrapper) -> NodeProto | None:
+        """Return the DA variant of a folded layer with the layer fully unrolled if that
+        is estimated to take fewer resources, or None to keep the layer as it is."""
+        fpgapart = cast("str", self.unroll_fpgapart)
+        node_inst = cast("HWCustomOp", getCustomOp(node))
+        nonzeros = int(np.count_nonzero(model.get_initializer(node.input[1])))
+        if nonzeros > self.max_nonzeros:
+            log.info(
+                f"{node.name}: keeping the folded {node.op_type}, its {nonzeros} nonzero "
+                f"weights are more than the {self.max_nonzeros} an adder graph is tried for."
+            )
+            return None
+        new_node, new_inst = self._da_variant(node)
+        new_inst.set_nodeattr("PE", new_inst.get_nodeattr("MH"))
+        new_inst.set_nodeattr("SIMD", new_inst.get_nodeattr("MW"))
+        try:
+            # runs the solver: the cost of the adder graph
+            new_inst.prepare_da_solution(model, self.clk_ns)
+        except FINNUserError as e:
+            log.info(f"Keeping the folded {node.op_type}: {e}")
+            return None
+
+        def estimate(inst: "HWCustomOp") -> tuple[float, dict]:
+            """Return the resources of a variant and its streams as LUTs."""
+            resources = inst.node_res_estimation(fpgapart)
+            streams = inst.get_instream_width(0) + inst.get_outstream_width(0)
+            return lut_equivalents(resources) + streams, resources
+
+        folded_luts, folded = estimate(node_inst)
+        unrolled_luts, unrolled = estimate(new_inst)
+        summary = (
+            f"an adder graph of its {nonzeros} nonzero weights takes an estimated "
+            f"{unrolled['LUT']:.0f} LUTs, the layer with PE={node_inst.get_nodeattr('PE')}, "
+            f"SIMD={node_inst.get_nodeattr('SIMD')} {folded['LUT']:.0f} LUTs, "
+            f"{folded['BRAM_18K']:.0f} RAMB18s and {folded['DSP']:.0f} DSPs"
+        )
+        if unrolled_luts >= folded_luts:
+            log.info(f"{node.name}: keeping the folded {node.op_type}: {summary}.")
+            return None
+        log.info(f"{node.name}: unrolling the {node.op_type} into the DA core: {summary}.")
+        return new_node
 
     def apply(self, model: ModelWrapper) -> tuple[ModelWrapper, bool]:
         """Replace eligible fully unrolled MVAU nodes by the DA variant."""
@@ -525,7 +614,8 @@ class SpecializeDAMVAU(Transformation):
                 and node.op_type == "MVAU_rtl"
             ):
                 continue  # already the DA core
-            if node_inst.calc_wmem() != 1:
+            unrolled = node_inst.calc_wmem() == 1
+            if not unrolled and self.unroll_fpgapart is None:
                 log.info(
                     f"{node.name}: keeping the {node.op_type} since the folding "
                     f"(SIMD={node_inst.get_nodeattr('SIMD')}, PE={node_inst.get_nodeattr('PE')}) "
@@ -545,27 +635,18 @@ class SpecializeDAMVAU(Transformation):
             if not da_possible:
                 log.info(f"{node.name}: keeping the {node.op_type} since {reason}.")
                 continue
-            new_node = helper.make_node(
-                "MVAU_rtl",
-                node.input,
-                node.output,
-                domain="finn.custom_op.fpgadataflow.rtl",
-                name=node.name,
-            )
-            allowed = set(rtl_variants["MVAU_rtl"](new_node).get_nodeattr_types().keys())
-            for attribute in node.attribute:
-                if attribute.name in allowed:
-                    new_node.attribute.append(attribute)
-            # set the attributes before inserting: the graph stores a copy of the node
-            new_inst = getCustomOp(new_node)
-            new_inst.set_nodeattr("mem_mode", "internal_embedded")
-            new_inst.set_nodeattr("resType", "lut")
+            if unrolled:
+                new_node, new_inst = self._da_variant(node)
+                log.info(
+                    f"{node.name}: using the distributed-arithmetic RTL MVU "
+                    f"(MW={new_inst.get_nodeattr('MW')}, MH={new_inst.get_nodeattr('MH')})."
+                )
+            else:
+                new_node = self._unrolled(node, model)
+                if new_node is None:
+                    continue
             graph.node.insert(node_ind, new_node)
             graph.node.remove(node)
-            log.info(
-                f"{node.name}: using the distributed-arithmetic RTL MVU "
-                f"(MW={new_inst.get_nodeattr('MW')}, MH={new_inst.get_nodeattr('MH')})."
-            )
             graph_modified = True
         return (model, graph_modified)
 

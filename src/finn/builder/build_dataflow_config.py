@@ -680,6 +680,15 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: implementation.
     enable_da_mvau: bool = False
 
+    #: (Only relevant if enable_da_mvau is set and the folding is derived from target_fps)
+    #: Whether folded MVAU layers are unrolled into the distributed-arithmetic RTL MVAU
+    #: as well if that is estimated to take fewer resources than the layer as it is. A
+    #: zero weight costs nothing in an adder graph, so that a layer with few nonzero
+    #: weights can be smaller fully unrolled than folded, without a weight memory and
+    #: with one cycle per input vector. The cost of the adder graph comes from the
+    #: solver, before any synthesis. A folding from folding_config_file is never changed.
+    da_mvau_unroll: bool = False
+
     #: Whether folded MVAU layers with sparse constant weights are switched to the
     #: sparse RTL MVAU (MVAU_rtl with weight_format=sfcsr, see
     #: finn-rtllib/mvu_sfcsr/README.md). The sparse core only stores and processes

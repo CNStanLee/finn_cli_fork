@@ -1482,6 +1482,17 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
                 )
             )
             model = model.transform(AnnotateCycles())
+        if cfg.enable_da_mvau and cfg.da_mvau_unroll:
+            # A layer with few nonzero weights can take fewer resources as an adder graph
+            # of the fully unrolled layer than folded, dense or sparse: the solver tells
+            # before any synthesis. Unrolled layers take one cycle per input vector.
+            model = model.transform(
+                SpecializeDAMVAU(
+                    unroll_fpgapart=cfg._resolve_fpga_part(),
+                    clk_ns=cfg._resolve_hls_clk_period(),
+                )
+            )
+            model = model.transform(AnnotateCycles())
         model = model.transform(GiveUniqueNodeNamesRecursive())
         # extract the suggested configuration and save it as json
         hw_attrs = [
