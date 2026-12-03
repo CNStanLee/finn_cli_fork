@@ -701,6 +701,13 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: MVAU, which this gain has to be worth.
     sparse_mvau_min_speedup: float = 2.0
 
+    #: (Only relevant if enable_sparse_mvau is set) Whether the sparse RTL MVAU may compute
+    #: the rows of a layer in regrouped row groups: rows with many nonzero weights then
+    #: share a row group, which takes fewer cycles or, for a folding derived from
+    #: target_fps, fewer multipliers and less weight memory. The layer puts its results
+    #: back into order, for which it holds the outputs of a few input vectors.
+    sparse_mvau_regroup: bool = True
+
     #: (Optional) Bitwidth threshold for choosing between Requant and Thresholding
     #: for MultiThreshold nodes. When output bitwidth >= this threshold, Requant is
     #: preferred (if thresholds are uniform). When output bitwidth < threshold,

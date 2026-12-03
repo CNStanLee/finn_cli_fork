@@ -89,7 +89,11 @@ def make_layer(
 
 
 def cheapest_by_resources(
-    weights: np.ndarray, max_cycles: int, min_speedup: float = 2.0, **layer: int | str
+    weights: np.ndarray,
+    max_cycles: int,
+    min_speedup: float = 2.0,
+    regroup: bool = False,
+    **layer: int | str,
 ) -> tuple[int, int, int] | None:
     """Return (PE, SIMD, beats) of the sparse folding with the lowest estimated resources
     that stays within the cycles, gains enough and does not need more than the dense layer
@@ -99,12 +103,14 @@ def cheapest_by_resources(
     for pe in (d for d in range(1, MH + 1) if MH % d == 0):
         for simd in (d for d in range(1, MAX_SIMD + 1) if MW % d == 0):
             beats = int(sfcsr_group_beats(weights.T, pe, simd).sum())
+            if regroup:
+                beats = min(beats, int(sfcsr_group_beats(weights.T, pe, simd, True).sum()))
             cycles = max(MW // simd, beats)
             if cycles > max_cycles or (MW * MH) / (pe * simd * cycles) < min_speedup:
                 continue
             # the sparse variant at this folding, switched whatever it gains
             sparse = make_layer(weights, **{**layer, "pe": pe, "simd": simd}).transform(
-                SpecializeSparseMVAU(min_speedup=0)
+                SpecializeSparseMVAU(min_speedup=0, regroup=regroup)
             )
             resources = getCustomOp(sparse.graph.node[0]).node_res_estimation(PART)
             luts = lut_equivalents(resources)
@@ -507,6 +513,123 @@ def test_specialize_sparse_mvau_estimates_do_not_apply_to_a_fixed_folding() -> N
         assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (PE, SIMD)
 
 
+def uneven_weights(seed: int = 0) -> np.ndarray:
+    """Return random INT4 weights of shape (MW, MH) whose outputs differ a lot in their
+    numbers of nonzero weights."""
+    rng = np.random.default_rng(seed)
+    keep = rng.random((MW, MH)) < np.where(np.arange(MH) % 3 == 0, 0.5, 0.04)
+    return sparse_weights(density=1.0, seed=seed) * keep
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("impl", ["hls", "rtl"])
+def test_specialize_sparse_mvau_regroups_rows_where_that_takes_fewer_beats(impl: str) -> None:
+    """With regroup the rows of a layer are regrouped if that takes fewer beats, which
+    makes the layer faster at its folding."""
+    weights = uneven_weights()
+    plain_beats = int(sfcsr_group_beats(weights.T, PE, SIMD).sum())
+    beats = int(sfcsr_group_beats(weights.T, PE, SIMD, regroup=True).sum())
+    assert beats < plain_beats
+    model = make_layer(weights, impl)
+    plain = getCustomOp(model.transform(SpecializeSparseMVAU(min_speedup=0)).graph.node[0])
+    assert plain.get_nodeattr("sfcsr_regroup") == 0
+    assert plain.get_nodeattr("sfcsr_beats") == plain_beats
+    regrouped = getCustomOp(
+        model.transform(SpecializeSparseMVAU(min_speedup=0, regroup=True)).graph.node[0]
+    )
+    assert regrouped.get_nodeattr("sfcsr_regroup") == 1
+    assert regrouped.get_nodeattr("sfcsr_beats") == beats
+    assert regrouped.get_nodeattr("sfcsr_folding") == [PE, SIMD, 1]
+    assert regrouped.get_exp_cycles() == max(MW // SIMD, beats) < plain.get_exp_cycles()
+
+    # a gain that only regrouping reaches
+    gain = DENSE_STEPS / max(MW // SIMD, beats)
+    assert gain > DENSE_STEPS / max(MW // SIMD, plain_beats)
+    for regroup in (True, False):
+        result, modified = SpecializeSparseMVAU(gain, regroup=regroup).apply(model)
+        assert modified == regroup
+        if regroup:
+            assert getCustomOp(result.graph.node[0]).get_nodeattr("weight_format") == "sfcsr"
+        else:
+            assert result.graph.node[0] == model.graph.node[0]
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_does_not_regroup_rows_for_nothing() -> None:
+    """Rows that all need the same beats are left in their row groups, as are those of a
+    layer with a single row per row group."""
+    even = np.zeros((MW, MH), dtype=np.float32)
+    even[::4, :] = 1
+    for weights, pe in [(even, PE), (uneven_weights(), 1)]:
+        model = make_layer(weights, pe=pe)
+        inst = getCustomOp(
+            model.transform(SpecializeSparseMVAU(min_speedup=0, regroup=True)).graph.node[0]
+        )
+        assert inst.get_nodeattr("weight_format") == "sfcsr"
+        assert inst.get_nodeattr("sfcsr_regroup") == 0
+        assert inst.get_nodeattr("sfcsr_folding") == [pe, SIMD]
+        assert inst.get_nodeattr("sfcsr_beats") == sfcsr_group_beats(weights.T, pe, SIMD).sum()
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_folds_regrouped_rows_with_fewer_multipliers() -> None:
+    """Folded anew, a layer with regrouped rows reaches the cycles per frame with fewer
+    multipliers."""
+    weights = uneven_weights()
+    model = make_layer(weights)
+    nodes = {
+        regroup: getCustomOp(
+            model.transform(
+                SpecializeSparseMVAU(
+                    min_speedup=0, target_cycles_per_frame=DENSE_STEPS, regroup=regroup
+                )
+            ).graph.node[0]
+        )
+        for regroup in (False, True)
+    }
+    plain, regrouped = nodes[False], nodes[True]
+    assert plain.get_nodeattr("sfcsr_regroup") == 0
+    assert regrouped.get_nodeattr("sfcsr_regroup") == 1
+    assert max(plain.get_exp_cycles(), regrouped.get_exp_cycles()) <= DENSE_STEPS
+    pe, simd = regrouped.get_nodeattr("PE"), regrouped.get_nodeattr("SIMD")
+    assert regrouped.get_nodeattr("sfcsr_beats") == int(
+        sfcsr_group_beats(weights.T, pe, simd, regroup=True).sum()
+    )
+    assert pe * simd < plain.get_nodeattr("PE") * plain.get_nodeattr("SIMD")
+    assert (pe, simd) == cheapest_sfcsr_folding(
+        weights.T, DENSE_STEPS, max_simd=MAX_SIMD, regroup=True
+    )[:2]
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_folds_regrouped_rows_with_fewer_resources() -> None:
+    """With estimated resources, a layer with regrouped rows gets the folding with the
+    lowest estimate, which is lower than that of any folding without regrouping."""
+    weights = uneven_weights()
+    model = make_layer(weights)
+    dense = lut_equivalents(getCustomOp(model.graph.node[0]).node_res_estimation(PART))
+    costs = {}
+    for regroup in (False, True):
+        result = model.transform(
+            SpecializeSparseMVAU(
+                min_speedup=1.0,
+                target_cycles_per_frame=DENSE_STEPS,
+                fpgapart=PART,
+                regroup=regroup,
+            )
+        )
+        inst = getCustomOp(result.graph.node[0])
+        expected = cheapest_by_resources(weights, DENSE_STEPS, min_speedup=1.0, regroup=regroup)
+        if expected is None:
+            assert result.graph.node[0] == model.graph.node[0]
+        else:
+            assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == expected[:2]
+            assert inst.get_nodeattr("sfcsr_beats") == expected[2]
+        costs[regroup] = lut_equivalents(inst.node_res_estimation(PART))
+    assert getCustomOp(result.graph.node[0]).get_nodeattr("sfcsr_regroup") == 1
+    assert costs[True] < costs[False] <= dense
+
+
 @pytest.mark.fpgadataflow
 def test_specialize_sparse_mvau_counts_the_beats_of_a_changed_folding_again() -> None:
     """A sparse layer whose folding was changed afterwards gets its beats counted again."""
@@ -539,6 +662,7 @@ def test_enable_sparse_mvau_defaults_to_off() -> None:
     cfg = DataflowBuildConfig(output_dir="unused", synth_clk_period_ns=5.0, generate_outputs=[])
     assert cfg.enable_sparse_mvau is False
     assert cfg.sparse_mvau_min_speedup == 2.0
+    assert cfg.sparse_mvau_regroup is True
 
 
 @pytest.mark.fpgadataflow
@@ -575,7 +699,7 @@ def test_step_apply_folding_config_switches_sparse_layers(
     assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (PE, SIMD)
     if expected == "MVAU_rtl":
         assert inst.get_nodeattr("weight_format") == "sfcsr"
-        assert inst.get_nodeattr("sfcsr_folding") == [PE, SIMD]
+        assert inst.get_nodeattr("sfcsr_folding")[:2] == [PE, SIMD]
         assert inst.get_exp_cycles() < DENSE_STEPS
     else:
         assert inst.get_exp_cycles() == DENSE_STEPS
@@ -623,6 +747,46 @@ def test_step_apply_folding_config_leaves_a_folding_from_target_fps_alone(
 
 
 @pytest.mark.fpgadataflow
+@pytest.mark.parametrize("regroup", [False, True])
+def test_steps_regroup_rows_unless_the_option_is_off(regroup: bool, build_dir: Path) -> None:
+    """Both steps that choose sparse layers regroup their rows, which sparse_mvau_regroup
+    turns off."""
+    weights = uneven_weights()
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        enable_sparse_mvau=True,
+        sparse_mvau_min_speedup=1.0,
+        sparse_mvau_regroup=regroup,
+    )
+    # a folding that the model brings along
+    fixed = getCustomOp(step_apply_folding_config(make_layer(weights), cfg).graph.node[0])
+    assert fixed.get_nodeattr("weight_format") == "sfcsr"
+    assert fixed.get_nodeattr("sfcsr_regroup") == int(regroup)
+    assert (
+        fixed.get_nodeattr("sfcsr_beats")
+        == sfcsr_group_beats(weights.T, PE, SIMD, regroup=regroup).sum()
+    )
+    # a folding derived from target_fps: 64 cycles of 10 ns per frame
+    cfg.target_fps = 1_562_500
+    folded = step_target_fps_parallelization(make_layer(weights, pe=1, simd=1), cfg)
+    inst = getCustomOp(folded.graph.node[0])
+    expected = cheapest_by_resources(weights, DENSE_STEPS, min_speedup=1.0, regroup=regroup)
+    if expected is None:
+        # without regrouping no sparse folding is worth its resources
+        assert not regroup
+        assert folded.graph.node[0].op_type == "MVAU_hls"
+    else:
+        assert inst.get_nodeattr("weight_format") == "sfcsr"
+        assert inst.get_nodeattr("sfcsr_regroup") == int(regroup)
+        assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == expected[:2]
+    if regroup:
+        assert expected is not None
+
+
+@pytest.mark.fpgadataflow
 @pytest.mark.parametrize("enable", [False, True])
 def test_step_target_fps_parallelization_folds_sparse_layers(enable: bool, build_dir: Path) -> None:
     """The folding derived from target_fps gives a sparse layer fewer multipliers for the
@@ -644,7 +808,7 @@ def test_step_target_fps_parallelization_folds_sparse_layers(enable: bool, build
     inst = getCustomOp(node)
     suggested = json.loads((cfg.get_report_directory() / "auto_folding_config.json").read_text())
     if enable:
-        pe, simd, beats = cheapest_by_resources(weights, DENSE_STEPS)
+        pe, simd, beats = cheapest_by_resources(weights, DENSE_STEPS, regroup=True)
         assert node.op_type == "MVAU_rtl"
         assert node.name == "MVAU_rtl_0"
         assert inst.get_nodeattr("weight_format") == "sfcsr"
@@ -678,8 +842,8 @@ def test_step_target_fps_parallelization_never_slows_the_network_down(build_dir:
     assert cfg._resolve_cycles_per_frame() == 100
     model = step_target_fps_parallelization(model, cfg)
     inst = getCustomOp(model.graph.node[0])
-    pe, simd, beats = cheapest_by_resources(weights, DENSE_STEPS)
-    assert (pe, simd) != cheapest_by_resources(weights, 100)[:2]
+    pe, simd, beats = cheapest_by_resources(weights, DENSE_STEPS, regroup=True)
+    assert (pe, simd) != cheapest_by_resources(weights, 100, regroup=True)[:2]
     assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
     assert inst.get_exp_cycles() <= DENSE_STEPS
 
@@ -710,7 +874,7 @@ def test_step_target_fps_parallelization_folds_for_the_achieved_cycles(build_dir
 
     sparse = step_target_fps_parallelization(model, cfg)
     inst = getCustomOp(sparse.graph.node[0])
-    pe, simd, beats = cheapest_by_resources(weights, achieved, pe=MH, simd=SIMD)
+    pe, simd, beats = cheapest_by_resources(weights, achieved, regroup=True, pe=MH, simd=SIMD)
     assert sparse.graph.node[0].op_type == "MVAU_rtl"
     assert (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")) == (pe, simd)
     assert inst.get_exp_cycles() == achieved
@@ -820,7 +984,10 @@ def test_enable_sparse_mvau_estimate_only_build(enable: bool, build_dir: Path) -
         assert formats == {"MVAU_rtl_0": "sfcsr", "MVAU_rtl_1": "dense", "MVAU_rtl_2": "dense"}
         first = getCustomOp(final.get_node_from_name("MVAU_rtl_0"))
         weights = final.get_initializer(final.get_node_from_name("MVAU_rtl_0").input[1])
-        beats = int(sfcsr_group_beats(weights.T, 4, 8).sum())
+        # the build option regroups the rows by default
+        beats = int(sfcsr_group_beats(weights.T, 4, 8, regroup=True).sum())
+        assert beats < int(sfcsr_group_beats(weights.T, 4, 8).sum())
+        assert first.get_nodeattr("sfcsr_regroup") == 1
         assert first.get_nodeattr("sfcsr_beats") == beats
         assert cycles["MVAU_rtl_0"] == max(8, beats) <= 32
         assert performance["max_cycles_node_name"] == "MVAU_rtl_2"

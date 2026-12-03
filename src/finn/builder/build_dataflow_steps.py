@@ -1478,6 +1478,7 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
                     target_cycles_per_frame=achieved_cycles or target_cycles_per_frame,
                     mvau_wwidth_max=cfg.mvau_wwidth_max,
                     fpgapart=cfg._resolve_fpga_part(),
+                    regroup=cfg.sparse_mvau_regroup,
                 )
             )
             model = model.transform(AnnotateCycles())
@@ -1564,7 +1565,9 @@ def step_apply_folding_config(model: ModelWrapper, cfg: DataflowBuildConfig) -> 
         # sparse cores, which makes them faster. For a folding derived from target_fps,
         # step_target_fps_parallelization has made this choice by the resources of the
         # layers, which a second choice by their speed would undo.
-        model = model.transform(SpecializeSparseMVAU(cfg.sparse_mvau_min_speedup))
+        model = model.transform(
+            SpecializeSparseMVAU(cfg.sparse_mvau_min_speedup, regroup=cfg.sparse_mvau_regroup)
+        )
 
     # Fail early if a layer cannot be implemented with its folding
     violations = model.analysis(folding_violations, apply_to_subgraphs=True)

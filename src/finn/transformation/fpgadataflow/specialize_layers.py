@@ -47,7 +47,7 @@ from finn.custom_op.fpgadataflow.rtl import custom_op as rtl_variants
 from finn.util.basic import get_dsp_block, get_dsp_datapath_limits, is_versal
 from finn.util.exception import FINNConfigurationError, FINNUnsupportedOpError, FINNUserError
 from finn.util.logging import log
-from finn.util.sfcsr import cheapest_sfcsr_folding
+from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -619,6 +619,11 @@ class SpecializeSparseMVAU(Transformation):
       neither more LUTs and memories, counted as :func:`lut_equivalents`, nor more DSPs.
       The sparse variant gets the one with the lowest estimate, and the layer is kept as
       it is if there is none.
+
+    With ``regroup`` the rows of a layer are computed in regrouped row groups wherever that
+    takes fewer beats (``sfcsr_regroup``, :func:`finn.util.sfcsr.sfcsr_row_groups`): rows
+    with many nonzero weights then share a row group instead of every row group waiting
+    for its fullest row.
     """
 
     def __init__(
@@ -627,14 +632,32 @@ class SpecializeSparseMVAU(Transformation):
         target_cycles_per_frame: int | None = None,
         mvau_wwidth_max: int = 36,
         fpgapart: str | None = None,
+        regroup: bool = False,
     ) -> None:
         """Set the gain from which on a layer is switched and, optionally, the cycles per
-        frame to fold the sparse layers for and the part to estimate their resources for."""
+        frame to fold the sparse layers for, the part to estimate their resources for and
+        whether their rows may be regrouped."""
         super().__init__()
         self.min_speedup = min_speedup
         self.target_cycles_per_frame = target_cycles_per_frame
         self.mvau_wwidth_max = mvau_wwidth_max
         self.fpgapart = fpgapart
+        self.regroup = regroup
+
+    def _set_folding(self, inst: "MVAU_rtl", model: ModelWrapper, pe: int, simd: int) -> None:
+        """Give the sparse variant of a layer a folding and count its beats, with regrouped
+        rows if that takes fewer beats."""
+        inst.set_nodeattr("PE", pe)
+        inst.set_nodeattr("SIMD", simd)
+        inst.set_nodeattr("sfcsr_regroup", 0)
+        inst.prepare_sfcsr(model)
+        if self.regroup:
+            beats = inst.get_nodeattr("sfcsr_beats")
+            inst.set_nodeattr("sfcsr_regroup", 1)
+            inst.prepare_sfcsr(model)
+            if inst.get_nodeattr("sfcsr_beats") >= beats:
+                inst.set_nodeattr("sfcsr_regroup", 0)
+                inst.prepare_sfcsr(model)
 
     def _sparse_folding(
         self, inst: "MVAU_rtl", dense_inst: "HWCustomOp", model: ModelWrapper
@@ -653,6 +676,8 @@ class SpecializeSparseMVAU(Transformation):
         vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
         weight_bits = inst.get_input_datatype(1).bitwidth()
         input_width = inst.get_nodeattr("MW")
+        # one row per output: the weights are stored as (MW, MH)
+        matrix = model.get_initializer(inst.onnx_node.input[1]).T
         dense_time = folding[0] * folding[1] * inst.calc_wmem()
         fpgapart = self.fpgapart
         estimated_luts = None
@@ -664,10 +689,13 @@ class SpecializeSparseMVAU(Transformation):
                 used."""
                 if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
                     return math.inf
+                # the rows are regrouped where that takes fewer beats, as in _set_folding
+                regroup = int(self.regroup and beats < sfcsr_group_beats(matrix, pe, simd).sum())
                 inst.set_nodeattr("PE", pe)
                 inst.set_nodeattr("SIMD", simd)
+                inst.set_nodeattr("sfcsr_regroup", regroup)
                 inst.set_nodeattr("sfcsr_beats", beats)
-                inst.set_nodeattr("sfcsr_folding", [pe, simd])
+                inst.set_nodeattr("sfcsr_folding", [pe, simd] + [1] * regroup)
                 resources = inst.node_res_estimation(fpgapart)
                 luts = lut_equivalents(resources)
                 if (
@@ -678,11 +706,11 @@ class SpecializeSparseMVAU(Transformation):
                 return luts
 
         cheapest = cheapest_sfcsr_folding(
-            # one row per output: the weights are stored as (MW, MH)
-            model.get_initializer(inst.onnx_node.input[1]).T,
+            matrix,
             self.target_cycles_per_frame // vectors,
             max_simd=max(1, self.mvau_wwidth_max // weight_bits),
             cost=estimated_luts,
+            regroup=self.regroup,
         )
         if cheapest is None:
             # without estimates, a layer that no folding brings within the cycles is
@@ -701,6 +729,7 @@ class SpecializeSparseMVAU(Transformation):
             if node.op_type == "MVAU_rtl" and node_inst.get_nodeattr("weight_format") == "sfcsr":
                 # already the sparse core: count its beats again if its folding has changed
                 folding = [node_inst.get_nodeattr("PE"), node_inst.get_nodeattr("SIMD")]
+                folding += [1] * node_inst.get_nodeattr("sfcsr_regroup")
                 if list(node_inst.get_nodeattr("sfcsr_folding")) != folding:
                     try:
                         node_inst.prepare_sfcsr(model)
@@ -723,7 +752,9 @@ class SpecializeSparseMVAU(Transformation):
             new_inst.set_nodeattr("weight_format", "sfcsr")
             try:
                 # checks the constraints and counts the SF-CSR beats of the weights
-                new_inst.prepare_sfcsr(model)
+                self._set_folding(
+                    new_inst, model, new_inst.get_nodeattr("PE"), new_inst.get_nodeattr("SIMD")
+                )
                 dense_slots = new_inst.get_nodeattr("PE") * new_inst.get_nodeattr("SIMD")
                 dense_cycles = new_inst.calc_wmem()
                 dense = (
@@ -739,9 +770,7 @@ class SpecializeSparseMVAU(Transformation):
                     )
                     continue
                 pe, simd = folding
-                new_inst.set_nodeattr("PE", pe)
-                new_inst.set_nodeattr("SIMD", simd)
-                new_inst.prepare_sfcsr(model)
+                self._set_folding(new_inst, model, pe, simd)
             except FINNUserError as e:
                 log.info(f"Keeping the {node.op_type}: {e}")
                 continue
@@ -750,8 +779,9 @@ class SpecializeSparseMVAU(Transformation):
             sparse_cycles = max(input_words, beats)
             gain = (dense_slots * dense_cycles) / (pe * simd * sparse_cycles)
             sparse = (
-                f"PE={pe}, SIMD={simd} with {beats} SF-CSR beats and {input_words} input "
-                f"words per input vector"
+                f"PE={pe}, SIMD={simd} with {beats} SF-CSR beats"
+                f"{' of regrouped rows' if new_inst.get_nodeattr('sfcsr_regroup') else ''} "
+                f"and {input_words} input words per input vector"
             )
             if gain < self.min_speedup:
                 log.info(
