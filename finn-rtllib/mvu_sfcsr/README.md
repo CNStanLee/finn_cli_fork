@@ -63,12 +63,22 @@ specialized to `MVAU_hls`.
 
 Layer selection is **opt-in**, in one of two ways:
 
-* Build config option `enable_sparse_mvau: true`: after the folding has been
-  applied (`step_apply_folding_config`), `SpecializeSparseMVAU` switches every
-  `MVAU_hls`/`MVAU_rtl` that meets the requirements above and takes at least
-  `sparse_mvau_min_speedup` (default 2) times fewer cycles per input vector
-  with this core. The folding itself is never changed, so the layers that
-  were not switched still limit the throughput they were folded for.
+* Build config option `enable_sparse_mvau: true`: `SpecializeSparseMVAU`
+  switches every `MVAU_hls`/`MVAU_rtl` that meets the requirements above and
+  gains at least `sparse_mvau_min_speedup` (default 2) with this core. The
+  gain of a layer is the ratio of its *multiplier time*, the product of its
+  `PE x SIMD` multipliers and its cycles per input vector, as a dense layer to
+  that as a sparse one.
+  * With a folding derived from `target_fps`
+    (`step_target_fps_parallelization`), the layers with sparse weights are
+    folded anew after `SetFolding`: each gets the folding with the fewest
+    multipliers that keeps it within the cycles per frame the network
+    achieved, with SIMD limited by `mvau_wwidth_max` as for the dense
+    folding. The throughput of the network stays the same and the sparse
+    layers need fewer multipliers.
+  * A folding from `folding_config_file` (`step_apply_folding_config`) is
+    never changed. The gain is then how many times faster a layer gets, and
+    the layers that were not switched still limit the throughput.
 * Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
   file:
 
@@ -118,5 +128,5 @@ template), `memblock.dat` (weight memory image, one beat per line) and
   node-by-node and stitched-IP rtlsim against the ONNX reference, and the
   measured cycles against the estimate.
 * `tests/fpgadataflow/test_specialize_sparse_mvau.py`: which layers the build
-  option switches, and builds of a pruned network up to the estimate reports
-  (no Vivado) and up to a verified stitched IP.
+  option switches and how it folds them, and builds of a pruned network up to
+  the estimate reports (no Vivado) and up to a verified stitched IP.
