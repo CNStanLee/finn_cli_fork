@@ -182,7 +182,11 @@ from finn.transformation.fpgadataflow.simulation_connected import (
     NodeConnectedSimulation,
     RunLayerParallelSimulation,
 )
-from finn.transformation.fpgadataflow.specialize_layers import SpecializeDAMVAU, SpecializeLayers
+from finn.transformation.fpgadataflow.specialize_layers import (
+    SpecializeDAMVAU,
+    SpecializeLayers,
+    SpecializeSparseMVAU,
+)
 from finn.transformation.fpgadataflow.synth_ooc import SynthOutOfContext
 from finn.transformation.fpgadataflow.transpose_decomposition import (
     InferInnerOuterShuffles,
@@ -1535,6 +1539,11 @@ def step_apply_folding_config(model: ModelWrapper, cfg: DataflowBuildConfig) -> 
         # the folding is final now: fully unrolled MVAUs with constant weights
         # become distributed-arithmetic cores
         model = model.transform(SpecializeDAMVAU())
+
+    if cfg.enable_sparse_mvau:
+        # folded MVAUs whose sparse weights take far fewer cycles in SF-CSR form
+        # become sparse cores
+        model = model.transform(SpecializeSparseMVAU(cfg.sparse_mvau_min_speedup))
 
     # Fail early if a layer cannot be implemented with its folding
     violations = model.analysis(folding_violations, apply_to_subgraphs=True)

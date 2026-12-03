@@ -565,3 +565,76 @@ class SpecializeDAMVAU(Transformation):
             )
             graph_modified = True
         return (model, graph_modified)
+
+
+class SpecializeSparseMVAU(Transformation):
+    """Switch folded MVAU layers with sparse weights to the sparse RTL MVU.
+
+    Runs after the folding has been decided (build option ``enable_sparse_mvau``): every
+    ``MVAU_hls``/``MVAU_rtl`` node that meets the constraints of the sparse core (weights in
+    an on-chip memory, standalone thresholds, static integer weights and integer activations
+    other than BIPOLAR, no runtime writeable weights, tiling, pumping or loop body) is
+    replaced by an ``MVAU_rtl`` with ``weight_format="sfcsr"`` if that makes it at least
+    ``min_speedup`` times faster. The sparse core takes the larger of the MW/SIMD input
+    words and the SF-CSR beats of the weights in cycles per input vector, the dense
+    schedule (MH/PE) * (MW/SIMD). The folding is never changed, so a layer that is not
+    folded along its outputs (PE = MH) is never switched.
+    """
+
+    def __init__(self, min_speedup: float = 2.0) -> None:
+        """Set the cycle reduction from which on a layer is switched."""
+        super().__init__()
+        self.min_speedup = min_speedup
+
+    def apply(self, model: ModelWrapper) -> tuple[ModelWrapper, bool]:
+        """Replace eligible MVAU nodes with sparse weights by the sparse variant."""
+        graph = model.graph
+        graph_modified = False
+        for node_ind, node in enumerate(list(graph.node)):
+            if node.op_type not in ("MVAU_hls", "MVAU_rtl"):
+                continue
+            if node.op_type == "MVAU_rtl" and (
+                getCustomOp(node).get_nodeattr("weight_format") == "sfcsr"
+            ):
+                continue  # already the sparse core
+            # the sparse variant of the node, judged before it replaces the node
+            new_node = helper.make_node(
+                "MVAU_rtl",
+                node.input,
+                node.output,
+                domain="finn.custom_op.fpgadataflow.rtl",
+                name=node.name,
+            )
+            allowed = set(rtl_variants["MVAU_rtl"](new_node).get_nodeattr_types().keys())
+            for attribute in node.attribute:
+                if attribute.name in allowed:
+                    new_node.attribute.append(attribute)
+            new_inst = getCustomOp(new_node)
+            new_inst.set_nodeattr("weight_format", "sfcsr")
+            try:
+                # checks the constraints and counts the SF-CSR beats of the weights
+                new_inst.prepare_sfcsr(model)
+            except FINNUserError as e:
+                log.info(f"Keeping the {node.op_type}: {e}")
+                continue
+            dense_cycles = new_inst.calc_wmem()
+            beats = new_inst.get_nodeattr("sfcsr_beats")
+            input_words = new_inst.get_nodeattr("MW") // new_inst.get_nodeattr("SIMD")
+            speedup = dense_cycles / max(input_words, beats)
+            if speedup < self.min_speedup:
+                log.info(
+                    f"{node.name}: keeping the {node.op_type} since the sparse RTL MVU would "
+                    f"only be {speedup:.2f}x faster ({beats} SF-CSR beats and {input_words} "
+                    f"input words against {dense_cycles} dense steps per input vector), "
+                    f"less than the required {self.min_speedup:g}x."
+                )
+                continue
+            graph.node.insert(node_ind, new_node)
+            graph.node.remove(node)
+            log.info(
+                f"{node.name}: using the sparse RTL MVU, {speedup:.2f}x faster ({beats} "
+                f"SF-CSR beats and {input_words} input words against {dense_cycles} dense "
+                f"steps per input vector)."
+            )
+            graph_modified = True
+        return (model, graph_modified)

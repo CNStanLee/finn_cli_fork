@@ -680,6 +680,21 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: implementation.
     enable_da_mvau: bool = False
 
+    #: Whether folded MVAU layers with sparse constant weights are switched to the
+    #: sparse RTL MVAU (MVAU_rtl with weight_format=sfcsr, see
+    #: finn-rtllib/mvu_sfcsr/README.md) after the folding has been applied. The
+    #: sparse core keeps the PE x SIMD multipliers of a layer but only stores and
+    #: processes its nonzero weights, so that the layer takes fewer cycles per input
+    #: vector. It requires weights in an on-chip memory (mem_mode=internal_decoupled)
+    #: and standalone thresholds. The folding itself is never changed by this option.
+    enable_sparse_mvau: bool = False
+
+    #: (Only relevant if enable_sparse_mvau is set) How many times fewer cycles per
+    #: input vector a layer has to take with the sparse RTL MVAU to be switched to it.
+    #: The sparse core needs more LUTs than the dense MVAU at the same folding, which
+    #: this reduction has to be worth.
+    sparse_mvau_min_speedup: float = 2.0
+
     #: (Optional) Bitwidth threshold for choosing between Requant and Thresholding
     #: for MultiThreshold nodes. When output bitwidth >= this threshold, Requant is
     #: preferred (if thresholds are uniform). When output bitwidth < threshold,
