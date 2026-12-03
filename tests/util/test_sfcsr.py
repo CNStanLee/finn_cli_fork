@@ -2,6 +2,7 @@
 
 import pytest
 
+import itertools
 import math
 import numpy as np
 
@@ -11,9 +12,12 @@ from finn.util.sfcsr import (
     cheapest_sfcsr_folding,
     decode_sfcsr,
     encode_sfcsr,
+    out_word_width,
     pack_sfcsr_beats,
+    pack_sfcsr_out_words,
     sfcsr_group_beats,
     sfcsr_matvec,
+    sfcsr_row_groups,
     sfcsr_word_width,
     sfidx_width,
 )
@@ -469,3 +473,155 @@ def test_cheapest_sfcsr_folding_rejects_wrong_shapes() -> None:
     """Only matrices can be folded."""
     with pytest.raises(FINNInternalError, match="needs a weight matrix"):
         cheapest_sfcsr_folding(np.zeros((2, 2, 2)), 4)
+
+
+# ---------------------------------------------------------------------------
+# Regrouped rows
+# ---------------------------------------------------------------------------
+
+
+def uneven_matrix(rng: np.random.Generator, rows: int, cols: int, density: float) -> np.ndarray:
+    """Return an integer matrix whose rows differ a lot in their share of nonzero entries."""
+    return random_matrix(rng, rows, cols, density) * (
+        rng.random((rows, cols)) < rng.choice([0.15, 1.0], size=(rows, 1))
+    )
+
+
+def naive_row_beats(matrix: np.ndarray, row: int, simd: int) -> int:
+    """Count the beats that a row needs by itself with plain loops."""
+    return max(
+        sum(1 for col in range(lane, matrix.shape[1], simd) if matrix[row, col] != 0)
+        for lane in range(simd)
+    )
+
+
+REGROUP_SHAPES = [(8, 12, 2, 3), (12, 8, 4, 2), (6, 6, 3, 1), (16, 24, 4, 4), (10, 9, 5, 3)]
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd", REGROUP_SHAPES)
+@pytest.mark.parametrize("density", [0.0, 0.2, 0.6, 1.0])
+def test_sfcsr_row_groups_keep_positions_and_sort_by_beats(
+    rows: int, cols: int, pe: int, simd: int, density: float, finn_test_seed: int
+) -> None:
+    """Every position has each of its rows in exactly one row group, in the order of the
+    beats they need."""
+    matrix = uneven_matrix(np.random.default_rng(finn_test_seed), rows, cols, density)
+    out_word = sfcsr_row_groups(matrix, pe, simd)
+    assert out_word.shape == (rows // pe, pe)
+    for position in range(pe):
+        assert sorted(out_word[:, position]) == list(range(rows // pe))
+        needs = [
+            naive_row_beats(matrix, word * pe + position, simd) for word in out_word[:, position]
+        ]
+        assert needs == sorted(needs, reverse=True)
+    # the beats of a row group are those of its fullest row
+    expected = [
+        max(1, *(naive_row_beats(matrix, out_word[g, q] * pe + q, simd) for q in range(pe)))
+        for g in range(rows // pe)
+    ]
+    assert sfcsr_group_beats(matrix, pe, simd, regroup=True).tolist() == expected
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd", REGROUP_SHAPES)
+@pytest.mark.parametrize("density", [0.0, 0.2, 0.6, 1.0])
+def test_regrouped_sfcsr_round_trip_and_matvec(
+    rows: int, cols: int, pe: int, simd: int, density: float, finn_test_seed: int
+) -> None:
+    """Regrouped weights decode to the same matrix and compute the same product, in the
+    order of the rows, in no more beats than without regrouping."""
+    rng = np.random.default_rng(finn_test_seed)
+    matrix = uneven_matrix(rng, rows, cols, density)
+    plain = encode_sfcsr(matrix, pe, simd)
+    regrouped = encode_sfcsr(matrix, pe, simd, regroup=True)
+    assert plain.out_word is None
+    assert np.array_equal(regrouped.out_word, sfcsr_row_groups(matrix, pe, simd))
+    assert np.array_equal(decode_sfcsr(regrouped), matrix)
+    vector = rng.integers(-8, 8, size=cols)
+    assert np.array_equal(sfcsr_matvec(regrouped, vector), matrix @ vector)
+    assert regrouped.beats == sfcsr_group_beats(matrix, pe, simd, regroup=True).sum()
+    assert regrouped.beats <= plain.beats
+    assert (regrouped.rows, regrouped.cols, regrouped.groups) == (rows, cols, rows // pe)
+    # every row is computed at its own position
+    assert np.array_equal(regrouped.row_of_slot % pe, np.tile(np.arange(pe), (rows // pe, 1)))
+    assert sorted(regrouped.row_of_slot.reshape(-1)) == list(range(rows))
+    assert np.array_equal(plain.row_of_slot.reshape(-1), np.arange(rows))
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols, pe, simd", [(6, 6, 2, 2), (8, 4, 2, 1), (6, 8, 3, 2)])
+def test_regrouping_takes_the_fewest_beats(
+    rows: int, cols: int, pe: int, simd: int, finn_test_seed: int
+) -> None:
+    """No other assignment of the rows of every position to the row groups takes fewer
+    beats."""
+    rng = np.random.default_rng(finn_test_seed)
+    groups = rows // pe
+    for density in (0.2, 0.5):
+        matrix = uneven_matrix(rng, rows, cols, density)
+        needs = [
+            [naive_row_beats(matrix, g * pe + q, simd) for g in range(groups)] for q in range(pe)
+        ]
+        fewest = min(
+            sum(max(1, *(needs[q][order[q][g]] for q in range(pe))) for g in range(groups))
+            for order in itertools.product(itertools.permutations(range(groups)), repeat=pe)
+        )
+        assert sfcsr_group_beats(matrix, pe, simd, regroup=True).sum() == fewest
+
+
+@pytest.mark.util
+def test_regrouping_separates_full_and_empty_rows() -> None:
+    """Two full and two empty rows at alternating positions: without regrouping every
+    row group waits for a full row."""
+    matrix = np.zeros((4, 6), dtype=np.int64)
+    matrix[0] = matrix[3] = 1
+    assert sfcsr_group_beats(matrix, 2, 1).tolist() == [6, 6]
+    assert sfcsr_group_beats(matrix, 2, 1, regroup=True).tolist() == [6, 1]
+    # position 0 keeps its order, position 1 takes row 3 first
+    assert sfcsr_row_groups(matrix, 2, 1).tolist() == [[0, 1], [1, 0]]
+    weights = encode_sfcsr(matrix, 2, 1, regroup=True)
+    assert weights.row_of_slot.tolist() == [[0, 3], [2, 1]]
+    assert np.array_equal(sfcsr_matvec(weights, np.arange(6)), [15, 0, 0, 15])
+
+
+@pytest.mark.util
+def test_pack_sfcsr_out_words() -> None:
+    """The output words are packed row group by row group, position by position."""
+    assert [out_word_width(groups) for groups in (1, 2, 3, 4, 5, 256, 257)] == [1, 1, 2, 2, 3, 8, 9]
+    matrix = np.zeros((6, 4), dtype=np.int64)
+    matrix[[1, 2, 4]] = 1  # the full rows 1 (position 1), 2 (position 0) and 4 (position 0)
+    weights = encode_sfcsr(matrix, 2, 2, regroup=True)
+    assert weights.out_word.tolist() == [[1, 0], [2, 1], [0, 2]]
+    packed = pack_sfcsr_out_words(weights)
+    fields = [(packed >> (2 * slot)) & 3 for slot in range(6)]
+    assert fields == [1, 0, 2, 1, 0, 2]
+    assert packed < 1 << 12
+    # without regrouping row group g computes output word g at every position
+    plain = pack_sfcsr_out_words(encode_sfcsr(matrix, 2, 2))
+    assert [(plain >> (2 * slot)) & 3 for slot in range(6)] == [0, 0, 1, 1, 2, 2]
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("rows, cols", [(8, 12), (16, 9), (12, 12)])
+def test_cheapest_sfcsr_folding_with_regrouped_rows(
+    rows: int, cols: int, finn_test_seed: int
+) -> None:
+    """With regrouped rows the search counts their beats, and never needs more slots."""
+    matrix = uneven_matrix(np.random.default_rng(finn_test_seed), rows, cols, 0.3)
+    for max_cycles in (3, 5, 8, 13, 30, rows * cols):
+        best = None
+        for pe in (d for d in range(1, rows + 1) if rows % d == 0):
+            for simd in (d for d in range(1, cols + 1) if cols % d == 0):
+                beats = int(sfcsr_group_beats(matrix, pe, simd, regroup=True).sum())
+                cycles = max(cols // simd, beats)
+                if cycles <= max_cycles:
+                    key = (pe * simd, cycles, simd)
+                    if best is None or key < best[0]:
+                        best = (key, (pe, simd, beats))
+        expected = None if best is None else best[1]
+        regrouped = cheapest_sfcsr_folding(matrix, max_cycles, regroup=True)
+        assert regrouped == expected
+        plain = cheapest_sfcsr_folding(matrix, max_cycles)
+        if plain is not None:
+            assert regrouped[0] * regrouped[1] <= plain[0] * plain[1]

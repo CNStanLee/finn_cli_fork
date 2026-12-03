@@ -30,6 +30,14 @@ A layer therefore needs ``sum(sfcsr_group_beats(...))`` beats per input vector i
 the ``(rows / PE) * (cols / SIMD)`` steps of the dense schedule. A matrix without zeros
 needs exactly as many beats as steps.
 
+A row group does not have to consist of consecutive rows. The outputs of a layer leave it
+as *output words* of PE rows each, row ``r`` at position ``r % PE`` of output word
+``r // PE``. With *regrouping* a row keeps its position, but may be computed in another
+row group than the rows of its output word: every position has its rows sorted by the
+beats they need, so that rows with many nonzero weights share a row group and fewer slots
+are padded. ``out_word`` then tells for every row group and position which output word the
+row belongs to, and the layer has to put its results back in order.
+
 Everything here is independent of ONNX and FINN node objects.
 """
 
@@ -68,12 +76,15 @@ class SFCSRWeights:
         val: Weight of each slot, shape (beats, PE, SIMD). 0 for padded slots.
         last: Whether a beat is the final one of its row group, shape (beats,).
         num_input_words: Number of input words per input vector, ``cols / SIMD``.
+        out_word: Output word that the row at each position of each row group belongs to,
+            shape (row groups, PE). None if row group ``g`` computes output word ``g``.
     """
 
     sfidx: np.ndarray
     val: np.ndarray
     last: np.ndarray
     num_input_words: int
+    out_word: np.ndarray | None = None
 
     @property
     def beats(self) -> int:
@@ -115,6 +126,15 @@ class SFCSRWeights:
         """Number of beats of each row group, shape (groups,)."""
         return np.diff(np.flatnonzero(self.last), prepend=-1)
 
+    @property
+    def row_of_slot(self) -> np.ndarray:
+        """Row of the weight matrix that each position of each row group computes, shape
+        (row groups, PE)."""
+        out_word = self.out_word
+        if out_word is None:
+            out_word = np.arange(self.groups).reshape(self.groups, 1)
+        return out_word * self.pe + np.arange(self.pe)
+
     def word_width(self, weight_bits: int) -> int:
         """Return the number of bits of one beat for weights of ``weight_bits`` bits."""
         return sfcsr_word_width(self.pe, self.simd, self.num_input_words, weight_bits)
@@ -139,7 +159,42 @@ def _group_beats(nonzero: np.ndarray) -> np.ndarray:
     return np.maximum(slot_nonzeros.max(axis=(1, 2), initial=0), 1)
 
 
-def sfcsr_group_beats(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
+def _regrouped(nonzero: np.ndarray) -> np.ndarray:
+    """Return the output word of every position of every row group after regrouping, for
+    the nonzero mask of :func:`_nonzero_slots`, shape (row groups, PE)."""
+    # the beats a row needs by itself: the nonzero weights of its fullest slot
+    row_beats = nonzero.sum(axis=2).max(axis=2, initial=0)
+    # per position the output words in the order of falling beats, ties in their own order
+    return np.argsort(-row_beats, axis=0, kind="stable")
+
+
+def sfcsr_row_groups(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
+    """Regroup the rows of a weight matrix so that it takes the fewest beats in SF-CSR form.
+
+    Row ``r`` is at position ``r % PE`` of output word ``r // PE``. A row group computes
+    one row of every position. Sorting the rows of every position by the beats they need
+    and giving row group ``g`` the ``g``-th of each puts rows with many nonzero weights
+    together, which takes the fewest beats among all ways to regroup the rows that keep
+    them at their positions.
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        pe: Number of rows per row group, has to divide the rows.
+        simd: Number of inputs per input word, has to divide the columns.
+
+    Returns:
+        The output word that the row at each position of each row group belongs to, shape
+        (rows / PE, PE): row group ``g`` computes the rows ``out_word[g] * PE + arange(PE)``.
+    """
+    return _regrouped(_nonzero_slots(matrix, pe, simd))
+
+
+def _regroup_rows(matrix: np.ndarray, pe: int, out_word: np.ndarray) -> np.ndarray:
+    """Return a weight matrix with its rows in the order that row groups compute them."""
+    return matrix[(out_word * pe + np.arange(pe)).reshape(-1)]
+
+
+def sfcsr_group_beats(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) -> np.ndarray:
     """Return how many beats each row group of a weight matrix takes in SF-CSR form.
 
     This is the largest number of nonzero weights that any of the PE x SIMD slots of the
@@ -150,11 +205,16 @@ def sfcsr_group_beats(matrix: np.ndarray, pe: int, simd: int) -> np.ndarray:
         matrix: Weight matrix of shape (rows, cols), one row per output.
         pe: Number of rows per row group, has to divide the rows.
         simd: Number of inputs per input word, has to divide the columns.
+        regroup: Whether the rows are regrouped, see :func:`sfcsr_row_groups`.
 
     Returns:
         The number of beats of each row group, shape (rows / PE,).
     """
-    return _group_beats(_nonzero_slots(matrix, pe, simd))
+    nonzero = _nonzero_slots(matrix, pe, simd)
+    if regroup:
+        position = np.arange(pe)
+        nonzero = nonzero[_regrouped(nonzero), position]
+    return _group_beats(nonzero)
 
 
 def _divisors(number: int) -> list[int]:
@@ -167,6 +227,7 @@ def cheapest_sfcsr_folding(
     max_cycles: int,
     max_simd: int | None = None,
     cost: Callable[[int, int, int], float] | None = None,
+    regroup: bool = False,
 ) -> tuple[int, int, int] | None:
     """Find the cheapest folding that processes a weight matrix in SF-CSR form within a
     number of cycles per input vector.
@@ -184,6 +245,7 @@ def cheapest_sfcsr_folding(
         cost: Returns the cost of a folding from its PE, SIMD and SF-CSR beats, infinity
             for a folding that is not to be used. Called for every folding that stays
             within ``max_cycles``.
+        regroup: Whether the rows are regrouped, see :func:`sfcsr_row_groups`.
 
     Returns:
         ``(PE, SIMD, beats)`` of the cheapest folding, or None if no folding stays within
@@ -207,7 +269,7 @@ def cheapest_sfcsr_folding(
         # a row group takes at least one beat, and a beat holds at most one weight per slot
         if max(input_words, rows // pe, -(-nonzeros // slots)) > max_cycles:
             continue
-        beats = int(sfcsr_group_beats(matrix, pe, simd).sum())
+        beats = int(sfcsr_group_beats(matrix, pe, simd, regroup).sum())
         cycles = max(input_words, beats)
         if cycles > max_cycles:
             continue
@@ -222,17 +284,22 @@ def cheapest_sfcsr_folding(
     return best[4], best[3], best[5]
 
 
-def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int) -> SFCSRWeights:
+def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int, regroup: bool = False) -> SFCSRWeights:
     """Convert a weight matrix into SF-CSR form for the given folding.
 
     Args:
         matrix: Weight matrix of shape (rows, cols), one row per output.
         pe: Number of rows per row group, has to divide the rows.
         simd: Number of inputs per input word, has to divide the columns.
+        regroup: Whether the rows are regrouped, see :func:`sfcsr_row_groups`.
 
     Returns:
         The SF-CSR form of the matrix, with ``val`` in the data type of the matrix.
     """
+    out_word = None
+    if regroup:
+        out_word = sfcsr_row_groups(matrix, pe, simd)
+        matrix = _regroup_rows(matrix, pe, out_word)
     nonzero = _nonzero_slots(matrix, pe, simd)
     group_beats = _group_beats(nonzero)
     first_beat = np.cumsum(group_beats) - group_beats
@@ -248,14 +315,16 @@ def encode_sfcsr(matrix: np.ndarray, pe: int, simd: int) -> SFCSRWeights:
     val[beat, row, lane] = matrix.reshape(nonzero.shape)[group, row, word, lane]
     last = np.zeros(beats, dtype=bool)
     last[first_beat + group_beats - 1] = True
-    return SFCSRWeights(sfidx=sfidx, val=val, last=last, num_input_words=nonzero.shape[2])
+    return SFCSRWeights(
+        sfidx=sfidx, val=val, last=last, num_input_words=nonzero.shape[2], out_word=out_word
+    )
 
 
 def decode_sfcsr(weights: SFCSRWeights) -> np.ndarray:
     """Convert weights in SF-CSR form back into a weight matrix of shape (rows, cols)."""
     matrix = np.zeros((weights.rows, weights.cols), dtype=weights.val.dtype)
     beat, row, lane = np.nonzero(weights.val)
-    rows = weights.group_of_beat[beat] * weights.pe + row
+    rows = weights.row_of_slot[weights.group_of_beat[beat], row]
     cols = weights.sfidx[beat, row, lane] * weights.simd + lane
     matrix[rows, cols] = weights.val[beat, row, lane]
     return matrix
@@ -266,8 +335,9 @@ def sfcsr_matvec(weights: SFCSRWeights, vector: np.ndarray) -> np.ndarray:
 
     Every slot of every beat multiplies its weight with the element of its lane of the
     input word that its index selects, and the products of a row are accumulated over the
-    lanes and the beats of its row group. This is the computation of a layer that
-    processes SF-CSR weights, and equals ``decode_sfcsr(weights) @ vector``.
+    lanes and the beats of its row group. With regrouped rows every result is then put at
+    the position of its row. This is the computation of a layer that processes SF-CSR
+    weights, and equals ``decode_sfcsr(weights) @ vector``.
 
     Args:
         weights: Weights in SF-CSR form.
@@ -286,7 +356,11 @@ def sfcsr_matvec(weights: SFCSRWeights, vector: np.ndarray) -> np.ndarray:
     row_products = (weights.val * vector[cols]).sum(axis=2)
     accumulators = np.zeros((weights.groups, weights.pe), dtype=row_products.dtype)
     np.add.at(accumulators, weights.group_of_beat, row_products)
-    return accumulators.reshape(weights.rows)
+    # a row group computes one row of every position, which regrouping takes from another
+    # output word
+    output = np.zeros(weights.rows, dtype=row_products.dtype)
+    output[weights.row_of_slot] = accumulators
+    return output
 
 
 def pack_sfcsr_beats(weights: SFCSRWeights, weight_bits: int) -> list[int]:
@@ -330,3 +404,29 @@ def pack_sfcsr_beats(weights: SFCSRWeights, weight_bits: int) -> list[int]:
     ).astype(np.uint8)
     word_bytes = np.packbits(word_bits, axis=1, bitorder="little")
     return [int.from_bytes(row.tobytes(), "little") for row in word_bytes]
+
+
+def out_word_width(groups: int) -> int:
+    """Return the number of bits of the index of one of ``groups`` output words, at least
+    one."""
+    return max(1, (groups - 1).bit_length())
+
+
+def pack_sfcsr_out_words(weights: SFCSRWeights) -> int:
+    """Pack the output words of regrouped weights into one number.
+
+    From the least significant bit the number holds, for every row group and every position
+    of it, the index of the output word that the row belongs to in
+    ``out_word_width(groups)`` bits: that of position ``pe`` of row group ``g`` starts at
+    bit ``(g * PE + pe) * out_word_width(groups)``. Weights without regrouping give the
+    identity, output word ``g`` for every position of row group ``g``.
+
+    Args:
+        weights: Weights in SF-CSR form.
+
+    Returns:
+        An integer of ``groups * PE * out_word_width(groups)`` bits.
+    """
+    width = out_word_width(weights.groups)
+    words = (weights.row_of_slot // weights.pe).reshape(-1)
+    return sum(int(word) << (slot * width) for slot, word in enumerate(words))
