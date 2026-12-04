@@ -119,6 +119,44 @@ switched to the DA core (`SpecializeDAMVAU`). The fused graph is solved as a
 whole, which takes longer for long chains of large dense layers; `max_layers`
 limits the nodes per fused node.
 
+## Models quantized with HGQ (`finn.util.hgq_import`)
+
+HGQ (`hgq2`, Keras 3) trains a bit width for every weight and activation
+against their cost, so that most weights end up with few bits or none. Its
+activations are fixed-point numbers that wrap around, which no threshold layer
+can express, so such a model is not converted layer by layer: alkaid traces
+the whole model into one program, bit-exact to the Keras model, and FINN+
+implements it as one `FusedLayers_rtl` node with that `program`, pipelined to
+the clock target in the stream wrapper of the DA core.
+
+```python
+import keras
+from finn.util.hgq_import import import_hgq_model
+
+model = keras.models.load_model("model.keras", compile=False)
+import_hgq_model(model).save("model_finn.onnx")
+```
+
+```yaml
+# build.yaml: the model is a hardware node already
+steps: [step_create_dataflow_partition, step_apply_folding_config,
+        step_generate_estimate_reports, step_generate_hardware,
+        step_create_stitched_ip, step_out_of_context_synthesis]
+synth_clk_period_ns: 5.0
+generate_outputs: [estimate_reports, stitched_ip, out_of_context_synth]
+```
+
+The model takes the inputs as the first quantizer of the HGQ model leaves
+them, scales them to integers (`x * 2**in_frac`, a `Mul` outside the dataflow
+partition), runs the node and scales its integer outputs back
+(`y * 2**-out_frac`), so that executing it gives what `model.predict` gives.
+`HGQ_BUILD_STEPS` lists the steps from the dataflow partition to a deployment
+package. `program_model(comb)` does the same for any program traced with
+alkaid. For HGQ training: give the inputs a quantizer (`iq_conf` of the first
+layer, or `inputs_kif` of `import_hgq_model` for inputs that are fixed-point
+already), and weight the cost of a convolution by its `parallelization_factor`
+if FINN+ is going to fold it rather than unroll it.
+
 ## Node attributes
 
 | Attribute | Default | Meaning |

@@ -480,10 +480,11 @@ def _emit_core(
     odt: "BaseDataType",
     mw: int,
     mh: int,
+    out_frac: int = 0,
 ) -> DACore:
     """Pipeline a solved combinational graph from ``mw`` FINN-encoded inputs of type ``idt``
-    to ``mh`` integer outputs that fit ``odt``, generate its Verilog with node-unique module
-    names and return it as a :class:`DACore`."""
+    to ``mh`` outputs ``y``, delivered as the integers ``y * 2**out_frac`` that fit ``odt``,
+    generate its Verilog with node-unique module names and return it as a :class:`DACore`."""
     ak = _import_alkaid()
     opcodes = {op.opcode for op in comb.ops}
     _require(
@@ -520,19 +521,19 @@ def _emit_core(
     )
     ko, io, fo = _padded_precision(out_sig.precisions)
     _require(
-        fo <= 0,
-        f"{top_name}: alkaid produced fractional output bits (f={fo}) for an integer "
-        "matrix; this indicates a datatype mapping bug.",
+        fo <= out_frac,
+        f"{top_name}: alkaid produced {fo} fractional output bits, more than the {out_frac} "
+        "of the output datatype; this indicates a datatype mapping bug.",
     )
     out_slot_width = int(ko) + io + fo
-    out_shift_left = -fo
+    out_shift_left = out_frac - fo
     accu_width = odt.bitwidth()
     _require(
         not (ko and not odt.signed()),
         f"{top_name}: outputs can be negative but the accumulator datatype {odt.name} "
         "is unsigned.",
     )
-    needed_width = io + max(int(ko), int(odt.signed()))
+    needed_width = io + out_frac + max(int(ko), int(odt.signed()))
     _require(
         needed_width <= accu_width,
         f"{top_name}: the exact output range needs {needed_width} bits but the "
@@ -885,3 +886,76 @@ def fused_cost_estimate(
         "da_ops": len(comb.ops),
         "act_modes": modes,
     }
+
+
+# ---------------------------------------------------------------------------
+# Programs traced by alkaid, e.g. from an HGQ model
+# ---------------------------------------------------------------------------
+def program_to_string(comb: Any) -> str:
+    """Return an alkaid ``CombLogic`` program as text for a node attribute (base64 of its
+    compressed file)."""
+    import base64
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "program"
+        comb.save(path)
+        return base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def program_from_string(text: str) -> Any:
+    """Return the alkaid ``CombLogic`` program of :func:`program_to_string`."""
+    import base64
+    import tempfile
+
+    from alkaid.types import CombLogic
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "program"
+        path.write_bytes(base64.b64decode(text))
+        return CombLogic.load(path)
+
+
+def program_formats(comb: Any) -> tuple[tuple[bool, int, int], tuple[bool, int, int]]:
+    """Return the common fixed-point format ``(signed, integer bits, fractional bits)`` of the
+    inputs and of the outputs of a program, as its io wrapper packs them: input ``x`` travels
+    as the integer ``x * 2**f`` in a slot of ``signed + i + f`` bits, output ``y`` likewise."""
+    inp = _padded_precision(tuple(int(v) for v in kif) for kif in np.asarray(comb.inp_kifs).T)
+    out = _padded_precision(tuple(int(v) for v in kif) for kif in np.asarray(comb.out_kifs).T)
+    return inp, out
+
+
+def build_program_core(
+    program: Any,
+    idt: "BaseDataType",
+    odt: "BaseDataType",
+    top_name: str,
+    out_frac: int,
+    latency_cutoff: float = 0.0,
+    clk_ns: float | None = None,
+    ternary_fuse: bool = True,
+) -> DACore:
+    """Pipeline a program traced by alkaid (``CombLogic``) and generate its Verilog.
+
+    Args:
+        program: the traced program, solved already (e.g. by ``alkaid.converter.trace_model``).
+        idt: FINN datatype of the inputs as integers ``x * 2**in_frac`` (see
+            :func:`program_formats`).
+        odt: FINN datatype of the outputs as integers ``y * 2**out_frac``.
+        top_name: node-unique base name for all generated modules.
+        out_frac: fractional bits of the outputs.
+        latency_cutoff: per-stage surrogate latency budget; 0 derives it from ``clk_ns``.
+        clk_ns: target clock period, used when ``latency_cutoff`` is 0.
+        ternary_fuse: fuse adder pairs into three-input adders (alkaid default flow).
+    """
+    ak = _import_alkaid()
+    if latency_cutoff <= 0:
+        _require(clk_ns is not None, f"{top_name}: either latency_cutoff or clk_ns must be given.")
+        latency_cutoff = latency_cutoff_from_clk(clk_ns)
+    comb = ak["dead_code_elimin"](program)
+    if ternary_fuse:
+        comb = ak["add_surrogate"](
+            ak["dead_code_elimin"](ak["fuse_ternary_adders"](comb)), _skip_op8_cost=True
+        )
+    mw, mh = (int(v) for v in comb.shape)
+    return _emit_core(comb, top_name, latency_cutoff, idt, odt, mw, mh, out_frac)

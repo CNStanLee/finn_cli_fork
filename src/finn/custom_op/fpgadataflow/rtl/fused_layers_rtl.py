@@ -23,6 +23,8 @@ from finn.custom_op.fpgadataflow.rtl.da_codegen import (
     DA_LUT_PER_COST_BIT,
     DACore,
     build_fused_core,
+    build_program_core,
+    program_from_string,
 )
 from finn.custom_op.fpgadataflow.rtlbackend import RTLBackend
 from finn.util.data_packing import npy_to_rtlsim_input, rtlsim_output_to_npy
@@ -59,6 +61,19 @@ class FusedLayers_rtl(FusedLayers, RTLBackend):
         Returns:
             The generated core.
         """
+        program = cast("str", self.get_nodeattr("program"))
+        if program:
+            core = build_program_core(
+                program_from_string(program),
+                self.get_input_datatype(),
+                self.get_output_datatype(),
+                f"{top_name}_da_core",
+                cast("int", self.get_nodeattr("out_frac")),
+                latency_cutoff=cast("float", self.get_nodeattr("da_latency_cutoff")),
+                clk_ns=clk,
+                ternary_fuse=bool(self.get_nodeattr("da_ternary_fuse")),
+            )
+            return self._record(core)
         core = build_fused_core(
             self.get_layers(model),
             self.get_input_datatype(),
@@ -71,9 +86,14 @@ class FusedLayers_rtl(FusedLayers, RTLBackend):
             ternary_fuse=bool(self.get_nodeattr("da_ternary_fuse")),
             act_mode=cast("str", self.get_nodeattr("act_mode")),
         )
-        if core.mh != self.mh:
+        return self._record(core)
+
+    def _record(self, core: DACore) -> DACore:
+        """Check the size of a generated core and record the results of the solver."""
+        if core.mh != self.mh or core.mw != self.mw:
             raise FINNInternalError(
-                f"{self.onnx_node.name}: the fused layers give {core.mh} outputs, not MH={self.mh}"
+                f"{self.onnx_node.name}: the core has {core.mw} inputs and {core.mh} outputs, "
+                f"not MW={self.mw} and MH={self.mh}"
             )
         self.set_nodeattr("da_cost", core.cost)
         self.set_nodeattr("da_adders", core.adders)
