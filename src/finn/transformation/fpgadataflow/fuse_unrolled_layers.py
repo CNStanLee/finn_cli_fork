@@ -106,6 +106,8 @@ class FuseUnrolledLayers(Transformation):
                 act_dtypes.append(cast("str", inst.get_nodeattr("outputDataType")))
         first, last = getCustomOp(chain[0]), getCustomOp(chain[-1])
         out_shape = model.get_tensor_shape(chain[-1].output[0])
+        # ONNX cannot store an empty list: a chain of MVAUs only has no activations
+        activations = {"act_vals": act_vals, "act_dtypes": act_dtypes} if act_vals else {}
         return helper.make_node(
             "FusedLayers_rtl",
             [chain[0].input[0]] + [node.input[1] for node in chain],
@@ -119,12 +121,11 @@ class FuseUnrolledLayers(Transformation):
             outputDataType=last.get_output_datatype().name,
             numInputVectors=list(first.get_nodeattr("numInputVectors")),
             layer_kinds=kinds,
-            act_vals=act_vals,
-            act_dtypes=act_dtypes,
             fused_nodes=[node.name for node in chain],
             act_mode=self.act_mode,
             da_hard_dc=int(first.get_nodeattr("da_hard_dc")),
             da_ternary_fuse=int(first.get_nodeattr("da_ternary_fuse")),
+            **activations,
         )
 
     def apply(self, model: ModelWrapper) -> tuple[ModelWrapper, bool]:

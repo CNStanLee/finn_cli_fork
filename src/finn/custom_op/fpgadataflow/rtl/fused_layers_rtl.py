@@ -79,7 +79,8 @@ class FusedLayers_rtl(FusedLayers, RTLBackend):
         self.set_nodeattr("da_adders", core.adders)
         self.set_nodeattr("da_depth", core.depth)
         self.set_nodeattr("da_latency_cycles", core.latency_cycles)
-        self.set_nodeattr("act_modes", core.act_modes)
+        if core.act_modes:  # ONNX cannot store an empty list of strings
+            self.set_nodeattr("act_modes", core.act_modes)
         return core
 
     def generate_hdl(self, model: ModelWrapper, fpgapart: str, clk: float) -> None:  # noqa: ARG002
