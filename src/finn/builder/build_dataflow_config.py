@@ -698,7 +698,9 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: derived from target_fps, the layers with sparse weights are folded anew for
     #: the throughput of the network with the lowest estimated resources, and a layer
     #: is only switched if these do not exceed those of the dense layer. A folding
-    #: from folding_config_file is never changed.
+    #: from folding_config_file is never changed. With ESTIMATE_REPORTS, the build also
+    #: writes lane_nm_report.json: for every MVAU the lane N:M pattern of its weights at
+    #: its folding (see finn.util.lane_nm, which also masks weights during training).
     enable_sparse_mvau: bool = False
 
     #: (Only relevant if enable_sparse_mvau is set) How much a layer has to gain to be

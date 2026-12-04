@@ -156,6 +156,67 @@ Layer selection is **opt-in**, in one of two ways:
 }
 ```
 
+## Training weights for it (`finn.util.lane_nm`)
+
+Unstructured pruning leaves some slots of a row group with more weights than
+the others, and the fullest slot sets the beats. Weights pruned to lane N:M
+give every slot the same number of weights: no slot is padded, the layer takes
+`N/M` of the cycles of the dense layer at the same folding, or the same cycles
+with `N/M` of its multipliers, and the indices get short. `finn.util.lane_nm`
+makes and checks such weights, in the shape a training framework holds them
+(linear `(out, in)`, convolution `(out, in, kh, kw)`, reordered to FINN's
+input order by itself):
+
+1. **Pick the stride** `S`, the largest `SIMD` the layer may get. The folding
+   limits `SIMD` by `mvau_wwidth_max` (default 36 bits of weights per row), so
+   `default_stride(cols, M, weight_bits)` gives the largest stride within it
+   that splits the inputs of a lane into groups of `M`, e.g. 8 for 64 inputs,
+   1:4 and 4-bit weights. Every `SIMD` that divides `S` keeps all slots full.
+2. **Mask while training**, after every optimizer step, the layers that will be
+   folded (layers the folding unrolls go to the distributed-arithmetic MVU,
+   for which any zero helps):
+
+   ```python
+   from finn.util.lane_nm import apply_lane_nm_
+
+   for x, y in loader:
+       loss = criterion(model(x), y)
+       optimizer.zero_grad()
+       loss.backward()
+       optimizer.step()
+       for layer, stride in folded_layers:  # e.g. Brevitas QuantConv2d / QuantLinear
+           apply_lane_nm_(layer.weight, n=1, m=4, stride=stride)
+   ```
+
+   `lane_nm_mask(weight, n, m, stride, score=None)` returns the mask alone
+   (torch on the device of the weight, or numpy) and keeps the `N` weights of
+   the largest `score` in every group, by default their magnitudes.
+3. **Check before export**: `check_lane_nm(weight, n, m, stride)` returns
+   `ok`, the most nonzeros in any group, the density, and the *fill* for every
+   `SIMD` that divides the stride, the share of the slots that do work in the
+   beats of the sparse core: 1.0 for lane N:M weights. Random pruning to 25 %
+   gives about 0.4 (`PE=4`) to 0.55 (`PE=1`) for 64 inputs at `SIMD=8`, but
+   0.8 to 0.9 for 4608 inputs at `SIMD=12`, where the slots even out over many
+   input words: layers with many inputs save fewer cycles by the pattern than
+   layers with few, but just as many index bits.
+4. **Build** with `enable_sparse_mvau: true` and a `target_fps`: the flow folds
+   the sparse layers for the throughput of the network with the fewest
+   resources, with short indices and regrouped rows by default.
+5. **Read the report**: with `estimate_reports` among the outputs, the build
+   writes `report/lane_nm_report.json`, for every MVAU its size, `PE`, `SIMD`,
+   `op_type`, `weight_format`, the density of its weights, the finest lane N:M
+   `pattern` they satisfy at its `SIMD` (`null` if none) and the `fill` of the
+   slots at its folding. The same report is `model.analysis(lane_nm_report)`
+   (`finn.analysis.fpgadataflow.lane_nm_report`) on any model with MVAUs.
+
+```yaml
+# build.yaml
+target_fps: 100000
+enable_sparse_mvau: true      # sparse_mvau_short_index and sparse_mvau_regroup default to true
+standalone_thresholds: true
+generate_outputs: [estimate_reports, stitched_ip]
+```
+
 ## Node attributes
 
 | Attribute | Default | Meaning |
