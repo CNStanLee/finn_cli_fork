@@ -136,6 +136,10 @@ from finn.transformation.fpgadataflow.convert_to_hw.where import InferWhereLayer
 from finn.transformation.fpgadataflow.create_dataflow_partition import CreateDataflowPartition
 from finn.transformation.fpgadataflow.create_stitched_ip import CreateStitchedIP
 from finn.transformation.fpgadataflow.floorplan import Floorplan
+from finn.transformation.fpgadataflow.fuse_unrolled_layers import (
+    FuseUnrolledLayers,
+    fused_layers_report,
+)
 from finn.transformation.fpgadataflow.hlssynth_ip import HLSSynthIP
 from finn.transformation.fpgadataflow.insert_dwc import InsertDWC
 from finn.transformation.fpgadataflow.insert_fifo import InsertFIFO
@@ -1586,6 +1590,17 @@ def step_apply_folding_config(model: ModelWrapper, cfg: DataflowBuildConfig) -> 
             )
         )
 
+    if cfg.fuse_unrolled_layers:
+        if not cfg.enable_da_mvau:
+            log.warning(
+                "fuse_unrolled_layers fuses MVAUs on the distributed-arithmetic core, which "
+                "only enable_da_mvau creates; nothing to fuse without it."
+            )
+        # chains of fully unrolled layers become one adder graph each, without the
+        # streams and FIFOs between the layers
+        model = model.transform(FuseUnrolledLayers(clk_ns=cfg._resolve_hls_clk_period()))
+        model = model.transform(GiveUniqueNodeNamesRecursive())
+
     # Fail early if a layer cannot be implemented with its folding
     violations = model.analysis(folding_violations, apply_to_subgraphs=True)
     if violations:
@@ -1678,6 +1693,9 @@ def step_generate_estimate_reports(model: ModelWrapper, cfg: DataflowBuildConfig
         with (report_dir / "estimate_layer_config_alternatives.json").open("w") as f:
             json.dump(estimate_layer_resources_complete, f, indent=2)
         generate_empirical_estimate_reports(model, cfg, report_dir)
+        if cfg.fuse_unrolled_layers:
+            with (report_dir / "fused_layers.json").open("w") as f:
+                json.dump(fused_layers_report(model), f, indent=2)
         if cfg.enable_sparse_mvau:
             # which matrix layers have lane-aligned N:M sparse weights at their folding
             with (report_dir / "lane_nm_report.json").open("w") as f:

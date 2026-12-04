@@ -138,6 +138,9 @@ class DACore:
     """The alkaid ``CombLogic`` program (kept for inspection, not serializable)."""
     notice: str = ""
     """Third-party notice for the copied alkaid primitives (empty if none were copied)."""
+    act_modes: list[str] = field(default_factory=list)
+    """For a fused core (:func:`build_fused_core`): how each threshold layer was built,
+    ``shift`` or ``compare``."""
 
 
 def _require(cond: bool, msg: str) -> None:
@@ -421,7 +424,7 @@ def build_da_core(
         ternary_fuse: fuse adder pairs into three-input adders (alkaid default flow).
         search_all_decompose_dc: alkaid solver option (exhaustive decomposition search).
     """
-    ak = _import_alkaid()
+    _import_alkaid()  # fail early with an actionable error
 
     weights = np.asarray(weights)
     _require(
@@ -466,7 +469,22 @@ def build_da_core(
         latency_cutoff = latency_cutoff_from_clk(clk_ns)
 
     comb = _solve_adder_graph(weights, idt, hard_dc, ternary_fuse, search_all_decompose_dc)
+    return _emit_core(comb, top_name, latency_cutoff, idt, odt, mw, mh)
 
+
+def _emit_core(
+    comb: Any,
+    top_name: str,
+    latency_cutoff: float,
+    idt: "BaseDataType",
+    odt: "BaseDataType",
+    mw: int,
+    mh: int,
+) -> DACore:
+    """Pipeline a solved combinational graph from ``mw`` FINN-encoded inputs of type ``idt``
+    to ``mh`` integer outputs that fit ``odt``, generate its Verilog with node-unique module
+    names and return it as a :class:`DACore`."""
+    ak = _import_alkaid()
     opcodes = {op.opcode for op in comb.ops}
     _require(
         7 not in opcodes,
@@ -591,4 +609,279 @@ def da_cost_estimate(
         "da_adders": int(sum(op.opcode in (0, 1, 4, 11) for op in comb.ops)),
         "da_depth": float(comb.latency[1]),
         "da_ops": len(comb.ops),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Fused cores: a chain of unrolled layers as one adder graph
+# ---------------------------------------------------------------------------
+FUSED_ACT_MODES = ("auto", "compare")
+"""How the threshold layers of a fused core are built. ``auto``: as a shift with
+saturation where the thresholds allow it, see :func:`threshold_shifts`, else as
+comparators; ``compare``: always as comparators."""
+
+
+@dataclass
+class FusedLayer:
+    """One layer of a chain of unrolled layers that :func:`build_fused_core` fuses."""
+
+    kind: str
+    """``matmul`` (``y = x @ params``) or ``threshold`` (``y = number of thresholds in
+    params that x reaches + act_val``, per channel)."""
+    params: np.ndarray
+    """Weights ``(MW, MH)`` of a matmul, thresholds ``(channels or 1, steps)`` of a threshold
+    layer."""
+    act_val: int = 0
+    """Threshold layer: the offset added to the number of thresholds reached."""
+    odt: "BaseDataType | None" = None
+    """Threshold layer: its output datatype. ``BIPOLAR`` stands for ``2 * y - 1``."""
+
+
+def threshold_shifts(thresholds: np.ndarray) -> np.ndarray | None:
+    """Return the exponents ``s`` per channel if the integer thresholds of every channel are
+    ``t0 + j * 2**s`` for ``j < 2**b - 1``, else None.
+
+    The number of thresholds that an integer ``x`` reaches is then
+    ``clip(floor((x - t0 + 2**s) / 2**s), 0, 2**b - 1)``: an adder for the offset, a shift
+    and a saturation to ``b`` bits instead of ``2**b - 1`` comparators and their encoding.
+    Quantized activations with a power-of-two scale give such thresholds.
+    """
+    thresholds = np.asarray(thresholds, dtype=np.float64)
+    steps = thresholds.shape[-1]
+    if steps < 3 or steps & (steps + 1) or not np.all(np.isfinite(thresholds)):
+        return None
+    step = np.diff(np.ceil(thresholds), axis=-1)
+    if not np.all(step == step[..., :1]) or not np.all(step[..., 0] > 0):
+        return None
+    exponent = np.log2(step[..., 0])
+    if not np.all(exponent == np.round(exponent)):
+        return None
+    return exponent.astype(int)
+
+
+def _trace_threshold(x: Any, layer: FusedLayer, act_mode: str) -> tuple:
+    """Trace a threshold layer on the traced integer vector ``x``; return the number of
+    thresholds reached per channel and how it was built."""
+    channels = x.shape[0]
+    thresholds = np.ceil(
+        np.broadcast_to(
+            np.asarray(layer.params, dtype=np.float64), (channels, layer.params.shape[-1])
+        )
+    )
+    steps = thresholds.shape[1]
+    bits = steps.bit_length()
+    shifts = threshold_shifts(thresholds) if act_mode == "auto" else None
+    if shifts is not None:
+        scale = 2.0**shifts
+        count = ((x + (scale - thresholds[:, 0])) * (1.0 / scale)).quantize(
+            k=np.zeros(channels, dtype=int),
+            i=np.full(channels, bits),
+            f=np.zeros(channels, dtype=int),
+            overflow_mode="SAT",
+            round_mode="TRN",
+        )
+        return count, "shift"
+    reached = [None] + [x >= thresholds[:, j] for j in range(steps)]  # at least j reached
+    if steps == 2**bits - 1:
+        # thermometer code to binary: bit k is set if the count lies in [m * 2**k, (m+1) * 2**k)
+        # for an odd m
+        count = None
+        for k in range(bits):
+            bit, m = None, 1
+            while m * 2**k <= steps:
+                upper = (m + 1) * 2**k
+                term = (
+                    reached[m * 2**k] & ~reached[upper] if upper <= steps else reached[m * 2**k]
+                )
+                bit = term if bit is None else bit | term
+                m += 2
+            count = bit if count is None else count | (bit * float(2**k))
+    else:
+        count = reached[1]
+        for j in range(2, steps + 1):
+            count = count + reached[j]
+    return count, "compare"
+
+
+def _solve_fused(
+    layers: list[FusedLayer],
+    idt: "BaseDataType",
+    mw: int,
+    hard_dc: int,
+    ternary_fuse: bool,
+    search_all_decompose_dc: bool,
+    act_mode: str,
+) -> tuple[Any, list[str]]:
+    """Trace a chain of layers on ``mw`` FINN-encoded inputs of type ``idt`` into one
+    combinational graph; return it and how every threshold layer was built."""
+    ak = _import_alkaid()
+    digest = hashlib.sha256()
+    digest.update(
+        repr(
+            ("fused", mw, idt.name, hard_dc, ternary_fuse, search_all_decompose_dc, act_mode)
+        ).encode()
+    )
+    for layer in layers:
+        digest.update(
+            repr(
+                (
+                    layer.kind,
+                    layer.params.shape,
+                    layer.act_val,
+                    None if layer.odt is None else layer.odt.name,
+                )
+            ).encode()
+        )
+        digest.update(np.ascontiguousarray(layer.params, dtype=np.float64).tobytes())
+    key = digest.hexdigest()
+    with _solution_cache_lock:
+        cached = _solution_cache.get(key)
+    if cached is not None:
+        return cached
+
+    k, i, f = _input_kif(idt, mw)
+    solver_options = {
+        "hard_dc": int(hard_dc),
+        "search_all_decompose_dc": bool(search_all_decompose_dc),
+    }
+    inp = ak["FVArray"].from_kif(k, i, f, ak["HWConfig"](1, 1, -1), 0.0, solver_options)
+    x, bipolar, modes = inp, idt.get_canonical_name() == "BIPOLAR", []
+    for pos, layer in enumerate(layers):
+        last = pos == len(layers) - 1
+        if layer.kind == "matmul":
+            weights = np.asarray(layer.params, dtype=np.float64)
+            if bipolar:
+                # a BIPOLAR element travels as a bit b and stands for 2b - 1
+                x = x @ (2.0 * weights).astype(np.float32) - weights.sum(axis=0)
+            else:
+                x = x @ weights.astype(np.float32)
+            bipolar = False
+        else:
+            if bipolar:
+                x = x * 2.0 - 1.0
+            x, mode = _trace_threshold(x, layer, act_mode)
+            modes.append(mode)
+            bipolar = layer.odt is not None and layer.odt.get_canonical_name() == "BIPOLAR"
+            if layer.act_val and not bipolar:
+                x = x + float(layer.act_val)
+            if bipolar and not last:
+                x, bipolar = x * 2.0 - 1.0, False
+    comb = ak["trace"](inp, x)
+    if ternary_fuse:
+        comb = ak["add_surrogate"](
+            ak["dead_code_elimin"](ak["fuse_ternary_adders"](comb)), _skip_op8_cost=True
+        )
+    else:
+        comb = ak["dead_code_elimin"](comb)
+    with _solution_cache_lock:
+        while len(_solution_cache) >= DA_SOLUTION_CACHE_SIZE:
+            _solution_cache.pop(next(iter(_solution_cache)))
+        _solution_cache[key] = (comb, modes)
+    return comb, modes
+
+
+def _check_fused_layers(layers: list[FusedLayer], mw: int, top_name: str) -> None:
+    """Raise a FINNUserError if the chain of layers cannot be fused."""
+    _require(len(layers) > 0, f"{top_name}: nothing to fuse.")
+    width = mw
+    for pos, layer in enumerate(layers):
+        params = np.asarray(layer.params)
+        _require(
+            np.all(np.isfinite(params)),
+            f"{top_name}: layer {pos} has parameters that are not finite.",
+        )
+        if layer.kind == "matmul":
+            _require(
+                params.ndim == 2 and params.shape[0] == width,
+                f"{top_name}: layer {pos} expects {params.shape[0]} inputs, gets {width}.",
+            )
+            _require(
+                np.array_equal(params, np.round(params))
+                and np.abs(params).max(initial=0) < 2**DA_MAX_WEIGHT_BITS,
+                f"{top_name}: layer {pos} needs integer weights of at most "
+                f"{DA_MAX_WEIGHT_BITS} bits.",
+            )
+            width = params.shape[1]
+        elif layer.kind == "threshold":
+            _require(
+                params.ndim == 2 and params.shape[0] in (1, width) and params.shape[1] > 0,
+                f"{top_name}: layer {pos} has thresholds of shape {params.shape} for {width} "
+                "channels.",
+            )
+        else:
+            raise FINNUserError(f"{top_name}: layer {pos} is of unknown kind {layer.kind}.")
+
+
+def build_fused_core(
+    layers: list[FusedLayer],
+    idt: "BaseDataType",
+    odt: "BaseDataType",
+    mw: int,
+    top_name: str,
+    hard_dc: int = 2,
+    latency_cutoff: float = 0.0,
+    clk_ns: float | None = None,
+    ternary_fuse: bool = True,
+    search_all_decompose_dc: bool = True,
+    act_mode: str = "auto",
+) -> DACore:
+    """Compile a chain of unrolled layers into one pipelined adder graph.
+
+    The layers are traced into one graph, so that the solver shares subexpressions across
+    them and the pipeline registers go wherever the clock target needs them instead of
+    behind every layer, and no stream, FIFO or flow control is left between the layers. A
+    threshold layer becomes a shift with saturation where its thresholds allow it
+    (:func:`threshold_shifts`), else comparators whose thermometer code is turned into the
+    binary count by logic. Logic that does not reach an output is removed.
+
+    Args:
+        layers: the chain, starting at the input of the fused node.
+        idt: FINN datatype of the inputs (BIPOLAR travels as a bit).
+        odt: FINN datatype of the outputs (BIPOLAR travels as a bit).
+        mw: number of inputs.
+        top_name: node-unique base name for all generated modules.
+        hard_dc: alkaid depth constraint for the adder trees (-1: unconstrained).
+        latency_cutoff: per-stage surrogate latency budget; 0 derives it from ``clk_ns``.
+        clk_ns: target clock period, used when ``latency_cutoff`` is 0.
+        ternary_fuse: fuse adder pairs into three-input adders (alkaid default flow).
+        search_all_decompose_dc: alkaid solver option (exhaustive decomposition search).
+        act_mode: one of :data:`FUSED_ACT_MODES`.
+    """
+    _import_alkaid()  # fail early with an actionable error
+    _require(act_mode in FUSED_ACT_MODES, f"{top_name}: unknown act_mode {act_mode}.")
+    _require(idt.is_integer(), f"{top_name}: the inputs must be integers, got {idt.name}.")
+    _check_fused_layers(layers, mw, top_name)
+    if latency_cutoff <= 0:
+        _require(clk_ns is not None, f"{top_name}: either latency_cutoff or clk_ns must be given.")
+        latency_cutoff = latency_cutoff_from_clk(clk_ns)
+    comb, modes = _solve_fused(
+        layers, idt, mw, hard_dc, ternary_fuse, search_all_decompose_dc, act_mode
+    )
+    from qonnx.core.datatype import DataType
+
+    # a BIPOLAR output travels as a bit, as the encoding of 2b - 1
+    out_dt = DataType["BINARY"] if odt.get_canonical_name() == "BIPOLAR" else odt
+    mh = int(np.asarray(comb.predict(np.zeros((1, mw)))).size)
+    core = _emit_core(comb, top_name, latency_cutoff, idt, out_dt, mw, mh)
+    core.act_modes = modes
+    return core
+
+
+def fused_cost_estimate(
+    layers: list[FusedLayer],
+    idt: "BaseDataType",
+    mw: int,
+    hard_dc: int = 2,
+    ternary_fuse: bool = True,
+    act_mode: str = "auto",
+) -> dict:
+    """Run only the solver on a chain of layers (no Verilog) and return the cost figures."""
+    _check_fused_layers(layers, mw, "fused core")
+    comb, modes = _solve_fused(layers, idt, mw, hard_dc, ternary_fuse, True, act_mode)
+    return {
+        "da_cost": float(comb.cost),
+        "da_adders": int(sum(op.opcode in (0, 1, 4, 11) for op in comb.ops)),
+        "da_depth": float(comb.latency[1]),
+        "da_ops": len(comb.ops),
+        "act_modes": modes,
     }

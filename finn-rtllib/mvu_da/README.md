@@ -70,6 +70,55 @@ Per-layer configuration:
 }
 ```
 
+## Fused unrolled layers (`fuse_unrolled_layers`)
+
+Consecutive unrolled layers each get a DA core of their own, with a stream,
+a FIFO and the flow control of `mvu_da_axi` between them, registers at both
+ends of every core, and a Thresholding node for every activation. With the
+build option `fuse_unrolled_layers: true` (on top of `enable_da_mvau`),
+`FuseUnrolledLayers` replaces every chain of them by one `FusedLayers_rtl`
+node that computes the whole chain in one adder graph:
+
+* A chain starts at an MVAU on the DA core and takes every following node that
+  is such an MVAU or a `Thresholding_hls`/`Thresholding_rtl` with constant
+  thresholds, as long as each feeds only the next one. A chain of at least two
+  nodes (an MVAU and its thresholds, at least) is fused. A folded layer ends
+  the chain, a folded Thresholding node in it is unrolled.
+* The layers are traced into one graph: the solver shares subexpressions
+  across them, the pipeline registers go wherever the clock target needs them
+  instead of after every layer, and no stream, FIFO or flow control is left in
+  between. Logic that does not reach an output, such as neurons whose
+  outputs are never used, is removed.
+* A threshold layer whose thresholds are equally spaced by a power of two
+  `2**s`, with `2**b - 1` of them, as quantized activations with a
+  power-of-two scale give them, becomes an adder for the offset, a shift by
+  `s` and a saturation to `b` bits (`act_modes: shift`). Any other threshold
+  layer becomes comparators whose thermometer code is turned into the binary
+  count by logic (`compare`), not by adding up the comparisons. Node attribute
+  `act_mode: compare` forces comparators.
+* The fused node takes one input vector and returns one output vector per
+  cycle, as the unrolled layers did, in the stream wrapper of the DA core
+  (`mvu_da_axi_wrapper.v`). Its LUT estimate is the cost of the fused graph.
+  It is solved when it is created; with `estimate_reports` among the outputs,
+  the build writes `report/fused_layers.json` with the fused nodes, how each
+  threshold layer was built, and the cost, adders, depth and pipeline latency
+  of every fused node.
+
+```yaml
+# build.yaml: a network whose layers the folding unrolls
+target_fps: 100000000
+standalone_thresholds: true
+enable_da_mvau: true
+fuse_unrolled_layers: true
+generate_outputs: [estimate_reports, stitched_ip, out_of_context_synth]
+```
+
+`FuseUnrolledLayers(clk_ns, act_mode, max_layers)` can also be applied to a
+model directly, after the folding has been decided and the MVAUs have been
+switched to the DA core (`SpecializeDAMVAU`). The fused graph is solved as a
+whole, which takes longer for long chains of large dense layers; `max_layers`
+limits the nodes per fused node.
+
 ## Node attributes
 
 | Attribute | Default | Meaning |

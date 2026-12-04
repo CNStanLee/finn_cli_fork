@@ -1,0 +1,341 @@
+"""Tests for fusing chains of fully unrolled layers into one adder graph."""
+
+import pytest
+
+import copy
+import json
+import numpy as np
+import qonnx.core.onnx_exec as oxe
+import torch
+from brevitas.export import export_qonnx
+from collections.abc import Iterator
+from onnx import TensorProto, helper
+from pathlib import Path
+from qonnx.core.datatype import DataType
+from qonnx.core.modelwrapper import ModelWrapper
+from qonnx.custom_op.registry import getCustomOp
+from qonnx.util.cleanup import cleanup_model
+
+import finn.builder.build_dataflow as build
+import finn.builder.build_dataflow_config as build_cfg
+from finn.builder.build_dataflow_config import DataflowBuildConfig
+from finn.custom_op.fpgadataflow.rtl.da_codegen import (
+    FusedLayer,
+    build_fused_core,
+    fused_cost_estimate,
+    threshold_shifts,
+)
+from finn.transformation.fpgadataflow.fuse_unrolled_layers import FuseUnrolledLayers
+from finn.transformation.fpgadataflow.set_exec_mode import SetExecMode
+from finn.util.basic import make_build_dir, robust_rmtree
+from tests.fpgadataflow.test_specialize_sparse_mvau import PART, PrunedMLP
+
+
+def spaced_thresholds(channels: int, steps: int, step: int, seed: int = 0) -> np.ndarray:
+    """Return thresholds that are equally spaced by ``step`` from a random offset per channel,
+    shifted by a half so that the hardware has to round them."""
+    rng = np.random.default_rng(seed)
+    offset = rng.integers(-24, 24, (channels, 1))
+    return (offset + np.arange(steps)[None] * step - 0.5).astype(np.float32)
+
+
+def reference(layers: list[FusedLayer], x: np.ndarray, idt: str) -> np.ndarray:
+    """Return the FINN-encoded outputs of the layers for FINN-encoded inputs."""
+    v = 2.0 * x - 1 if idt == "BIPOLAR" else x.astype(np.float64)
+    for layer in layers:
+        if layer.kind == "matmul":
+            v = v @ layer.params
+        else:
+            t = np.broadcast_to(layer.params, (v.shape[1], layer.params.shape[-1]))
+            v = (v[:, :, None] >= t[None]).sum(axis=2) + layer.act_val
+            if layer.odt == DataType["BIPOLAR"]:
+                v = 2 * v - 1
+    if layers[-1].kind == "threshold" and layers[-1].odt == DataType["BIPOLAR"]:
+        v = (v + 1) / 2  # a BIPOLAR output travels as a bit
+    return v
+
+
+def random_matrix(rows: int, cols: int, density: float, seed: int) -> np.ndarray:
+    """Return random 4-bit weights with the given fraction of nonzeros."""
+    rng = np.random.default_rng(seed)
+    return (rng.integers(-7, 8, (rows, cols)) * (rng.random((rows, cols)) < density)).astype(
+        np.float32
+    )
+
+
+# (input datatype, layers, output datatype): chains of different shapes
+CHAINS = {
+    "mlp_shift": (
+        "INT4",
+        lambda: [
+            FusedLayer("matmul", random_matrix(16, 24, 0.5, 0)),
+            FusedLayer("threshold", spaced_thresholds(24, 15, 4), 0, DataType["UINT4"]),
+            FusedLayer("matmul", random_matrix(24, 5, 0.5, 1)),
+        ],
+        "INT16",
+    ),
+    "signed_activation": (
+        "UINT4",
+        lambda: [
+            FusedLayer("matmul", random_matrix(16, 24, 0.5, 2)),
+            FusedLayer("threshold", spaced_thresholds(24, 15, 8, 1), -8, DataType["INT4"]),
+            FusedLayer("matmul", random_matrix(24, 5, 0.5, 3)),
+        ],
+        "INT16",
+    ),
+    "uneven_thresholds": (
+        "INT4",
+        lambda: [
+            FusedLayer("matmul", random_matrix(16, 24, 0.5, 4)),
+            FusedLayer(
+                "threshold",
+                np.sort(np.random.default_rng(5).integers(-40, 40, (24, 7)), axis=1).astype(
+                    np.float32
+                ),
+                0,
+                DataType["UINT3"],
+            ),
+            FusedLayer("matmul", random_matrix(24, 5, 0.5, 6)),
+            FusedLayer("threshold", spaced_thresholds(5, 3, 16, 7), 0, DataType["UINT2"]),
+        ],
+        "UINT2",
+    ),
+    "bipolar": (
+        "BIPOLAR",
+        lambda: [
+            FusedLayer("matmul", random_matrix(16, 24, 0.7, 8)),
+            FusedLayer("threshold", np.zeros((1, 1), dtype=np.float32), 0, DataType["BIPOLAR"]),
+            FusedLayer("matmul", random_matrix(24, 8, 0.7, 9)),
+            FusedLayer("threshold", np.full((8, 1), 2, dtype=np.float32), 0, DataType["BIPOLAR"]),
+        ],
+        "BIPOLAR",
+    ),
+}
+
+
+@pytest.mark.util
+def test_threshold_shifts_finds_power_of_two_steps() -> None:
+    assert np.array_equal(threshold_shifts(spaced_thresholds(4, 15, 4)), [2, 2, 2, 2])
+    mixed = np.concatenate([spaced_thresholds(2, 7, 1), spaced_thresholds(2, 7, 8)])
+    assert np.array_equal(threshold_shifts(mixed), [0, 0, 3, 3])
+    assert threshold_shifts(spaced_thresholds(4, 15, 3)) is None  # not a power of two
+    assert threshold_shifts(spaced_thresholds(4, 14, 4)) is None  # not 2**b - 1 steps
+    assert threshold_shifts(spaced_thresholds(4, 1, 4)) is None  # a comparator is enough
+    uneven = spaced_thresholds(1, 7, 4)
+    uneven[0, 3] += 1
+    assert threshold_shifts(uneven) is None
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("chain", CHAINS.keys())
+@pytest.mark.parametrize("act_mode", ["auto", "compare"])
+def test_fused_core_computes_the_layers(chain: str, act_mode: str) -> None:
+    idt, make_layers, odt = CHAINS[chain]
+    layers = make_layers()
+    mw = layers[0].params.shape[0]
+    core = build_fused_core(
+        layers, DataType[idt], DataType[odt], mw, f"fused_{chain}", clk_ns=5.0, act_mode=act_mode
+    )
+    rng = np.random.default_rng(10)
+    dt = DataType[idt]
+    lo, hi = (0, 1) if idt == "BIPOLAR" else (dt.min(), dt.max())
+    x = rng.integers(lo, hi + 1, (2000, mw)).astype(np.float64)
+    assert np.array_equal(core.golden(x), reference(layers, x, idt))
+    # threshold layers become shifts exactly where their thresholds allow it
+    thresholds = [layer for layer in layers if layer.kind == "threshold"]
+    assert core.act_modes == [
+        "shift" if act_mode == "auto" and threshold_shifts(layer.params) is not None else "compare"
+        for layer in thresholds
+    ]
+    assert core.mw == mw and core.latency_cycles >= 1
+    assert all(name.startswith(f"fused_{chain}") for name in core.files)
+
+
+@pytest.mark.fpgadataflow
+def test_shifts_are_cheaper_than_comparators() -> None:
+    layers = CHAINS["mlp_shift"][1]()
+    shift = fused_cost_estimate(layers, DataType["INT4"], 16, act_mode="auto")
+    compare = fused_cost_estimate(layers, DataType["INT4"], 16, act_mode="compare")
+    assert shift["act_modes"] == ["shift"] and compare["act_modes"] == ["compare"]
+    assert shift["da_depth"] < compare["da_depth"]
+
+
+@pytest.fixture
+def build_dir() -> Iterator[Path]:
+    """Provide a scratch directory for a build."""
+    path = make_build_dir("test_fuse_unrolled_layers_")
+    yield Path(path)
+    robust_rmtree(path)
+
+
+def export_mlp(directory: Path) -> Path:
+    """Export the pruned MLP of the sparse MVAU tests without a TopK at its end."""
+    torch.manual_seed(0)
+    network = PrunedMLP().eval()
+    generator = torch.Generator().manual_seed(1)
+    for name, amount in {"fc1": 0.9, "fc2": 0.5}.items():
+        weight = getattr(network, name).weight
+        weight.data *= torch.rand(weight.shape, generator=generator) >= amount
+    raw = directory / "mlp_raw.onnx"
+    export_qonnx(network, torch.zeros(1, 64), str(raw))
+    model = cleanup_model(ModelWrapper(str(raw)))
+    model.set_tensor_datatype(model.graph.input[0].name, DataType["UINT4"])
+    model.save(str(directory / "mlp.onnx"))
+    return directory / "mlp.onnx"
+
+
+def build_mlp(build_dir: Path, folding: dict, **options: object) -> tuple[ModelWrapper, Path]:
+    """Build the MLP to its estimates with the folding and return the dataflow model before
+    and after the folding steps, and the report directory."""
+    build_dir.mkdir(parents=True, exist_ok=True)
+    folding_config_file = build_dir / "folding_config.json"
+    folding_config_file.write_text(json.dumps({"Defaults": {}, **folding}))
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=5.0,
+        fpga_part=PART,
+        standalone_thresholds=True,
+        folding_config_file=folding_config_file,
+        steps=build_cfg.estimate_only_dataflow_steps,
+        generate_outputs=[build_cfg.DataflowOutputType.ESTIMATE_REPORTS],
+        save_intermediate_models=True,
+        enable_da_mvau=True,
+        **options,
+    )
+    assert build.build_dataflow_cfg(str(export_mlp(build_dir)), cfg) == 0
+    intermediate = build_dir / "output" / "intermediate_models"
+    return (
+        ModelWrapper(str(intermediate / "step_generate_estimate_reports.onnx")),
+        build_dir / "output" / "report",
+    )
+
+
+UNROLLED = {
+    "MVAU_rtl_0": {"PE": 32, "SIMD": 64},
+    "MVAU_rtl_1": {"PE": 16, "SIMD": 32},
+    "MVAU_rtl_2": {"PE": 10, "SIMD": 16},
+}
+
+
+def without_output_scale(model: ModelWrapper) -> ModelWrapper:
+    """Return the model without the multiplication by the output scale at its end, which
+    FINN+ maps to an HLS node that Python cannot execute."""
+    model = ModelWrapper(copy.deepcopy(model.model))
+    last = model.graph.node[-1]
+    if last.op_type.startswith("ElementwiseMul"):
+        tensor = last.input[0]
+        shape = model.get_tensor_shape(tensor)
+        model.graph.node.remove(last)
+        model.graph.output.remove(model.graph.output[0])
+        for vi in [vi for vi in model.graph.value_info if vi.name == tensor]:
+            model.graph.value_info.remove(vi)
+        model.graph.output.append(helper.make_tensor_value_info(tensor, TensorProto.FLOAT, shape))
+    return model
+
+
+def op_types(model: ModelWrapper) -> list[str]:
+    """Return the op types of the nodes of a dataflow model without its output scale."""
+    return [n.op_type for n in without_output_scale(model).graph.node]
+
+
+def run(model: ModelWrapper, x: np.ndarray) -> np.ndarray:
+    """Execute a dataflow model without its output scale in Python."""
+    model = without_output_scale(model).transform(SetExecMode("cppsim"))
+    name = model.graph.input[0].name
+    return oxe.execute_onnx(model, {name: x})[model.graph.output[0].name]
+
+
+@pytest.mark.fpgadataflow
+def test_build_fuses_the_unrolled_mlp(build_dir: Path) -> None:
+    unfused, _ = build_mlp(build_dir / "a", UNROLLED)
+    fused, report_dir = build_mlp(build_dir / "b", UNROLLED, fuse_unrolled_layers=True)
+    assert op_types(unfused).count("MVAU_rtl") == 3
+    assert op_types(fused) == ["FusedLayers_rtl"]
+    inst = getCustomOp(fused.graph.node[0])
+    assert list(inst.get_nodeattr("layer_kinds")) == ["matmul", "threshold"] * 2 + ["matmul"]
+    assert len(inst.get_nodeattr("fused_nodes")) == 5
+    assert inst.get_nodeattr("da_cost") > 0 and inst.get_exp_cycles() == 1
+    report = json.loads((report_dir / "fused_layers.json").read_text())
+    assert report[fused.graph.node[0].name]["layer_kinds"] == list(inst.get_nodeattr("layer_kinds"))
+    # the fused node computes what the layers did
+    rng = np.random.default_rng(0)
+    for _ in range(5):
+        x = rng.integers(0, 16, (1, 64)).astype(np.float32)
+        assert np.array_equal(run(fused, x), run(unfused, x))
+    # and its adder graph computes the same, bit for bit
+    layers = inst.get_layers(fused)
+    x = rng.integers(0, 16, (500, 64)).astype(np.float64)
+    core = build_fused_core(
+        layers, inst.get_input_datatype(), inst.get_output_datatype(), 64, "check", clk_ns=5.0
+    )
+    assert np.array_equal(core.golden(x), reference(layers, x, "UINT4"))
+
+
+@pytest.mark.fpgadataflow
+def test_fusion_stops_at_a_folded_layer(build_dir: Path) -> None:
+    folding = {**UNROLLED, "MVAU_rtl_2": {"PE": 2, "SIMD": 16}}
+    fused, _ = build_mlp(build_dir, folding, fuse_unrolled_layers=True)
+    assert op_types(fused) == ["FusedLayers_rtl", "MVAU_rtl"]
+    assert getCustomOp(fused.graph.node[1]).get_nodeattr("mem_mode") != "internal_embedded"
+    assert list(getCustomOp(fused.graph.node[0]).get_nodeattr("layer_kinds")) == [
+        "matmul",
+        "threshold",
+        "matmul",
+        "threshold",
+    ]
+
+
+@pytest.mark.fpgadataflow
+def test_fuse_unrolled_layers_leaves_lone_layers(build_dir: Path) -> None:
+    # the middle layer folded: the first layer still fuses with its thresholds, the last
+    # one stays alone, behind the thresholds of the folded layer
+    folding = {**UNROLLED, "MVAU_rtl_1": {"PE": 2, "SIMD": 8}}
+    unfused, _ = build_mlp(build_dir / "a", folding)
+    fused, _ = build_mlp(build_dir / "b", folding, fuse_unrolled_layers=True)
+    assert op_types(fused) == ["FusedLayers_rtl", "MVAU_rtl", "Thresholding_rtl", "MVAU_rtl"]
+    assert getCustomOp(fused.graph.node[3]).get_nodeattr("mem_mode") == "internal_embedded"
+    # a second pass changes nothing
+    again = fused.transform(FuseUnrolledLayers())
+    assert [n.op_type for n in again.graph.node] == [n.op_type for n in fused.graph.node]
+    rng = np.random.default_rng(1)
+    x = rng.integers(0, 16, (1, 64)).astype(np.float32)
+    assert np.array_equal(run(fused, x), run(unfused, x))
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.slow
+@pytest.mark.vivado
+@pytest.mark.parametrize("act_mode", ["auto", "compare"])
+def test_fused_node_rtlsim(act_mode: str, build_dir: Path) -> None:
+    """The RTL simulation of the fused MLP computes what the layers did, one input vector
+    per cycle after the latency of its pipeline."""
+    from finn.transformation.fpgadataflow.hlssynth_ip import HLSSynthIP
+    from finn.transformation.fpgadataflow.prepare_ip import PrepareIP
+    from finn.transformation.fpgadataflow.prepare_rtlsim import PrepareRTLSim
+
+    unfused, _ = build_mlp(build_dir / "a", UNROLLED)
+    fused, _ = build_mlp(build_dir / "b", UNROLLED, fuse_unrolled_layers=True)
+    fused = without_output_scale(fused)
+    getCustomOp(fused.graph.node[0]).set_nodeattr("act_mode", act_mode)
+    fused = fused.transform(SetExecMode("rtlsim"))
+    fused = fused.transform(PrepareIP(PART, 5.0))
+    fused = fused.transform(HLSSynthIP())
+    fused = fused.transform(PrepareRTLSim())
+    node = fused.graph.node[0]
+    inst = getCustomOp(node)
+    kinds = inst.get_nodeattr("layer_kinds")
+    assert list(inst.get_nodeattr("act_modes")) == [
+        "shift"
+        if act_mode == "auto" and threshold_shifts(fused.get_initializer(t)) is not None
+        else "compare"
+        for t, kind in zip(node.input[1:], kinds, strict=True)
+        if kind == "threshold"
+    ]
+    rng = np.random.default_rng(2)
+    name = fused.graph.input[0].name
+    for _ in range(3):
+        x = rng.integers(0, 16, (1, 64)).astype(np.float32)
+        got = oxe.execute_onnx(fused, {name: x})[fused.graph.output[0].name]
+        assert np.array_equal(got, run(unfused, x))
+    latency = inst.get_nodeattr("da_latency_cycles")
+    assert 0 < inst.get_nodeattr("cycles_rtlsim") <= latency + 8
