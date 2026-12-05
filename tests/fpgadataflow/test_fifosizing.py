@@ -389,6 +389,69 @@ def test_fifosizing_linear(topology: Literal["tfc", "cnv"]) -> None:
 @pytest.mark.slow
 @pytest.mark.vivado
 @pytest.mark.fpgadataflow
+def test_fifosizing_throttled_peak() -> None:
+    """Size the FIFOs of TFC by the peak occupancies of a throttled initial simulation, without
+    the search (fifosim_input_throttle, fifosim_minimize=False), and check the depths and the
+    throughput measured by rtlsim with an unthrottled input."""
+    tmp_output_dir = fetch_test_model("tfc")
+    cfg = build_cfg.DataflowBuildConfig(
+        output_dir=tmp_output_dir,
+        auto_fifo_depths=True,
+        fifosim_input_throttle=True,
+        fifosim_minimize=False,
+        target_fps=10000,
+        synth_clk_period_ns=10.0,
+        board="Pynq-Z1",
+        generate_outputs=[
+            build_cfg.DataflowOutputType.ESTIMATE_REPORTS,
+            build_cfg.DataflowOutputType.RTLSIM_PERFORMANCE,
+        ],
+        steps=[
+            "step_qonnx_to_finn",
+            "step_tidy_up",
+            "step_streamline",
+            "step_convert_to_hw",
+            "step_create_dataflow_partition",
+            "step_specialize_layers",
+            "step_target_fps_parallelization",
+            "step_apply_folding_config",
+            "step_minimize_bit_width",
+            "step_generate_estimate_reports",
+            "step_generate_hardware",
+            "step_measure_rtlsim_performance",
+        ],
+    )
+    build.build_dataflow_cfg(str(tmp_output_dir / "model.onnx"), cfg)
+
+    with (tmp_output_dir / "report/fifo_sizing.json").open() as f:
+        fifo_sizing_report = json.load(f)
+    # The search (test_fifosizing_linear) gives the DWC -> MVAU_hls_0 FIFO 160 entries and
+    # StreamingFIFO_rtl_4 32; paced at the rate of MVAU_hls_0 the peak occupancies are 101
+    # and 34, at the same rtlsim interval (checked below).
+    assert fifo_sizing_report["fifo_depths"] == {
+        "StreamingFIFO_rtl_0": 2,
+        "StreamingFIFO_rtl_1": 32,
+        "StreamingFIFO_rtl_2": 32,
+        "StreamingFIFO_rtl_3": 101,
+        "StreamingFIFO_rtl_4": 34,
+        "StreamingFIFO_rtl_5": 32,
+        "StreamingFIFO_rtl_6": 32,
+        "StreamingFIFO_rtl_7": 32,
+        "StreamingFIFO_rtl_8": 32,
+        "StreamingFIFO_rtl_9": 32,
+    }
+    with (tmp_output_dir / "report/estimate_network_performance.json").open() as f:
+        estimate = json.load(f)
+    with (tmp_output_dir / "report/rtlsim_performance.json").open() as f:
+        rtlsim = json.load(f)
+    # 7175 cycles per frame against 7168 for the slowest layer, as with the search
+    assert rtlsim[0]["intervals"][0] <= estimate["max_cycles"] * 1.01
+    shutil.rmtree(tmp_output_dir)
+
+
+@pytest.mark.slow
+@pytest.mark.vivado
+@pytest.mark.fpgadataflow
 def test_fifosizing_multi_io() -> None:
     """Construct small onnx graph with addstreams, followed by duplicate streams
     to have test model with multiple inputs and multiple outputs."""
