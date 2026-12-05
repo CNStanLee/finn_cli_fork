@@ -425,10 +425,9 @@ def test_fifosizing_throttled_peak() -> None:
 
     with (tmp_output_dir / "report/fifo_sizing.json").open() as f:
         fifo_sizing_report = json.load(f)
-    # The search (test_fifosizing_linear) gives the DWC -> MVAU_hls_0 FIFO 160 entries, so that
-    # the next 112-word input vector is buffered when MVAU_hls_0 starts a frame. Paced at the
-    # rate of MVAU_hls_0 the vector arrives just in time instead, which costs a few cycles per
-    # frame (checked below).
+    # The search (test_fifosizing_linear) gives the DWC -> MVAU_hls_0 FIFO 160 entries and
+    # StreamingFIFO_rtl_4 32; paced at the rate of MVAU_hls_0 the peak occupancies are 101
+    # and 34, at the same rtlsim interval (checked below).
     assert fifo_sizing_report["fifo_depths"] == {
         "StreamingFIFO_rtl_0": 2,
         "StreamingFIFO_rtl_1": 32,
@@ -445,7 +444,7 @@ def test_fifosizing_throttled_peak() -> None:
         estimate = json.load(f)
     with (tmp_output_dir / "report/rtlsim_performance.json").open() as f:
         rtlsim = json.load(f)
-    # 7175 cycles per frame against 7168 for the slowest layer
+    # 7175 cycles per frame against 7168 for the slowest layer, as with the search
     assert rtlsim[0]["intervals"][0] <= estimate["max_cycles"] * 1.01
     shutil.rmtree(tmp_output_dir)
 
