@@ -81,6 +81,36 @@ def nlohmann_json_cmake_flag() -> str:
 FUNC_SYNTH_JOBS_PER_NODE = 2
 
 
+def available_memory_gib(
+    proc_cgroup: Path = Path("/proc/self/cgroup"), cgroup_root: Path = Path("/sys/fs/cgroup")
+) -> float:
+    """Return the memory this process can still allocate, in GiB.
+
+    This is the system's available memory (free memory plus the page cache that can be
+    reclaimed; free memory alone is close to zero on a machine that has run a few builds),
+    or less if a cgroup v2 memory limit of this process or of one of its parent groups leaves
+    less (e.g. a container or a systemd scope with MemoryMax).
+    """
+    available = psutil.virtual_memory().available
+    try:
+        lines = proc_cgroup.read_text().splitlines()
+    except OSError:
+        lines = []
+    rel = next((line[3:] for line in lines if line.startswith("0::")), None)
+    if rel is not None:
+        group = cgroup_root / rel.lstrip("/")
+        while group != cgroup_root and group.is_relative_to(cgroup_root):
+            try:
+                limit = (group / "memory.max").read_text().strip()
+                if limit != "max":
+                    used = int((group / "memory.current").read_text())
+                    available = min(available, max(0, int(limit) - used))
+            except (OSError, ValueError):
+                pass
+            group = group.parent
+    return available / 1024**3
+
+
 class SimulationType(str, Enum):
     """Type of simulation."""
 
@@ -1308,8 +1338,9 @@ class SimulationBuilder:
                 f"{synth_workers} workers based on allocation."
             )
         else:
+            mem_gib = available_memory_gib()
             synth_workers = min(
-                max(1, cast("int", (psutil.virtual_memory().free / 1024 / 1024 / 1024) // 10)),
+                max(1, int(mem_gib // 10)),
                 int(os.environ.get("NUM_DEFAULT_WORKERS", len(self.model.graph.node))),
             )  # 10GB per synthesis
             if not functional_sim:
@@ -1318,6 +1349,10 @@ class SimulationBuilder:
                 synth_workers = int(
                     os.environ.get("NUM_DEFAULT_WORKERS", len(self.model.graph.node))
                 )
+            log.info(
+                f"[BuildSimulation] Using {synth_workers} workers "
+                f"({mem_gib:.0f} GiB of memory available)."
+            )
 
         # Build (stitched IP, cmake, make) all sims in parallel and return paths to
         # the compiled executables
