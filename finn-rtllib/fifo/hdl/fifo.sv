@@ -34,8 +34,11 @@
  *****************************************************************************/
 
 module fifo #(
-	int unsigned  DEPTH,
-	int unsigned  DATA_WIDTH,
+	// The defaults are never used, every instance sets both parameters. Without them
+	// Vivado (2022.2) cannot resolve the parameters of the recursive output queue of
+	// the URAM path (Synth 8-521), so that no FIFO deeper than 2028 synthesizes.
+	int unsigned  DEPTH = 2,
+	int unsigned  DATA_WIDTH = 1,
 	parameter  RAM_STYLE = "auto"	// "auto", "shift", "distributed", "block", "ultra"
 )(
 	input	logic  clk,
