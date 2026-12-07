@@ -629,7 +629,10 @@ class ScaledDotProductAttention_hls(ScaledDotProductAttention, HLSBackend):
             # Note: Assumes "Attention" to be aliased and configured in defines
             # Note: Assumes parameters to be generated in 'generate_params' and
             #   made available via include/defines before.
-            "Attention attention {",
+            # Note: Static, so that the thresholds are copied in once and the
+            #   arrays can be bound as ROMs: Vitis HLS 2022.2 rejects the stores
+            #   of a local object's constructor into a ROM_2P array (SCHED 204-42)
+            "static Attention attention {",
             "    act_qk_matmul, act_av_matmul, act_a_softmax, dequant_softmax",
             "};",
             # Insert some more pragmas here to be able to configure
