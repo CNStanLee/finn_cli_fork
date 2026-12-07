@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, cast
 # Configuration for FINN dataflow builds passed through the build steps by the
 # FINN frontend
 from finn.builder.build_dataflow_config import DataflowBuildConfig
+from finn.builder.build_dataflow_steps import specialize_sparse_mvau_for_target
 from finn.transformation.fpgadataflow.attention import InferScaledDotProductAttention
 
 # ONNX operator to FINN HWCustomOp conversion steps, also inferring custom-ops
@@ -384,6 +385,12 @@ def step_set_folding(model: ModelWrapper, cfg: DataflowBuildConfig) -> ModelWrap
                 for key, value in config[node.name].items():
                     # Set the nodes attribute to the option value
                     inst.set_nodeattr(key, value)
+
+    # Layers with sparse weights may take the sparse RTL MVU: chosen last, so that the
+    # folding configuration above sets the defaults of the dense layers they replace
+    # (resType "dsp" there gives the sparse MVU DSP multipliers as well)
+    if cfg.enable_sparse_mvau:
+        model = specialize_sparse_mvau_for_target(model, cfg, target_cycles_per_frame)
 
     # Model with applied auto and manual folding configuration
     return model

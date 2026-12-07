@@ -133,7 +133,11 @@ Layer selection is **opt-in**, in one of two ways:
     achieved and gain `sparse_mvau_min_speedup`, the sparse variant gets the
     one with the lowest estimate, and it only replaces a layer that is
     estimated to need at least as much. The throughput of the network stays
-    the same.
+    the same. The transformer flow
+    (`finn.builder.custom_step_library.transformer_adhoc.step_set_folding`)
+    does the same after its folding YAML has been applied: the sparse layers
+    keep the `resType` the YAML gives the dense `MVAU_rtl` (`dsp` gives them
+    DSP multipliers, `auto` or `lut` LUT multipliers).
   * A folding from `folding_config_file` (`step_apply_folding_config`) is
     never changed, nor is the folding of the model if neither a
     `folding_config_file` nor `target_fps` is given. The gain is then how many

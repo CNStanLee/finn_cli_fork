@@ -1449,6 +1449,44 @@ def step_transpose_decomposition(model: ModelWrapper, cfg: DataflowBuildConfig) 
     return model
 
 
+def specialize_sparse_mvau_for_target(
+    model: ModelWrapper, cfg: DataflowBuildConfig, target_cycles_per_frame: int
+) -> ModelWrapper:
+    """Turn the MVAUs whose sparse weights are cheaper on the sparse RTL MVU into it,
+    after the folding for a throughput target has been set.
+
+    The dense folding sets the throughput of the network, which is often higher than the
+    target as the folding factors have to divide the layer sizes. Layers with sparse
+    weights reach it with fewer multipliers on the sparse RTL MVU, so they are folded anew
+    for the cycles per frame that the dense folding achieved: the network never gets slower
+    by this. A layer keeps its dense implementation if no folding of the sparse one is
+    estimated to be cheaper. The sparse layers keep the other attributes of the dense
+    layer, ``resType`` among them: ``dsp`` gives the sparse MVU DSP multipliers, ``auto``
+    or ``lut`` LUT multipliers.
+
+    Args:
+        model: Model with the folding of every layer set.
+        cfg: Build configuration (``sparse_mvau_*`` options, part and ``mvau_wwidth_max``).
+        target_cycles_per_frame: Cycles per frame of the throughput target, used if the
+            model has no layer with estimated cycles.
+
+    Returns:
+        The model with the sparse layers and the cycles of every layer annotated.
+    """
+    achieved_cycles = max(model.analysis(exp_cycles_per_layer).values(), default=0)
+    model = model.transform(
+        SpecializeSparseMVAU(
+            cfg.sparse_mvau_min_speedup,
+            target_cycles_per_frame=achieved_cycles or target_cycles_per_frame,
+            mvau_wwidth_max=cfg.mvau_wwidth_max,
+            fpgapart=cfg._resolve_fpga_part(),
+            regroup=cfg.sparse_mvau_regroup,
+            short_index=cfg.sparse_mvau_short_index,
+        )
+    )
+    return model.transform(AnnotateCycles())
+
+
 @register_build_dataflow_step()
 def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfig) -> ModelWrapper:
     """If target_fps was specified, use the SetFolding transformation to determine
@@ -1466,23 +1504,7 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
             apply_to_subgraphs=True,
         )
         if cfg.enable_sparse_mvau:
-            # The dense folding sets the throughput of the network, which is often higher
-            # than the target as the folding factors have to divide the layer sizes.
-            # Layers with sparse weights reach it with fewer multipliers on the sparse RTL
-            # MVU, so they are folded anew for the cycles per frame that the dense folding
-            # achieved: the network never gets slower by this.
-            achieved_cycles = max(model.analysis(exp_cycles_per_layer).values(), default=0)
-            model = model.transform(
-                SpecializeSparseMVAU(
-                    cfg.sparse_mvau_min_speedup,
-                    target_cycles_per_frame=achieved_cycles or target_cycles_per_frame,
-                    mvau_wwidth_max=cfg.mvau_wwidth_max,
-                    fpgapart=cfg._resolve_fpga_part(),
-                    regroup=cfg.sparse_mvau_regroup,
-                    short_index=cfg.sparse_mvau_short_index,
-                )
-            )
-            model = model.transform(AnnotateCycles())
+            model = specialize_sparse_mvau_for_target(model, cfg, target_cycles_per_frame)
         if cfg.enable_da_mvau and cfg.da_mvau_unroll:
             # A layer with few nonzero weights can take fewer resources as an adder graph
             # of the fully unrolled layer than folded, dense or sparse: the solver tells
