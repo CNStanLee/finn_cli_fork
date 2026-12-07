@@ -1281,6 +1281,26 @@ class SimulationBuilder:
                 silent=with_live_display,
             )
 
+        def _build_with_retry(
+            node_index: int,
+            total_nodes: int,
+            build_dir: Path,
+        ) -> Any:
+            """Build the simulation of a node, and once more if the first attempt fails.
+
+            Vivado occasionally crashes while it packages the stitched IP of a node (a
+            segfault in its IP cache check). The node is then left without a wrapper, and the
+            whole build would fail once all other nodes are done.
+            """
+            try:
+                return _build(node_index, total_nodes, build_dir)
+            except FINNUserError as e:
+                log.warning(
+                    "[BuildSimulation] Building the simulation of "
+                    f"{self.model.graph.node[node_index].name} failed, trying once more: {e}"
+                )
+                return _build(node_index, total_nodes, build_dir)
+
         nodes = (
             [n for n in self.model.graph.node if "FIFO" not in n.op_type]
             if self.performance_sim
@@ -1370,7 +1390,7 @@ class SimulationBuilder:
                 if "FIFO" in node_name:
                     continue
                 futures[i] = pool.submit(
-                    _build,
+                    _build_with_retry,
                     i,
                     len(self.model.graph.node) - 1,
                     Path(make_build_dir(f"rtlsim_{node_name}_")),
