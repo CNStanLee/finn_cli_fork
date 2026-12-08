@@ -1,0 +1,33 @@
+[2026-12-07 14:46:22,047]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/est/dense@10000/FINN_TMP
+[2026-12-07 14:46:22,047]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/est/dense@10000/output
+[2026-12-07 14:46:22,047]INFO:Build log is at /mnt/data6/finn_plus_work/accuracy/unsw/est/dense@10000/output/build_dataflow.log
+[2026-12-07 14:46:22,047]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/cybsec/unsw_nb15-mlp-w2a2.onnx
+[2026-12-07 14:46:22,048]INFO:Running step: step_qonnx_to_finn [1/12]
+[2026-12-07 14:46:22,071]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 17. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-07 14:46:22,141]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-07 14:46:22,164]INFO:Running step: step_tidy_up [2/12]
+[2026-12-07 14:46:22,180]INFO:Running step: step_streamline [3/12]
+[2026-12-07 14:46:22,767]INFO:Running step: step_convert_to_hw [4/12]
+[2026-12-07 14:46:22,767]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-07 14:46:22,767]INFO:Converting threshold layers (standalone)...
+[2026-12-07 14:46:22,768]INFO:Converting quantized matmul layers...
+[2026-12-07 14:46:22,770]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-07 14:46:22,775]INFO:Running step: step_minimize_bit_width_initial [5/12]
+[2026-12-07 14:46:22,777]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT9
+[2026-12-07 14:46:22,779]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT8
+[2026-12-07 14:46:22,780]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT7
+[2026-12-07 14:46:22,782]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-07 14:46:22,794]INFO:Running step: step_create_dataflow_partition [6/12]
+[2026-12-07 14:46:22,797]INFO:Running step: step_specialize_layers [7/12]
+[2026-12-07 14:46:22,800]INFO:Running step: step_target_fps_parallelization [8/12]
+[2026-12-07 14:46:22,804]INFO:Running step: step_apply_folding_config [9/12]
+[2026-12-07 14:46:22,805]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-07 14:46:22,805]INFO:Running step: step_minimize_bit_width [10/12]
+[2026-12-07 14:46:22,821]INFO:Running step: step_transpose_decomposition [11/12]
+[2026-12-07 14:46:22,821]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-07 14:46:22,821]INFO:Running step: step_generate_estimate_reports [12/12]
+[2026-12-07 14:46:22,848]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

@@ -1,0 +1,21 @@
+# Smoke test for the docker-less FINN+ flow: TFC-w1a1 (MNIST MLP) from tests/example_data.
+# Stops after the stitched IP and its RTL simulation; no out-of-context synthesis or bitfile.
+output_dir: output_tfc_w1a1
+board: AUP-ZU3_8GB
+shell_flow_type: vivado_zynq
+synth_clk_period_ns: 10.0
+target_fps: 100000
+mvau_wwidth_max: 10000
+standalone_thresholds: false
+specialize_layers_config_file: specialize_layers_config.json
+save_intermediate_models: true
+verify_steps:
+  - initial_python
+  - streamlined_python
+  - folded_hls_cppsim
+  - node_by_node_rtlsim
+  - stitched_ip_rtlsim
+generate_outputs:
+  - estimate_reports
+  - stitched_ip
+  - rtlsim_performance

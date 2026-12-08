@@ -1,0 +1,2463 @@
+#-----------------------------------------------------------
+# Vivado v2022.2 (64-bit)
+# SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+# IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+# Start of session at: Fri Dec  4 10:41:33 2026
+# Process ID: 3288860
+# Current directory: /mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn/viv
+# Command line: vivado -mode batch -nojournal -log vivado.log -source /mnt/data6/finn_plus_work/latency/synth.tcl -tclargs /mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn top clk /mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/files.txt 5.0
+# Log file: /mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn/viv/vivado.log
+# Journal file: 
+# Running On: changhong-Dell-Pro-Max-Tower-T2-FCT2250, OS: Linux, CPU Frequency: 5120.867 MHz, CPU Physical cores: 20, Host memory: 66845 MB
+#-----------------------------------------------------------
+source /mnt/data6/finn_plus_work/latency/synth.tcl
+# lassign $argv dir top clk flist period
+# if {$period eq ""} { set period 5.0 }
+# set f [open $flist r]
+# foreach s [split [read $f] "\n"] {
+# 	if {$s eq ""} continue
+# 	if {[string match *.vh $s] || [string match *.svh $s]} continue
+# 	if {[string match *.sv $s]} { read_verilog -sv $s } else { read_verilog $s }
+# }
+# close $f
+# set xdc $dir/clk.xdc
+# set f [open $xdc w]
+# puts $f "create_clock -name clk -period $period \[get_ports $clk\]"
+# close $f
+# read_xdc -mode out_of_context $xdc
+# synth_design -top $top -part xczu7ev-ffvc1156-2-e -mode out_of_context
+Command: synth_design -top top -part xczu7ev-ffvc1156-2-e -mode out_of_context
+Starting synth_design
+Attempting to get a license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 4 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 3289080
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 2582.199 ; gain = 240.801 ; free physical = 9890 ; free virtual = 37860
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3550.598; parent = 2585.172; children = 965.426
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'top' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/top.sv:1]
+INFO: [Synth 8-6157] synthesizing module 'fused_wrapper' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_wrapper.v:3]
+INFO: [Synth 8-6157] synthesizing module 'fused' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused.v:3]
+INFO: [Synth 8-6157] synthesizing module 'logic0' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/logic0.v:3]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 2 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized0' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 2 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: -1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized0' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized1' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 2 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized1' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized2' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 2 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized2' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized3' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 2 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized3' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:98]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized0' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 2 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:149]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized0' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized1' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 2 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 2 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 3 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:98]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized1' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized2' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized2' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized3' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:149]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized3' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized4' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized4' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized5' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 2 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:98]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized5' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized6' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 2 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 2 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized6' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized7' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 2 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:149]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized7' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized8' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 2 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 2 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized8' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized9' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 4 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:98]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized9' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'table_82aa8d2d_0caf_46d1_a2ea_33d9b6acffed' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:4]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'table_82aa8d2d_0caf_46d1_a2ea_33d9b6acffed' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:4]
+INFO: [Synth 8-6157] synthesizing module 'table_105bb425_220c_4c08_8480_1b5fd6288aa9' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:74]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:75]
+INFO: [Synth 8-6155] done synthesizing module 'table_105bb425_220c_4c08_8480_1b5fd6288aa9' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:74]
+INFO: [Synth 8-6157] synthesizing module 'table_34c82cee_b5f9_41e5_af49_b39f7476711c' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:144]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:145]
+INFO: [Synth 8-6155] done synthesizing module 'table_34c82cee_b5f9_41e5_af49_b39f7476711c' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:144]
+INFO: [Synth 8-6157] synthesizing module 'table_d53812d9_daab_4b53_af3a_77c471f96f80' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:214]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:215]
+INFO: [Synth 8-6155] done synthesizing module 'table_d53812d9_daab_4b53_af3a_77c471f96f80' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:214]
+INFO: [Synth 8-6157] synthesizing module 'table_7d190391_2186_4222_9398_7b0855e067fe' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:284]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:285]
+INFO: [Synth 8-6155] done synthesizing module 'table_7d190391_2186_4222_9398_7b0855e067fe' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:284]
+INFO: [Synth 8-6157] synthesizing module 'table_4f20ec88_2a39_4f00_a121_2d7b1f5a29e4' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:354]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:355]
+INFO: [Synth 8-6155] done synthesizing module 'table_4f20ec88_2a39_4f00_a121_2d7b1f5a29e4' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:354]
+INFO: [Synth 8-6157] synthesizing module 'table_dd2e85c7_6437_4d0e_aec9_472ce444b60e' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:424]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:425]
+INFO: [Synth 8-6155] done synthesizing module 'table_dd2e85c7_6437_4d0e_aec9_472ce444b60e' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:424]
+INFO: [Synth 8-6157] synthesizing module 'table_6d062828_da5b_4fca_a52e_c7b0fb6a9815' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:494]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:495]
+INFO: [Synth 8-6155] done synthesizing module 'table_6d062828_da5b_4fca_a52e_c7b0fb6a9815' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:494]
+INFO: [Synth 8-6157] synthesizing module 'table_239a8624_9b52_4870_8d12_265866099bd6' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:564]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:565]
+INFO: [Synth 8-6155] done synthesizing module 'table_239a8624_9b52_4870_8d12_265866099bd6' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:564]
+INFO: [Synth 8-6157] synthesizing module 'table_0ec78876_ef97_49f9_9a36_a5d51395ce42' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:634]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:635]
+INFO: [Synth 8-6155] done synthesizing module 'table_0ec78876_ef97_49f9_9a36_a5d51395ce42' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:634]
+INFO: [Synth 8-6157] synthesizing module 'table_09c0bb55_a1c7_440e_9dae_0d2841e090cb' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:704]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:705]
+INFO: [Synth 8-6155] done synthesizing module 'table_09c0bb55_a1c7_440e_9dae_0d2841e090cb' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:704]
+INFO: [Synth 8-6157] synthesizing module 'table_eaa500fd_60f2_40e6_bccd_c3565c57a7e8' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:774]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:775]
+INFO: [Synth 8-6155] done synthesizing module 'table_eaa500fd_60f2_40e6_bccd_c3565c57a7e8' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:774]
+INFO: [Synth 8-6157] synthesizing module 'table_048f7e91_bebd_48d5_a607_2e898ed333e5' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:844]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:845]
+INFO: [Synth 8-6155] done synthesizing module 'table_048f7e91_bebd_48d5_a607_2e898ed333e5' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:844]
+INFO: [Synth 8-6157] synthesizing module 'table_fa2fea31_1fe4_440f_a4c1_255f073aeea0' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:914]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:915]
+INFO: [Synth 8-6155] done synthesizing module 'table_fa2fea31_1fe4_440f_a4c1_255f073aeea0' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:914]
+INFO: [Synth 8-6157] synthesizing module 'table_4da64082_7a1c_4a40_80e7_46cbebfdbeec' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:984]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:985]
+INFO: [Synth 8-6155] done synthesizing module 'table_4da64082_7a1c_4a40_80e7_46cbebfdbeec' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:984]
+INFO: [Synth 8-6157] synthesizing module 'table_d2ed36a2_aac0_4066_8573_ab59b47e8764' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1054]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1055]
+INFO: [Synth 8-6155] done synthesizing module 'table_d2ed36a2_aac0_4066_8573_ab59b47e8764' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1054]
+INFO: [Synth 8-6157] synthesizing module 'table_8f5715f2_d3d4_49b7_8855_18b0f2a0148d' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1124]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1125]
+INFO: [Synth 8-6155] done synthesizing module 'table_8f5715f2_d3d4_49b7_8855_18b0f2a0148d' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1124]
+INFO: [Synth 8-6157] synthesizing module 'table_c361621e_7d71_48eb_a371_42a33d86aa95' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1194]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1195]
+INFO: [Synth 8-6155] done synthesizing module 'table_c361621e_7d71_48eb_a371_42a33d86aa95' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1194]
+INFO: [Synth 8-6157] synthesizing module 'table_9205b51d_a08b_48ad_8f1e_64103b2d7552' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1264]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1265]
+INFO: [Synth 8-6155] done synthesizing module 'table_9205b51d_a08b_48ad_8f1e_64103b2d7552' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1264]
+INFO: [Synth 8-6157] synthesizing module 'table_415d9e97_6fc1_420c_a833_46e49d1a5079' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1334]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1335]
+INFO: [Synth 8-6155] done synthesizing module 'table_415d9e97_6fc1_420c_a833_46e49d1a5079' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1334]
+INFO: [Synth 8-6157] synthesizing module 'table_b255567b_ed22_4d3f_8df7_121ae0fc9d1e' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1404]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1405]
+INFO: [Synth 8-6155] done synthesizing module 'table_b255567b_ed22_4d3f_8df7_121ae0fc9d1e' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1404]
+INFO: [Synth 8-6157] synthesizing module 'table_e1325879_19fd_4ec4_8f8f_f14a14cd9782' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1474]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1475]
+INFO: [Synth 8-6155] done synthesizing module 'table_e1325879_19fd_4ec4_8f8f_f14a14cd9782' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1474]
+INFO: [Synth 8-6157] synthesizing module 'table_94b1cfaa_4f40_47b6_9cc8_d85f700f1681' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1544]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1545]
+INFO: [Synth 8-6155] done synthesizing module 'table_94b1cfaa_4f40_47b6_9cc8_d85f700f1681' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1544]
+INFO: [Synth 8-6157] synthesizing module 'table_8cea1703_3443_4880_9d72_1783a25f9ecc' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1614]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1615]
+INFO: [Synth 8-6155] done synthesizing module 'table_8cea1703_3443_4880_9d72_1783a25f9ecc' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1614]
+INFO: [Synth 8-6157] synthesizing module 'table_5083b860_7f17_4038_a3e8_f3696da94605' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1684]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1685]
+INFO: [Synth 8-6155] done synthesizing module 'table_5083b860_7f17_4038_a3e8_f3696da94605' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1684]
+INFO: [Synth 8-6157] synthesizing module 'table_86208c57_28f8_4bf1_a805_f67b58b32e9f' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1754]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1755]
+INFO: [Synth 8-6155] done synthesizing module 'table_86208c57_28f8_4bf1_a805_f67b58b32e9f' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1754]
+INFO: [Synth 8-6157] synthesizing module 'table_0c2085f3_5048_4c16_8fa0_49de7c67c6db' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1824]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1825]
+INFO: [Synth 8-6155] done synthesizing module 'table_0c2085f3_5048_4c16_8fa0_49de7c67c6db' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1824]
+INFO: [Synth 8-6157] synthesizing module 'table_8057269d_0f2c_4eae_be8f_3a5a881362d5' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1894]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1895]
+INFO: [Synth 8-6155] done synthesizing module 'table_8057269d_0f2c_4eae_be8f_3a5a881362d5' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1894]
+INFO: [Synth 8-6157] synthesizing module 'table_9383c8dd_fc60_43a5_a625_d8b9acc494f5' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1964]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1965]
+INFO: [Synth 8-6155] done synthesizing module 'table_9383c8dd_fc60_43a5_a625_d8b9acc494f5' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:1964]
+INFO: [Synth 8-6157] synthesizing module 'table_cf7e6a12_48a1_4ec8_b8f4_5e51f0dfda34' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2034]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2035]
+INFO: [Synth 8-6155] done synthesizing module 'table_cf7e6a12_48a1_4ec8_b8f4_5e51f0dfda34' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2034]
+INFO: [Synth 8-6157] synthesizing module 'table_90b55cf1_c253_4706_90dd_73e0ccb12bf7' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2104]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2105]
+INFO: [Synth 8-6155] done synthesizing module 'table_90b55cf1_c253_4706_90dd_73e0ccb12bf7' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2104]
+INFO: [Synth 8-6157] synthesizing module 'table_438d53b8_071a_401c_901f_b8410193ca4d' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2174]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2175]
+INFO: [Synth 8-6155] done synthesizing module 'table_438d53b8_071a_401c_901f_b8410193ca4d' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2174]
+INFO: [Synth 8-6157] synthesizing module 'table_bdc697ff_34d4_4508_8ed7_1760aa6fe54e' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2244]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2245]
+INFO: [Synth 8-6155] done synthesizing module 'table_bdc697ff_34d4_4508_8ed7_1760aa6fe54e' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2244]
+INFO: [Synth 8-6157] synthesizing module 'table_09d72457_0738_475c_b5e6_212532a5472d' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2314]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2315]
+INFO: [Synth 8-6155] done synthesizing module 'table_09d72457_0738_475c_b5e6_212532a5472d' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2314]
+INFO: [Synth 8-6157] synthesizing module 'table_8478ba04_250c_4a3b_a678_71fe0158c1fe' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2384]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2385]
+INFO: [Synth 8-6155] done synthesizing module 'table_8478ba04_250c_4a3b_a678_71fe0158c1fe' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2384]
+INFO: [Synth 8-6157] synthesizing module 'table_4d009ca6_d6e8_439f_b9ac_ec5b85304f02' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2454]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2455]
+INFO: [Synth 8-6155] done synthesizing module 'table_4d009ca6_d6e8_439f_b9ac_ec5b85304f02' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2454]
+INFO: [Synth 8-6157] synthesizing module 'table_2933a312_6020_4b9e_b6b0_998fff3c1a99' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2524]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2525]
+INFO: [Synth 8-6155] done synthesizing module 'table_2933a312_6020_4b9e_b6b0_998fff3c1a99' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2524]
+INFO: [Synth 8-6157] synthesizing module 'table_457e8b99_f7c3_4ce6_89f3_b4fadcbb33bc' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2594]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2595]
+INFO: [Synth 8-6155] done synthesizing module 'table_457e8b99_f7c3_4ce6_89f3_b4fadcbb33bc' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2594]
+INFO: [Synth 8-6157] synthesizing module 'table_d66682f0_c339_413a_a3a8_2765b950ba50' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2664]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2665]
+INFO: [Synth 8-6155] done synthesizing module 'table_d66682f0_c339_413a_a3a8_2765b950ba50' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2664]
+INFO: [Synth 8-6157] synthesizing module 'table_f2348aa4_22bf_431b_bb68_82987514b405' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2734]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2735]
+INFO: [Synth 8-6155] done synthesizing module 'table_f2348aa4_22bf_431b_bb68_82987514b405' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2734]
+INFO: [Synth 8-6157] synthesizing module 'table_87a67207_f129_48bd_934c_7d239b32b57f' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2804]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2805]
+INFO: [Synth 8-6155] done synthesizing module 'table_87a67207_f129_48bd_934c_7d239b32b57f' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2804]
+INFO: [Synth 8-6157] synthesizing module 'table_e553f96e_f418_4cba_965c_f59a0025ae96' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2874]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2875]
+INFO: [Synth 8-6155] done synthesizing module 'table_e553f96e_f418_4cba_965c_f59a0025ae96' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2874]
+INFO: [Synth 8-6157] synthesizing module 'table_9ad10516_87e8_4395_90ac_93c4076e2b53' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2944]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2945]
+INFO: [Synth 8-6155] done synthesizing module 'table_9ad10516_87e8_4395_90ac_93c4076e2b53' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:2944]
+INFO: [Synth 8-6157] synthesizing module 'table_7651dc61_afca_4b2f_ae93_e3eb4d839df2' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:3014]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:3015]
+INFO: [Synth 8-6155] done synthesizing module 'table_7651dc61_afca_4b2f_ae93_e3eb4d839df2' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:3014]
+INFO: [Synth 8-6157] synthesizing module 'table_33098e2c_6651_456d_88eb_1bae93534306' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:3084]
+INFO: [Synth 8-226] default block is never used [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:3085]
+INFO: [Synth 8-6155] done synthesizing module 'table_33098e2c_6651_456d_88eb_1bae93534306' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/fused_tables.v:3084]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized10' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 1 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:108]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized10' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized11' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 1 - type: integer 
+	Parameter PAD0 bound to: 2 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 4 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:108]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized11' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized12' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 3 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized12' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized13' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:149]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized13' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized4' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized4' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized5' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized5' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized6' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized6' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized7' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized7' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized8' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized8' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized9' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized9' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized10' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized10' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized11' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 5 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:46]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized11' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized12' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized12' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized14' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 3 - type: integer 
+	Parameter BW_INPUT2 bound to: 4 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:96]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized14' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized15' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:98]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized15' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized16' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 2 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 2 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:96]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized16' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized17' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 4 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 2 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:96]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized17' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized13' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized13' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized14' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized14' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized15' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 5 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized15' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized16' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized16' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized17' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 6 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized17' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized18' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 3 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:147]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:153]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized18' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized18' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 4 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized18' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized19' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 4 - type: integer 
+	Parameter BW_INPUT1 bound to: 7 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:102]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized19' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized20' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:102]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized20' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized19' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized19' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized20' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 8 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized20' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized21' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 1 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:102]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized21' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized21' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized21' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized22' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 5 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized22' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized23' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 5 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: -1 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized23' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'ternary_adder__parameterized22' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 4 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 10 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:96]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized22' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Synth 8-6157] synthesizing module 'shift_adder__parameterized24' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized24' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+INFO: [Synth 8-6155] done synthesizing module 'logic0' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/logic0.v:3]
+INFO: [Synth 8-6157] synthesizing module 'logic1' [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/logic1.v:3]
+INFO: [Common 17-14] Message 'Synth 8-6157' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 7 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 5 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:102]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized23' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized25' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 8 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 2 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+INFO: [Synth 8-6155] done synthesizing module 'shift_adder__parameterized26' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:4]
+	Parameter BW_INPUT0 bound to: 6 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 7 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 4 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 4 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:96]
+INFO: [Synth 8-6155] done synthesizing module 'ternary_adder__parameterized24' (0#1) [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:4]
+INFO: [Common 17-14] Message 'Synth 8-6155' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 6 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 2 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:147]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:153]
+	Parameter BW_INPUT0 bound to: 6 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 4 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 4 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:96]
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 3 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+	Parameter BW_INPUT0 bound to: 2 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 3 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:108]
+	Parameter BW_INPUT0 bound to: 6 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 2 - type: integer 
+	Parameter BW_INPUT1 bound to: 9 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 6 - type: integer 
+	Parameter BW_OUT bound to: 11 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:102]
+	Parameter BW_INPUT0 bound to: 11 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 11 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 3 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 3 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: -1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:46]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: -1 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:153]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:161]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 2 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:110]
+	Parameter BW_INPUT0 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 5 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 4 - type: integer 
+	Parameter BW_INPUT2 bound to: 8 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:108]
+	Parameter BW_INPUT0 bound to: 8 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:38]
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:40]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/shift_adder.v:48]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:159]
+	Parameter BW_INPUT0 bound to: 4 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 3 - type: integer 
+	Parameter SIGNED2 bound to: 0 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:98]
+	Parameter BW_INPUT0 bound to: 2 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 2 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 2 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:159]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:149]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:159]
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 3 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 6 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:149]
+WARNING: [Synth 8-693] zero replication count - replication ignored [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3/ternary_adder.v:155]
+INFO: [Common 17-14] Message 'Synth 8-693' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 5 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 3 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 1 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 4 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 7 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 5 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 8 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 1 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 1 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 9 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 5 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter NEGATE0 bound to: 1 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 6 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 8 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 0 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 8 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 9 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 6 - type: integer 
+	Parameter BW_INPUT1 bound to: 7 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 0 - type: integer 
+	Parameter IS_SUB bound to: 1 - type: integer 
+	Parameter BW_IN bound to: 8 - type: integer 
+	Parameter BW_OUT bound to: 8 - type: integer 
+	Parameter IN_SIGNED bound to: 1 - type: integer 
+	Parameter BW_INPUT0 bound to: 8 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 1 - type: integer 
+	Parameter BW_INPUT1 bound to: 6 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 0 - type: integer 
+	Parameter BW_INPUT2 bound to: 8 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 2 - type: integer 
+	Parameter BW_OUT bound to: 11 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 10 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 0 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 10 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 7 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter NEGATE0 bound to: 0 - type: integer 
+	Parameter PAD0 bound to: 0 - type: integer 
+	Parameter BW_INPUT1 bound to: 7 - type: integer 
+	Parameter SIGNED1 bound to: 1 - type: integer 
+	Parameter NEGATE1 bound to: 1 - type: integer 
+	Parameter PAD1 bound to: 2 - type: integer 
+	Parameter BW_INPUT2 bound to: 7 - type: integer 
+	Parameter SIGNED2 bound to: 1 - type: integer 
+	Parameter NEGATE2 bound to: 0 - type: integer 
+	Parameter PAD2 bound to: 2 - type: integer 
+	Parameter BW_OUT bound to: 11 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter BW_INPUT0 bound to: 11 - type: integer 
+	Parameter BW_INPUT1 bound to: 1 - type: integer 
+	Parameter SIGNED0 bound to: 1 - type: integer 
+	Parameter SIGNED1 bound to: 0 - type: integer 
+	Parameter BW_OUT bound to: 11 - type: integer 
+	Parameter DROP_LSBS bound to: 0 - type: integer 
+	Parameter SHIFT1 bound to: 1 - type: integer 
+	Parameter IS_SUB bound to: 0 - type: integer 
+WARNING: [Synth 8-7129] Port model_inp[591] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[589] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[587] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[585] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[584] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[583] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[582] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[581] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[580] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[578] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[577] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[576] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[575] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[574] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[573] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[572] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[571] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[570] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[569] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[568] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[565] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[564] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[562] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[561] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[559] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[558] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[557] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[556] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[555] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[554] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[553] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[551] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[550] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[549] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[548] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[547] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[546] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[545] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[544] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[543] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[542] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[541] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[540] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[539] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[538] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[537] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[536] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[535] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[534] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[533] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[532] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[531] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[530] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[529] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[528] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[527] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[526] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[525] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[524] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[523] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[522] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[521] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[520] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[519] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[518] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[517] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[516] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[515] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[514] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[513] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[512] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[510] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[509] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[508] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[507] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[506] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[505] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[504] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[503] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[502] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[501] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[500] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[499] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[498] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[494] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[493] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[492] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[491] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[490] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[489] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[488] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[487] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[484] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[481] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[480] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[479] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[478] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[477] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[476] in module fused_wrapper is either unconnected or has no load
+WARNING: [Synth 8-7129] Port model_inp[475] in module fused_wrapper is either unconnected or has no load
+INFO: [Common 17-14] Message 'Synth 8-7129' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 2677.137 ; gain = 335.738 ; free physical = 8797 ; free virtual = 36767
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3642.566; parent = 2677.141; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 2694.949 ; gain = 353.551 ; free physical = 8606 ; free virtual = 36576
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3660.379; parent = 2694.953; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:03 ; elapsed = 00:00:04 . Memory (MB): peak = 2694.949 ; gain = 353.551 ; free physical = 8620 ; free virtual = 36590
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3660.379; parent = 2694.953; children = 965.426
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 2694.949 ; gain = 0.000 ; free physical = 8412 ; free virtual = 36382
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn/clk.xdc]
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn/clk.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2863.668 ; gain = 0.000 ; free physical = 8104 ; free virtual = 36071
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Constraint Validation Runtime : Time (s): cpu = 00:00:00.02 ; elapsed = 00:00:00.03 . Memory (MB): peak = 2863.668 ; gain = 0.000 ; free physical = 8112 ; free virtual = 36079
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 2863.668 ; gain = 522.270 ; free physical = 9142 ; free virtual = 37105
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3797.082; parent = 2831.656; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-6742] Reading net delay rules and data
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 2863.668 ; gain = 522.270 ; free physical = 9079 ; free virtual = 37042
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3797.082; parent = 2831.656; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 2863.668 ; gain = 522.270 ; free physical = 9118 ; free virtual = 37083
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3797.082; parent = 2831.656; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:09 ; elapsed = 00:00:10 . Memory (MB): peak = 2863.668 ; gain = 522.270 ; free physical = 8717 ; free virtual = 36686
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1967.859; parent = 1783.961; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3797.082; parent = 2831.656; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   4 Input   11 Bit       Adders := 1     
+	   2 Input   10 Bit       Adders := 1     
+	   2 Input    9 Bit       Adders := 2     
+	   4 Input    9 Bit       Adders := 2     
+	   3 Input    9 Bit       Adders := 1     
+	   3 Input    8 Bit       Adders := 6     
+	   4 Input    8 Bit       Adders := 5     
+	   2 Input    8 Bit       Adders := 4     
+	   3 Input    7 Bit       Adders := 4     
+	   4 Input    7 Bit       Adders := 5     
+	   2 Input    7 Bit       Adders := 5     
+	   2 Input    6 Bit       Adders := 7     
+	   3 Input    6 Bit       Adders := 8     
+	   4 Input    6 Bit       Adders := 5     
+	   2 Input    5 Bit       Adders := 11    
+	   4 Input    5 Bit       Adders := 2     
+	   3 Input    5 Bit       Adders := 1     
+	   3 Input    4 Bit       Adders := 1     
+	   4 Input    4 Bit       Adders := 5     
+	   2 Input    4 Bit       Adders := 10    
+	   2 Input    3 Bit       Adders := 1     
+	   4 Input    3 Bit       Adders := 4     
+	   3 Input    3 Bit       Adders := 5     
+	   2 Input    2 Bit       Adders := 52    
+	   3 Input    2 Bit       Adders := 2     
+	   4 Input    2 Bit       Adders := 1     
++---Registers : 
+	              129 Bit    Registers := 1     
+	               50 Bit    Registers := 1     
+	               42 Bit    Registers := 1     
+	               11 Bit    Registers := 1     
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1728 (col length:144)
+BRAMs: 624 (col length: RAMB18 144 RAMB36 72)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-7080] Parallel synthesis criteria is not met
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:40 ; elapsed = 00:00:42 . Memory (MB): peak = 2863.668 ; gain = 522.270 ; free physical = 9576 ; free virtual = 37561
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2044.494; parent = 1860.602; children = 183.898
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3797.082; parent = 2831.656; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+ROM: Preliminary Mapping Report
++-------------------------------------------+------------+---------------+----------------+
+|Module Name                                | RTL Object | Depth x Width | Implemented As | 
++-------------------------------------------+------------+---------------+----------------+
+|table_82aa8d2d_0caf_46d1_a2ea_33d9b6acffed | out        | 64x4          | LUT            | 
+|table_105bb425_220c_4c08_8480_1b5fd6288aa9 | out        | 64x5          | LUT            | 
+|table_34c82cee_b5f9_41e5_af49_b39f7476711c | out        | 64x5          | LUT            | 
+|table_d53812d9_daab_4b53_af3a_77c471f96f80 | out        | 64x5          | LUT            | 
+|table_7d190391_2186_4222_9398_7b0855e067fe | out        | 64x5          | LUT            | 
+|table_4f20ec88_2a39_4f00_a121_2d7b1f5a29e4 | out        | 64x4          | LUT            | 
+|table_dd2e85c7_6437_4d0e_aec9_472ce444b60e | out        | 64x4          | LUT            | 
+|table_6d062828_da5b_4fca_a52e_c7b0fb6a9815 | out        | 64x4          | LUT            | 
+|table_239a8624_9b52_4870_8d12_265866099bd6 | out        | 64x4          | LUT            | 
+|table_0ec78876_ef97_49f9_9a36_a5d51395ce42 | out        | 64x4          | LUT            | 
+|table_09c0bb55_a1c7_440e_9dae_0d2841e090cb | out        | 64x4          | LUT            | 
+|table_eaa500fd_60f2_40e6_bccd_c3565c57a7e8 | out        | 64x5          | LUT            | 
+|table_048f7e91_bebd_48d5_a607_2e898ed333e5 | out        | 64x4          | LUT            | 
+|table_fa2fea31_1fe4_440f_a4c1_255f073aeea0 | out        | 64x5          | LUT            | 
+|table_4da64082_7a1c_4a40_80e7_46cbebfdbeec | out        | 64x5          | LUT            | 
+|table_d2ed36a2_aac0_4066_8573_ab59b47e8764 | out        | 64x4          | LUT            | 
+|table_8f5715f2_d3d4_49b7_8855_18b0f2a0148d | out        | 64x4          | LUT            | 
+|table_c361621e_7d71_48eb_a371_42a33d86aa95 | out        | 64x4          | LUT            | 
+|table_9205b51d_a08b_48ad_8f1e_64103b2d7552 | out        | 64x4          | LUT            | 
+|table_415d9e97_6fc1_420c_a833_46e49d1a5079 | out        | 64x6          | LUT            | 
+|table_b255567b_ed22_4d3f_8df7_121ae0fc9d1e | out        | 64x3          | LUT            | 
+|table_e1325879_19fd_4ec4_8f8f_f14a14cd9782 | out        | 64x4          | LUT            | 
+|table_94b1cfaa_4f40_47b6_9cc8_d85f700f1681 | out        | 64x4          | LUT            | 
+|table_8cea1703_3443_4880_9d72_1783a25f9ecc | out        | 64x4          | LUT            | 
+|table_5083b860_7f17_4038_a3e8_f3696da94605 | out        | 64x5          | LUT            | 
+|table_86208c57_28f8_4bf1_a805_f67b58b32e9f | out        | 64x5          | LUT            | 
+|table_0c2085f3_5048_4c16_8fa0_49de7c67c6db | out        | 64x5          | LUT            | 
+|table_8057269d_0f2c_4eae_be8f_3a5a881362d5 | out        | 64x4          | LUT            | 
+|table_9383c8dd_fc60_43a5_a625_d8b9acc494f5 | out        | 64x5          | LUT            | 
+|table_cf7e6a12_48a1_4ec8_b8f4_5e51f0dfda34 | out        | 64x4          | LUT            | 
+|table_90b55cf1_c253_4706_90dd_73e0ccb12bf7 | out        | 64x4          | LUT            | 
+|table_438d53b8_071a_401c_901f_b8410193ca4d | out        | 64x3          | LUT            | 
+|table_bdc697ff_34d4_4508_8ed7_1760aa6fe54e | out        | 64x4          | LUT            | 
+|table_09d72457_0738_475c_b5e6_212532a5472d | out        | 64x4          | LUT            | 
+|table_8478ba04_250c_4a3b_a678_71fe0158c1fe | out        | 64x4          | LUT            | 
+|table_4d009ca6_d6e8_439f_b9ac_ec5b85304f02 | out        | 64x4          | LUT            | 
+|table_2933a312_6020_4b9e_b6b0_998fff3c1a99 | out        | 64x5          | LUT            | 
+|table_457e8b99_f7c3_4ce6_89f3_b4fadcbb33bc | out        | 64x5          | LUT            | 
+|table_d66682f0_c339_413a_a3a8_2765b950ba50 | out        | 64x4          | LUT            | 
+|table_f2348aa4_22bf_431b_bb68_82987514b405 | out        | 64x4          | LUT            | 
+|table_87a67207_f129_48bd_934c_7d239b32b57f | out        | 64x4          | LUT            | 
+|table_e553f96e_f418_4cba_965c_f59a0025ae96 | out        | 64x4          | LUT            | 
+|table_9ad10516_87e8_4395_90ac_93c4076e2b53 | out        | 64x3          | LUT            | 
+|table_7651dc61_afca_4b2f_ae93_e3eb4d839df2 | out        | 64x4          | LUT            | 
+|table_33098e2c_6651_456d_88eb_1bae93534306 | out        | 64x4          | LUT            | 
+|logic0                                     | op_296/out | 64x4          | LUT            | 
+|logic0                                     | op_314/out | 64x4          | LUT            | 
+|logic0                                     | op_340/out | 64x4          | LUT            | 
+|logic0                                     | op_297/out | 64x5          | LUT            | 
+|logic0                                     | op_318/out | 64x4          | LUT            | 
+|logic0                                     | op_334/out | 64x4          | LUT            | 
+|logic0                                     | op_298/out | 64x5          | LUT            | 
+|logic0                                     | op_310/out | 64x5          | LUT            | 
+|logic0                                     | op_299/out | 64x5          | LUT            | 
+|logic0                                     | op_303/out | 64x4          | LUT            | 
+|logic0                                     | op_300/out | 64x5          | LUT            | 
+|logic0                                     | op_317/out | 64x4          | LUT            | 
+|logic0                                     | op_302/out | 64x4          | LUT            | 
+|logic0                                     | op_307/out | 64x5          | LUT            | 
+|logic0                                     | op_325/out | 64x4          | LUT            | 
+|logic0                                     | op_308/out | 64x4          | LUT            | 
+|logic0                                     | op_329/out | 64x4          | LUT            | 
+|logic0                                     | op_339/out | 64x4          | LUT            | 
+|logic0                                     | op_309/out | 64x5          | LUT            | 
+|logic0                                     | op_311/out | 64x4          | LUT            | 
+|logic0                                     | op_327/out | 64x3          | LUT            | 
+|logic0                                     | op_333/out | 64x5          | LUT            | 
+|logic0                                     | op_312/out | 64x4          | LUT            | 
+|logic0                                     | op_326/out | 64x4          | LUT            | 
+|logic0                                     | op_323/out | 64x4          | LUT            | 
+|logic0                                     | op_336/out | 64x4          | LUT            | 
+|logic0                                     | op_328/out | 64x4          | LUT            | 
+|logic0                                     | op_337/out | 64x4          | LUT            | 
+|logic0                                     | op_330/out | 64x4          | LUT            | 
+|logic0                                     | op_313/out | 64x4          | LUT            | 
+|logic0                                     | op_324/out | 64x5          | LUT            | 
+|logic0                                     | op_315/out | 64x6          | LUT            | 
+|logic0                                     | op_319/out | 64x4          | LUT            | 
++-------------------------------------------+------------+---------------+----------------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:00:48 ; elapsed = 00:00:51 . Memory (MB): peak = 3241.012 ; gain = 899.613 ; free physical = 9693 ; free virtual = 37671
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2587.806; parent = 2380.436; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4206.441; parent = 3241.016; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:49 ; elapsed = 00:00:52 . Memory (MB): peak = 3285.613 ; gain = 944.215 ; free physical = 9449 ; free virtual = 37429
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2613.173; parent = 2405.803; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4251.043; parent = 3285.617; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:49 ; elapsed = 00:00:52 . Memory (MB): peak = 3309.637 ; gain = 968.238 ; free physical = 9284 ; free virtual = 37264
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.556; parent = 2410.186; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4275.066; parent = 3309.641; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 9956 ; free virtual = 37933
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.841; parent = 2410.471; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 9929 ; free virtual = 37907
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.841; parent = 2410.471; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 10070 ; free virtual = 38048
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.946; parent = 2410.576; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 10074 ; free virtual = 38052
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.978; parent = 2410.607; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 10088 ; free virtual = 38066
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.978; parent = 2410.607; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 9987 ; free virtual = 37965
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.978; parent = 2410.607; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+-------+------+
+|      |Cell   |Count |
++------+-------+------+
+|1     |CARRY8 |     4|
+|2     |LUT1   |     3|
+|3     |LUT2   |    65|
+|4     |LUT3   |   109|
+|5     |LUT4   |   106|
+|6     |LUT5   |   174|
+|7     |LUT6   |   431|
+|8     |FDRE   |   223|
++------+-------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.574 ; gain = 974.176 ; free physical = 10129 ; free virtual = 38107
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2617.981; parent = 2410.611; children = 207.370
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4281.004; parent = 3315.578; children = 965.426
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 544 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:48 ; elapsed = 00:00:52 . Memory (MB): peak = 3315.574 ; gain = 805.457 ; free physical = 10139 ; free virtual = 38117
+Synthesis Optimization Complete : Time (s): cpu = 00:00:51 ; elapsed = 00:00:54 . Memory (MB): peak = 3315.582 ; gain = 974.176 ; free physical = 10366 ; free virtual = 38344
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3326.543 ; gain = 0.000 ; free physical = 10369 ; free virtual = 38347
+INFO: [Netlist 29-17] Analyzing 4 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-570] Preparing netlist for logic optimization
+Parsing XDC File [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn/clk.xdc]
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/hgq/hw/uc1391_s3_syn/clk.xdc]
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3370.367 ; gain = 0.000 ; free physical = 9833 ; free virtual = 37813
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete, checksum: 1720baae
+INFO: [Common 17-83] Releasing license: Synthesis
+266 Infos, 201 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:58 ; elapsed = 00:01:01 . Memory (MB): peak = 3370.367 ; gain = 2041.445 ; free physical = 9872 ; free virtual = 37852
+# opt_design
+Command: opt_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+Running DRC as a precondition to command opt_design
+
+Starting DRC Task
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Project 1-461] DRC finished with 0 Errors
+INFO: [Project 1-462] Please refer to the DRC report (report_drc) for more information.
+
+Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.86 . Memory (MB): peak = 3434.398 ; gain = 64.031 ; free physical = 9659 ; free virtual = 37643
+
+Starting Cache Timing Information Task
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Ending Cache Timing Information Task | Checksum: ab4cb4f7
+
+Time (s): cpu = 00:00:00.13 ; elapsed = 00:00:00.15 . Memory (MB): peak = 3466.211 ; gain = 31.812 ; free physical = 9515 ; free virtual = 37498
+
+Starting Logic Optimization Task
+
+Phase 1 Retarget
+INFO: [Opt 31-1287] Pulled Inverter core/fused_inst/stage1_inp[104]_i_1 into driver instance core/fused_inst/stage1_inp[120]_i_3, which resulted in an inversion of 3 pins
+INFO: [Opt 31-1287] Pulled Inverter core/fused_inst/stage1_inp[96]_i_1 into driver instance core/fused_inst/stage1_inp[120]_i_2, which resulted in an inversion of 3 pins
+INFO: [Opt 31-1287] Pulled Inverter core/fused_inst/stage1_inp[99]_i_1 into driver instance core/fused_inst/stage1_inp[123]_i_5, which resulted in an inversion of 3 pins
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+INFO: [Opt 31-49] Retargeted 0 cell(s).
+Phase 1 Retarget | Checksum: 112f2d6f0
+
+Time (s): cpu = 00:00:00.08 ; elapsed = 00:00:00.05 . Memory (MB): peak = 3576.164 ; gain = 0.000 ; free physical = 9578 ; free virtual = 37562
+INFO: [Opt 31-389] Phase Retarget created 0 cells and removed 3 cells
+
+Phase 2 Constant propagation
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Phase 2 Constant propagation | Checksum: 11d591fe2
+
+Time (s): cpu = 00:00:00.09 ; elapsed = 00:00:00.06 . Memory (MB): peak = 3576.164 ; gain = 0.000 ; free physical = 9571 ; free virtual = 37554
+INFO: [Opt 31-389] Phase Constant propagation created 0 cells and removed 0 cells
+
+Phase 3 Sweep
+Phase 3 Sweep | Checksum: 12f7174f6
+
+Time (s): cpu = 00:00:00.09 ; elapsed = 00:00:00.06 . Memory (MB): peak = 3576.164 ; gain = 0.000 ; free physical = 9555 ; free virtual = 37538
+INFO: [Opt 31-389] Phase Sweep created 0 cells and removed 0 cells
+
+Phase 4 BUFG optimization
+INFO: [Opt 31-1077] Phase BUFG optimization inserted 0 global clock buffer(s) for CLOCK_LOW_FANOUT.
+Phase 4 BUFG optimization | Checksum: 12f7174f6
+
+Time (s): cpu = 00:00:00.11 ; elapsed = 00:00:00.07 . Memory (MB): peak = 3608.180 ; gain = 32.016 ; free physical = 9547 ; free virtual = 37531
+INFO: [Opt 31-662] Phase BUFG optimization created 0 cells of which 0 are BUFGs and removed 0 cells.
+
+Phase 5 Shift Register Optimization
+INFO: [Opt 31-1064] SRL Remap converted 0 SRLs to 0 registers and converted 0 registers of register chains to 0 SRLs
+Phase 5 Shift Register Optimization | Checksum: 12f7174f6
+
+Time (s): cpu = 00:00:00.11 ; elapsed = 00:00:00.07 . Memory (MB): peak = 3608.180 ; gain = 32.016 ; free physical = 9547 ; free virtual = 37531
+INFO: [Opt 31-389] Phase Shift Register Optimization created 0 cells and removed 0 cells
+
+Phase 6 Post Processing Netlist
+Phase 6 Post Processing Netlist | Checksum: 12f7174f6
+
+Time (s): cpu = 00:00:00.11 ; elapsed = 00:00:00.07 . Memory (MB): peak = 3608.180 ; gain = 32.016 ; free physical = 9532 ; free virtual = 37515
+INFO: [Opt 31-389] Phase Post Processing Netlist created 0 cells and removed 0 cells
+Opt_design Change Summary
+=========================
+
+
+-------------------------------------------------------------------------------------------------------------------------
+|  Phase                        |  #Cells created  |  #Cells Removed  |  #Constrained objects preventing optimizations  |
+-------------------------------------------------------------------------------------------------------------------------
+|  Retarget                     |               0  |               3  |                                              0  |
+|  Constant propagation         |               0  |               0  |                                              0  |
+|  Sweep                        |               0  |               0  |                                              0  |
+|  BUFG optimization            |               0  |               0  |                                              0  |
+|  Shift Register Optimization  |               0  |               0  |                                              0  |
+|  Post Processing Netlist      |               0  |               0  |                                              0  |
+-------------------------------------------------------------------------------------------------------------------------
+
+
+
+Starting Connectivity Check Task
+
+Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00 . Memory (MB): peak = 3608.180 ; gain = 0.000 ; free physical = 9462 ; free virtual = 37445
+Ending Logic Optimization Task | Checksum: 1482242a1
+
+Time (s): cpu = 00:00:00.12 ; elapsed = 00:00:00.08 . Memory (MB): peak = 3608.180 ; gain = 32.016 ; free physical = 9462 ; free virtual = 37445
+
+Starting Power Optimization Task
+INFO: [Pwropt 34-132] Skipping clock gating for clocks with a period < 2.00 ns.
+Ending Power Optimization Task | Checksum: 1482242a1
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3608.180 ; gain = 0.000 ; free physical = 9636 ; free virtual = 37620
+
+Starting Final Cleanup Task
+Ending Final Cleanup Task | Checksum: 1482242a1
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3608.180 ; gain = 0.000 ; free physical = 9636 ; free virtual = 37620
+
+Starting Netlist Obfuscation Task
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3608.180 ; gain = 0.000 ; free physical = 9636 ; free virtual = 37620
+Ending Netlist Obfuscation Task | Checksum: 1482242a1
+
+Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00 . Memory (MB): peak = 3608.180 ; gain = 0.000 ; free physical = 9636 ; free virtual = 37620
+INFO: [Common 17-83] Releasing license: Implementation
+21 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+opt_design completed successfully
+# place_design
+Command: place_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+Running DRC as a precondition to command place_design
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+
+Starting Placer Task
+INFO: [Place 30-611] Multithreading enabled for place_design using a maximum of 8 CPUs
+
+Phase 1 Placer Initialization
+
+Phase 1.1 Placer Initialization Netlist Sorting
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3640.195 ; gain = 0.000 ; free physical = 9893 ; free virtual = 37874
+Phase 1.1 Placer Initialization Netlist Sorting | Checksum: bf99994f
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 3640.195 ; gain = 0.000 ; free physical = 9893 ; free virtual = 37874
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3640.195 ; gain = 0.000 ; free physical = 9893 ; free virtual = 37874
+
+Phase 1.2 IO Placement/ Clock Placement/ Build Placer Device
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Phase 1.2 IO Placement/ Clock Placement/ Build Placer Device | Checksum: c694e357
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:11 . Memory (MB): peak = 4078.312 ; gain = 438.117 ; free physical = 7563 ; free virtual = 35547
+
+Phase 1.3 Build Placer Netlist Model
+Phase 1.3 Build Placer Netlist Model | Checksum: 10eaca25a
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:11 . Memory (MB): peak = 4117.355 ; gain = 477.160 ; free physical = 7536 ; free virtual = 35520
+
+Phase 1.4 Constrain Clocks/Macros
+Phase 1.4 Constrain Clocks/Macros | Checksum: 10eaca25a
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:11 . Memory (MB): peak = 4117.355 ; gain = 477.160 ; free physical = 7536 ; free virtual = 35520
+Phase 1 Placer Initialization | Checksum: 10eaca25a
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:11 . Memory (MB): peak = 4117.355 ; gain = 477.160 ; free physical = 7513 ; free virtual = 35496
+
+Phase 2 Global Placement
+
+Phase 2.1 Floorplanning
+
+Phase 2.1.1 Partition Driven Placement
+
+Phase 2.1.1.1 PBP: Partition Driven Placement
+Phase 2.1.1.1 PBP: Partition Driven Placement | Checksum: f78bf3c5
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 4117.355 ; gain = 477.160 ; free physical = 7309 ; free virtual = 35294
+
+Phase 2.1.1.2 PBP: Clock Region Placement
+Phase 2.1.1.2 PBP: Clock Region Placement | Checksum: f78bf3c5
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 4117.355 ; gain = 477.160 ; free physical = 7295 ; free virtual = 35281
+
+Phase 2.1.1.3 PBP: Compute Congestion
+Phase 2.1.1.3 PBP: Compute Congestion | Checksum: f78bf3c5
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4163.719 ; gain = 523.523 ; free physical = 6760 ; free virtual = 34746
+
+Phase 2.1.1.4 PBP: UpdateTiming
+Phase 2.1.1.4 PBP: UpdateTiming | Checksum: 1555e3169
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4193.734 ; gain = 553.539 ; free physical = 6722 ; free virtual = 34708
+
+Phase 2.1.1.5 PBP: Add part constraints
+Phase 2.1.1.5 PBP: Add part constraints | Checksum: 1555e3169
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4193.734 ; gain = 553.539 ; free physical = 6714 ; free virtual = 34700
+Phase 2.1.1 Partition Driven Placement | Checksum: 1555e3169
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4193.734 ; gain = 553.539 ; free physical = 6711 ; free virtual = 34697
+Phase 2.1 Floorplanning | Checksum: 19a2bf579
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4193.734 ; gain = 553.539 ; free physical = 6711 ; free virtual = 34697
+
+Phase 2.2 Update Timing before SLR Path Opt
+Phase 2.2 Update Timing before SLR Path Opt | Checksum: 19a2bf579
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4193.734 ; gain = 553.539 ; free physical = 6688 ; free virtual = 34674
+
+Phase 2.3 Post-Processing in Floorplanning
+Phase 2.3 Post-Processing in Floorplanning | Checksum: 19a2bf579
+
+Time (s): cpu = 00:00:12 ; elapsed = 00:00:13 . Memory (MB): peak = 4193.734 ; gain = 553.539 ; free physical = 6687 ; free virtual = 34672
+
+Phase 2.4 Global Placement Core
+
+Phase 2.4.1 UpdateTiming Before Physical Synthesis
+Phase 2.4.1 UpdateTiming Before Physical Synthesis | Checksum: d261ecd1
+
+Time (s): cpu = 00:00:39 ; elapsed = 00:00:23 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4497 ; free virtual = 32478
+
+Phase 2.4.2 Physical Synthesis In Placer
+INFO: [Physopt 32-1035] Found 0 LUTNM shape to break, 21 LUT instances to create LUTNM shape
+INFO: [Physopt 32-1044] Break lutnm for timing: one critical 0, two critical 0, total 0, new lutff created 0
+INFO: [Physopt 32-1138] End 1 Pass. Optimized 10 nets or LUTs. Breaked 0 LUT, combined 10 existing LUTs and moved 0 existing LUT
+INFO: [Physopt 32-69] No nets found for rewiring optimization.
+INFO: [Physopt 32-661] Optimized 0 net.  Re-placed 0 instance.
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+INFO: [Physopt 32-65] No nets found for high-fanout optimization.
+INFO: [Physopt 32-232] Optimized 0 net. Created 0 new instance.
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+INFO: [Physopt 32-670] No setup violation found.  DSP Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  Shift Register to Pipeline Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  Shift Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  BRAM Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  URAM Register Optimization was not performed.
+INFO: [Physopt 32-949] No candidate nets found for dynamic/static region interface net replication
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4233.754 ; gain = 0.000 ; free physical = 4612 ; free virtual = 32593
+
+Summary of Physical Synthesis Optimizations
+============================================
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+|  Optimization                                     |  Added Cells  |  Removed Cells  |  Optimized Cells/Nets  |  Dont Touch  |  Iterations  |  Elapsed   |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+|  LUT Combining                                    |            0  |             10  |                    10  |           0  |           1  |  00:00:00  |
+|  Retime                                           |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Equivalent Driver Rewiring                       |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Very High Fanout                                 |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  DSP Register                                     |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Shift Register to Pipeline                       |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Shift Register                                   |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  BRAM Register                                    |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  URAM Register                                    |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Dynamic/Static Region Interface Net Replication  |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Total                                            |            0  |             10  |                    10  |           0  |           5  |  00:00:00  |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Phase 2.4.2 Physical Synthesis In Placer | Checksum: de601571
+
+Time (s): cpu = 00:00:39 ; elapsed = 00:00:23 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4545 ; free virtual = 32527
+Phase 2.4 Global Placement Core | Checksum: 483adfe5
+
+Time (s): cpu = 00:00:42 ; elapsed = 00:00:25 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4414 ; free virtual = 32397
+Phase 2 Global Placement | Checksum: 483adfe5
+
+Time (s): cpu = 00:00:42 ; elapsed = 00:00:25 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4465 ; free virtual = 32448
+
+Phase 3 Detail Placement
+
+Phase 3.1 Commit Multi Column Macros
+Phase 3.1 Commit Multi Column Macros | Checksum: 104aab145
+
+Time (s): cpu = 00:00:43 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4360 ; free virtual = 32344
+
+Phase 3.2 Commit Most Macros & LUTRAMs
+Phase 3.2 Commit Most Macros & LUTRAMs | Checksum: 1e276f38a
+
+Time (s): cpu = 00:00:44 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4405 ; free virtual = 32388
+
+Phase 3.3 Small Shape DP
+
+Phase 3.3.1 Small Shape Clustering
+Phase 3.3.1 Small Shape Clustering | Checksum: 15850f645
+
+Time (s): cpu = 00:00:44 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4465 ; free virtual = 32448
+
+Phase 3.3.2 Flow Legalize Slice Clusters
+Phase 3.3.2 Flow Legalize Slice Clusters | Checksum: 1565026b0
+
+Time (s): cpu = 00:00:44 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4463 ; free virtual = 32447
+
+Phase 3.3.3 Slice Area Swap
+
+Phase 3.3.3.1 Slice Area Swap Initial
+Phase 3.3.3.1 Slice Area Swap Initial | Checksum: 182250bbc
+
+Time (s): cpu = 00:00:44 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4511 ; free virtual = 32494
+Phase 3.3.3 Slice Area Swap | Checksum: 182250bbc
+
+Time (s): cpu = 00:00:44 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4575 ; free virtual = 32559
+Phase 3.3 Small Shape DP | Checksum: 1c55ff7f6
+
+Time (s): cpu = 00:00:45 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4694 ; free virtual = 32677
+
+Phase 3.4 Re-assign LUT pins
+Phase 3.4 Re-assign LUT pins | Checksum: 195bc9281
+
+Time (s): cpu = 00:00:45 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4796 ; free virtual = 32778
+
+Phase 3.5 Pipeline Register Optimization
+Phase 3.5 Pipeline Register Optimization | Checksum: 1259ac9db
+
+Time (s): cpu = 00:00:45 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4796 ; free virtual = 32778
+Phase 3 Detail Placement | Checksum: 1259ac9db
+
+Time (s): cpu = 00:00:45 ; elapsed = 00:00:26 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4796 ; free virtual = 32778
+
+Phase 4 Post Placement Optimization and Clean-Up
+
+Phase 4.1 Post Commit Optimization
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+
+Phase 4.1.1 Post Placement Optimization
+Post Placement Optimization Initialization | Checksum: 22f597216
+
+Phase 4.1.1.1 BUFG Insertion
+
+Starting Physical Synthesis Task
+
+Phase 1 Physical Synthesis Initialization
+INFO: [Physopt 32-721] Multithreading enabled for phys_opt_design using a maximum of 8 CPUs
+INFO: [Physopt 32-619] Estimated Timing Summary | WNS=0.905 | TNS=0.000 |
+Phase 1 Physical Synthesis Initialization | Checksum: 1fcbb0e26
+
+Time (s): cpu = 00:00:00.03 ; elapsed = 00:00:00.03 . Memory (MB): peak = 4233.754 ; gain = 0.000 ; free physical = 4291 ; free virtual = 32276
+INFO: [Place 46-56] BUFG insertion identified 0 candidate nets. Inserted BUFG: 0, Replicated BUFG Driver: 0, Skipped due to Placement/Routing Conflicts: 0, Skipped due to Timing Degradation: 0, Skipped due to Illegal Netlist: 0.
+Ending Physical Synthesis Task | Checksum: 20d5779f9
+
+Time (s): cpu = 00:00:00.04 ; elapsed = 00:00:00.04 . Memory (MB): peak = 4233.754 ; gain = 0.000 ; free physical = 4260 ; free virtual = 32245
+Phase 4.1.1.1 BUFG Insertion | Checksum: 22f597216
+
+Time (s): cpu = 00:00:46 ; elapsed = 00:00:27 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4260 ; free virtual = 32245
+
+Phase 4.1.1.2 Post Placement Timing Optimization
+INFO: [Place 30-746] Post Placement Timing Summary WNS=0.905. For the most accurate timing information please run report_timing.
+Phase 4.1.1.2 Post Placement Timing Optimization | Checksum: 1d69add37
+
+Time (s): cpu = 00:00:46 ; elapsed = 00:00:27 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4307 ; free virtual = 32292
+
+Time (s): cpu = 00:00:46 ; elapsed = 00:00:27 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4291 ; free virtual = 32276
+Phase 4.1 Post Commit Optimization | Checksum: 1d69add37
+
+Time (s): cpu = 00:00:46 ; elapsed = 00:00:27 . Memory (MB): peak = 4233.754 ; gain = 593.559 ; free physical = 4261 ; free virtual = 32247
+
+Phase 4.2 Post Placement Cleanup
+Phase 4.2 Post Placement Cleanup | Checksum: 1d69add37
+
+Time (s): cpu = 00:00:49 ; elapsed = 00:00:30 . Memory (MB): peak = 4258.734 ; gain = 618.539 ; free physical = 4045 ; free virtual = 32033
+
+Phase 4.3 Placer Reporting
+
+Phase 4.3.1 Print Estimated Congestion
+INFO: [Place 30-612] Post-Placement Estimated Congestion 
+ ________________________________________________________________________
+|           | Global Congestion | Long Congestion   | Short Congestion  |
+| Direction | Region Size       | Region Size       | Region Size       |
+|___________|___________________|___________________|___________________|
+|      North|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|      South|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|       East|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|       West|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+
+Phase 4.3.1 Print Estimated Congestion | Checksum: 1d69add37
+
+Time (s): cpu = 00:00:49 ; elapsed = 00:00:30 . Memory (MB): peak = 4258.734 ; gain = 618.539 ; free physical = 4045 ; free virtual = 32033
+Phase 4.3 Placer Reporting | Checksum: 1d69add37
+
+Time (s): cpu = 00:00:49 ; elapsed = 00:00:30 . Memory (MB): peak = 4258.734 ; gain = 618.539 ; free physical = 4045 ; free virtual = 32033
+
+Phase 4.4 Final Placement Cleanup
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4258.734 ; gain = 0.000 ; free physical = 4045 ; free virtual = 32033
+
+Time (s): cpu = 00:00:49 ; elapsed = 00:00:30 . Memory (MB): peak = 4258.734 ; gain = 618.539 ; free physical = 4045 ; free virtual = 32033
+Phase 4 Post Placement Optimization and Clean-Up | Checksum: 1b843d792
+
+Time (s): cpu = 00:00:49 ; elapsed = 00:00:30 . Memory (MB): peak = 4258.734 ; gain = 618.539 ; free physical = 4045 ; free virtual = 32033
+Ending Placer Task | Checksum: 16677cb02
+
+Time (s): cpu = 00:00:49 ; elapsed = 00:00:30 . Memory (MB): peak = 4258.734 ; gain = 618.539 ; free physical = 4045 ; free virtual = 32033
+INFO: [Common 17-83] Releasing license: Implementation
+32 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+place_design completed successfully
+place_design: Time (s): cpu = 00:00:51 ; elapsed = 00:00:31 . Memory (MB): peak = 4258.734 ; gain = 650.555 ; free physical = 4115 ; free virtual = 32103
+# route_design
+Command: route_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+Running DRC as a precondition to command route_design
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+
+
+Starting Routing Task
+INFO: [Route 35-254] Multithreading enabled for route_design using a maximum of 8 CPUs
+
+Phase 1 Build RT Design
+Checksum: PlaceDB: bb270d42 ConstDB: 0 ShapeSum: ab50bdc0 RouteDB: 0
+Nodegraph reading from file.  Time (s): cpu = 00:00:00.46 ; elapsed = 00:00:00.5 . Memory (MB): peak = 4258.734 ; gain = 0.000 ; free physical = 3913 ; free virtual = 31903
+WARNING: [Route 35-197] Clock port "clk" does not have an associated HD.CLK_SRC. Without this constraint, timing analysis may not be accurate and upstream checks cannot be done to ensure correct clock placement.
+WARNING: [Route 35-198] Port "din[255]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[255]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[586]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[586]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[511]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[511]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[588]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[588]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[483]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[483]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[552]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[552]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[93]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[93]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[108]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[108]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[67]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[67]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[182]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[182]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[233]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[233]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[246]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[246]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[283]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[283]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[407]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[407]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[32]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[32]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[106]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[106]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[248]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[248]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[459]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[459]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[482]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[482]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[563]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[563]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[592]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[592]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[155]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[155]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[363]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[363]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[590]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[590]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[579]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[579]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[285]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[285]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[457]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[457]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[36]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[36]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[63]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[63]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[163]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[163]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[109]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[109]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[30]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[30]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[486]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[486]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[55]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[55]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[353]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[353]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[444]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[444]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[567]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[567]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[2]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[2]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[174]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[174]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[485]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[485]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[497]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[497]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[560]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[560]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[566]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[566]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[85]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[85]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[92]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[92]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[496]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[496]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[179]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[179]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[35]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[35]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[3]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[3]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "din[495]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "din[495]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+Post Restoration Checksum: NetGraph: 3a1b55aa NumContArr: 3be452bf Constraints: 0 Timing: 0
+Phase 1 Build RT Design | Checksum: 75ffa869
+
+Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 4258.734 ; gain = 0.000 ; free physical = 3909 ; free virtual = 31900
+
+Phase 2 Router Initialization
+
+Phase 2.1 Fix Topology Constraints
+Phase 2.1 Fix Topology Constraints | Checksum: 75ffa869
+
+Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 4258.734 ; gain = 0.000 ; free physical = 4018 ; free virtual = 32009
+
+Phase 2.2 Pre Route Cleanup
+Phase 2.2 Pre Route Cleanup | Checksum: 75ffa869
+
+Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 4258.734 ; gain = 0.000 ; free physical = 4018 ; free virtual = 32009
+
+Phase 2.3 Global Clock Net Routing
+Phase 2.3 Global Clock Net Routing | Checksum: 75ffa869
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 4310.922 ; gain = 52.188 ; free physical = 3725 ; free virtual = 31717
+
+Phase 2.4 Update Timing
+Phase 2.4 Update Timing | Checksum: 91b35026
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 4310.922 ; gain = 52.188 ; free physical = 3760 ; free virtual = 31753
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=1.125  | TNS=0.000  | WHS=0.061  | THS=0.000  |
+
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 0 %
+  Global Horizontal Routing Utilization  = 0 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 974
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 532
+  Number of Partially Routed Nets     = 442
+  Number of Node Overlaps             = 0
+
+Phase 2 Router Initialization | Checksum: 16b9e3c62
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:04 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3692 ; free virtual = 31690
+
+Phase 3 Initial Routing
+
+Phase 3.1 Global Routing
+Phase 3.1 Global Routing | Checksum: 16b9e3c62
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:04 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3696 ; free virtual = 31695
+Phase 3 Initial Routing | Checksum: 1be887896
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:05 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3952 ; free virtual = 31942
+
+Phase 4 Rip-up And Reroute
+
+Phase 4.1 Global Iteration 0
+ Number of Nodes with overlaps = 348
+ Number of Nodes with overlaps = 59
+ Number of Nodes with overlaps = 7
+ Number of Nodes with overlaps = 2
+ Number of Nodes with overlaps = 0
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=0.870  | TNS=0.000  | WHS=0.084  | THS=0.000  |
+
+Phase 4.1 Global Iteration 0 | Checksum: 13fad8ed5
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:06 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3794 ; free virtual = 31784
+
+Phase 4.2 Additional Iteration for Hold
+Phase 4.2 Additional Iteration for Hold | Checksum: 19e9a05b3
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:06 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3771 ; free virtual = 31761
+Phase 4 Rip-up And Reroute | Checksum: 19e9a05b3
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:06 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3771 ; free virtual = 31761
+
+Phase 5 Delay and Skew Optimization
+
+Phase 5.1 Delay CleanUp
+Phase 5.1 Delay CleanUp | Checksum: 19e9a05b3
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:06 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3771 ; free virtual = 31761
+
+Phase 5.2 Clock Skew Optimization
+Phase 5.2 Clock Skew Optimization | Checksum: 19e9a05b3
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:06 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3771 ; free virtual = 31761
+Phase 5 Delay and Skew Optimization | Checksum: 19e9a05b3
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3771 ; free virtual = 31761
+
+Phase 6 Post Hold Fix
+
+Phase 6.1 Hold Fix Iter
+
+Phase 6.1.1 Update Timing
+Phase 6.1.1 Update Timing | Checksum: 1ceae8592
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3708 ; free virtual = 31698
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=0.870  | TNS=0.000  | WHS=0.084  | THS=0.000  |
+
+Phase 6.1 Hold Fix Iter | Checksum: 1ceae8592
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3684 ; free virtual = 31674
+Phase 6 Post Hold Fix | Checksum: 1ceae8592
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3668 ; free virtual = 31658
+
+Phase 7 Route finalize
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 0.0303013 %
+  Global Horizontal Routing Utilization  = 0.0359555 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 0
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 0
+  Number of Partially Routed Nets     = 0
+  Number of Node Overlaps             = 0
+
+Phase 7 Route finalize | Checksum: 13395f574
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3657 ; free virtual = 31647
+
+Phase 8 Verifying routed nets
+
+ Verification completed successfully
+Phase 8 Verifying routed nets | Checksum: 13395f574
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4313.453 ; gain = 54.719 ; free physical = 3657 ; free virtual = 31647
+
+Phase 9 Depositing Routes
+Phase 9 Depositing Routes | Checksum: 13395f574
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4329.461 ; gain = 70.727 ; free physical = 3666 ; free virtual = 31655
+
+Phase 10 Resolve XTalk
+Phase 10 Resolve XTalk | Checksum: 13395f574
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4329.461 ; gain = 70.727 ; free physical = 3680 ; free virtual = 31670
+
+Phase 11 Post Router Timing
+INFO: [Route 35-57] Estimated Timing Summary | WNS=0.870  | TNS=0.000  | WHS=0.084  | THS=0.000  |
+
+INFO: [Route 35-327] The final timing numbers are based on the router estimated timing analysis. For a complete and accurate timing signoff, please run report_timing_summary.
+Phase 11 Post Router Timing | Checksum: 13395f574
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4329.461 ; gain = 70.727 ; free physical = 3560 ; free virtual = 31550
+INFO: [Route 35-16] Router Completed Successfully
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 4329.461 ; gain = 70.727 ; free physical = 3530 ; free virtual = 31519
+
+Routing Is Done.
+INFO: [Common 17-83] Releasing license: Implementation
+12 Infos, 51 Warnings, 0 Critical Warnings and 0 Errors encountered.
+route_design completed successfully
+route_design: Time (s): cpu = 00:00:09 ; elapsed = 00:00:08 . Memory (MB): peak = 4329.461 ; gain = 70.727 ; free physical = 3522 ; free virtual = 31511
+# report_utilization -file $dir/util.rpt
+# report_utilization -hierarchical -hierarchical_depth 3 -file $dir/util_hier.rpt
+# report_timing_summary -file $dir/timing.rpt
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Temperature grade: E, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+# set wns [get_property SLACK [get_timing_paths -max_paths 1 -setup]]
+# set f [open $dir/wns.txt w]
+# puts $f $wns
+# close $f
+# set f [open $dir/period.txt w]
+# puts $f $period
+# close $f
+INFO: [Common 17-206] Exiting Vivado at Fri Dec  4 10:43:20 2026...

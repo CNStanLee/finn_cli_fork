@@ -1,0 +1,76 @@
+/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12080). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return torch._C._cuda_getDeviceCount() > 0
+Traceback (most recent call last):
+  File "/mnt/data6/finn_plus_work/hgq/hgq_hw2.py", line 45, in <module>
+    inp, outp = trace_model(model, hwconf=HWConfig(1, 1, -1), solver_options={"hard_dc": 2}, **kif)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/__init__.py", line 75, in trace_model
+    return tracer.trace(
+           ^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/plugin.py", line 124, in trace
+    all_traces, output_names = self.apply_model(
+                               ^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/builtin/keras/main.py", line 157, in apply_model
+    _dump = _trace_model(
+            ^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/builtin/keras/main.py", line 127, in _trace_model
+    _dump = mirror_op(*args, **kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/finn_plus_work/hgq/site/hgq/_alkaid_keras_plugin/_base.py", line 67, in __call__
+    trace.update(super().__call__(*args, **kwargs))  # type: ignore
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/builtin/keras/layers/_base.py", line 81, in __call__
+    outputs = self._wrap_call(*args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/builtin/keras/layers/_base.py", line 65, in _wrap_call
+    r = self.call(*args, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/converter/builtin/keras/layers/dense.py", line 25, in call
+    return np.einsum(eq, inputs, kernel) + bias
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 238, in __array_function__
+    return _ARRAY_FN[func](*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 680, in _np_einsum
+    return einsum(eq, *operands)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/ops/einsum_utils.py", line 299, in einsum
+    r = _einsum(fn, input0, input1)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/ops/einsum_utils.py", line 272, in _einsum
+    return _exec_einsum(recipe, input0, input1)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/ops/einsum_utils.py", line 247, in _exec_einsum
+    output[(i * L0 + l0) * L1 : (i * L0 + l0 + 1) * L1] = A @ B
+                                                          ~~^~~
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 252, in __array_ufunc__
+    return _UFUNC[ufunc](self, ufunc, *inputs, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 800, in _ufunc_matmul
+    return _rmatmul(b, a)
+           ^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 789, in _rmatmul
+    r = mat0 @ mat1
+        ~~~~~^~~~~~
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 252, in __array_ufunc__
+    return _UFUNC[ufunc](self, ufunc, *inputs, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 799, in _ufunc_matmul
+    return _matmul(a, b)
+           ^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 781, in _matmul
+    r = [cmvm(mat1, mat0[i], (a.solver_options or {}).copy()) for i in range(mat0.shape[0])]  # type: ignore
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 153, in cmvm
+    parts.append(_cmvm_binary_lut(lut_cm, v_raw, groups))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable_array.py", line 123, in _cmvm_binary_lut
+    group_terms.append(LookupTable(table).lookup(address, (0.0, float(table.size - 1), 1.0)))  # type: ignore
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable.py", line 106, in lookup
+    return var.lookup(self, original_qint=qint_in)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/alkaid/trace/fixed_variable.py", line 860, in lookup
+    assert o_step <= _step and o_max >= _max and o_min <= _min, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Original quantization interval (0.0, 63.0, 1.0) does not cover all values of the variable QInterval(min=-39.0, max=24.0, step=1.0).

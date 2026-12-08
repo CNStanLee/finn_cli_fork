@@ -1,0 +1,4942 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>experiment_plan</title><style>
+@page { size: A4 landscape; margin: 11mm 10mm 12mm 10mm; }
+body { font-family: "Noto Sans CJK SC", "Noto Sans CJK HK", "Droid Sans Fallback", sans-serif; font-size: 9.5pt; line-height: 1.5; color: #1a1a1a; }
+h1 { font-size: 17pt; margin: 0 0 6pt; }
+h2 { font-size: 14pt; margin: 16pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.2pt solid #333; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 13pt 0 4pt; break-after: avoid; }
+p { margin: 4pt 0; }
+ul, ol { margin: 3pt 0 5pt; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.3pt; background: #f1f1f1; padding: 0 2pt; }
+table { border-collapse: collapse; width: 100%; margin: 5pt 0 9pt; font-size: 8pt; line-height: 1.32; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th, td { border: 0.5pt solid #9a9a9a; padding: 2pt 4pt; vertical-align: top; text-align: left; }
+th { background: #e3e7ee; font-weight: 700; }
+tbody tr:nth-child(even) td { background: #f7f8fa; }
+tr.ours td { background: #fff3cc !important; }
+tr.group td { background: #dfe9df !important; border-top: 1pt solid #555; }
+figure { margin: 8pt 0 10pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 172mm; }
+figcaption { font-size: 8.5pt; color: #444; margin-top: 2pt; }
+</style></head><body><h1>实验规划（细化版）：实验、待填表格、预期结果、与既有工作的对比</h1>
+<p>2026-12-03 起草，同日第二版：加了第 2 节（各基准的全面对比和“本工作”的预期数值），器件改为 ZCU104 和 U55C，补了融合原型的 9 个新测点。第三版：ResNet-50 换成 ResNet-18，加入稀疏的 transformer，每张表后加了“稀疏后的优势”和帕累托图。第四版：记入三项决定（ResNet-18 两个版本都做，transformer 视觉和 RadioML 都做，短索引必做），训练用的掩码工具放在 <code>nm_handoff/</code>，短索引已实现。第五版（2026-12-04）：JSC 换成自己训练并实现的实测，与 HGQ 持平；按你的决定把这套做法定为全展开层的策略。第六版（同日）：按你的意见把 HGQ 用作其他小网络的前端，UNSW-NB15 换成 HGQ 前端的实测，LeNet-5 记入原型的现状。第七版（同日）：训练改到 GPU 上；UNSW-NB15 补到四次训练 16 个实现的检查点；LeNet-5 两个 1,500 轮的训练出了结论。供审阅。本文件只在本地（<code>dev_notes/</code> 不进 git）。
+总体思路和论文规划见 research_plan.md；已有数据的出处见 sparsity_integration_plan.md 第 7–13 步。</p>
+<h2>0. 约定</h2>
+<p><strong>表格怎么读。</strong> 数字是已有结果；□ 是待填；“预期”给出范围和依据。每个数字的来源用下面的标记：</p>
+<table>
+<thead>
+<tr>
+<th>标记</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>实测</td>
+<td>本机综合（布局布线后）或 RTL 仿真</td>
+</tr>
+<tr>
+<td>估计</td>
+<td>流程的资源估计、求解器代价或拟合模型</td>
+</tr>
+<tr>
+<td>假设</td>
+<td>还没有数据，实验要检验的正是它</td>
+</tr>
+<tr>
+<td>文献</td>
+<td>2026-12-03 检索时从原文表格读到的数字。器件和工具各不相同，只能作量级参照；投稿前要逐项对照原文（待核对项见第 4 节）</td>
+</tr>
+<tr>
+<td>雏形</td>
+<td><code>TMP_PAPER/CODES26.pdf</code> 表 I–III 的数字</td>
+</tr>
+</tbody>
+</table>
+<p><strong>测量口径。</strong></p>
+<ul>
+<li>算子级：单层的脱离上下文综合加布局布线，xczu7ev-ffvc1156-2-e，时钟约束 5 ns，Vivado 2022.2。报告 LUT、FF、RAMB18、DSP、fmax。需要单个数字时用 LUT 当量 = LUT + 288 × RAMB18，但资源向量始终列全。</li>
+<li>网络级：完整构建。</li>
+<li><strong>延迟</strong>：拼接后设计的 RTL 仿真，空闲状态下从一帧第一个输入字握手到最后一个输出字握手的周期数，乘以时钟周期。不使用 FINN 的延迟估计：它不计 FIFO 和节点自身的缓冲，对 JSC 规模的全展开链路给出 7 个周期，实测是 52 个。</li>
+<li><strong>吞吐</strong>：仿真里连续输入时的输出间隔。</li>
+<li><strong>功耗</strong>：Vivado 布线后估计，开关活动来自仿真；板上实测的另行标注。</li>
+<li><strong>设计用时</strong>：从 ONNX 到比特流的墙钟时间，按构建步骤拆分。本机同时最多 2 个综合。</li>
+<li><strong>基线</strong>：我们的每一行都配一个同一流程、同一吞吐目标下的稠密构建，不只与文献数字比较。</li>
+</ul>
+<p><strong>器件（你在 2026-12-03 定的）。</strong> 中小型网络放 ZCU104（xczu7ev-ffvc1156-2-e），大型网络放 U55C（xcu55c-fsvh2892-2L-e）。两个器件本机的 Vivado 2022.2 都能用：U55C 试过一个小模块的综合加布局布线，通过；FINN+ 自带 U55C 的板卡定义。PYNQ-Z2 和 U250 不再是目标，只出现在文献和雏形的行里。</p>
+<h2>1. 实验一览</h2>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>实验</th>
+<th>回答的问题</th>
+<th>依赖</th>
+<th>谁做</th>
+<th>机时（估计）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1</td>
+<td>延迟拆解与层融合</td>
+<td>小网络的延迟花在哪，融合能拿回多少</td>
+<td>无，原型数据已有</td>
+<td>我</td>
+<td>实现之外约 2 小时</td>
+</tr>
+<tr>
+<td>E2</td>
+<td>全展开：DA 对比综合器自行化简</td>
+<td>综合前优化在面积和设计用时上值多少</td>
+<td>无</td>
+<td>我</td>
+<td>一个通宵</td>
+</tr>
+<tr>
+<td>E3</td>
+<td>全展开的数学优化</td>
+<td>逐行取小、分块、数字预算、阈值编码各省多少</td>
+<td>E2</td>
+<td>我；数字预算的精度要训练</td>
+<td>约 6 小时</td>
+</tr>
+<tr>
+<td>E4</td>
+<td>折叠通道向 N:M（算子级）</td>
+<td>各图样、各实现在不同规模和吞吐下的资源</td>
+<td>无</td>
+<td>我</td>
+<td>一个通宵</td>
+</tr>
+<tr>
+<td>E5</td>
+<td>去空行空列</td>
+<td>稀疏里结构化的部分占多少</td>
+<td>无</td>
+<td>我</td>
+<td>1 小时以内</td>
+</tr>
+<tr>
+<td>E6</td>
+<td>稀疏 QoR</td>
+<td>综合前能把代价估到多准，要多少样本</td>
+<td>E3、E4 定下形式</td>
+<td>我</td>
+<td>两到三个通宵</td>
+</tr>
+<tr>
+<td>E7</td>
+<td>多资源 DSE</td>
+<td>精确解比仅看 FPS、启发式、贪心好多少</td>
+<td>E6</td>
+<td>我</td>
+<td>求解是分钟级；验证构建一到两天</td>
+</tr>
+<tr>
+<td>E8</td>
+<td>训练与精度</td>
+<td>各图样损失多少精度</td>
+<td>E4 的掩码定义</td>
+<td>你</td>
+<td>—</td>
+</tr>
+<tr>
+<td>E9</td>
+<td>端到端主结果</td>
+<td>与既有工作和雏形相比如何（表在第 2 节）</td>
+<td>E7、E8</td>
+<td>你和我</td>
+<td>小网络每个 1 小时以内；大网络每个数小时到一天</td>
+</tr>
+<tr>
+<td>E10</td>
+<td>消融</td>
+<td>每个部件各贡献多少</td>
+<td>E9</td>
+<td>我</td>
+<td>与 E9 共用构建，另加约一天</td>
+</tr>
+<tr>
+<td>E11</td>
+<td>设计用时</td>
+<td>时间花在哪，改善多少</td>
+<td>E9</td>
+<td>我</td>
+<td>与 E9 共用构建</td>
+</tr>
+</tbody>
+</table>
+<p>建议的顺序：E1、E2 现在就能做；E4、E5 随后；E4 的掩码定义一确定，E8 就可以由你并行开始；然后 E3、E6、E7；最后 E9–E11。</p>
+<h2>2. 与既有工作的全面对比与预期性能</h2>
+<p>这一节把所有基准的对比放在一处。每张表里，既有工作、雏形、FINN 基线和“本工作”并排；“本工作”的行不留空，填的是原型实测值或预期范围，并写明依据。</p>
+<p><strong>器件（2026-12-03 你定的）。</strong> 中小型网络（JSC、UNSW-NB15、LeNet-5、CNV）放 ZCU104；大型网络（MobileNet-V1、ImageNet 版的 ResNet-18）放 U55C。文献和雏形里用别的器件的行保留作参照。</p>
+<p><strong>预期值怎么来的。</strong></p>
+<ul>
+<li>原型实测：融合原型在 xczu7ev 上的布局布线结果和 RTL 仿真（200 个向量，带反压，全部零误差）。JSC 用随机权重，UNSW-NB15 用 FINN 公开的预训练网络。</li>
+<li>推算：把实测的比例套到雏形或 FINN+ 的已有数字上，或者由算子级数据加出来。算式写在表下。</li>
+<li>延迟（ns）一律按“周期数 ÷ fmax”计，与 da4ml、HGQ 和雏形表 II 的口径一致。</li>
+<li>精度：层融合和 DA 都与原网络逐位等价，不改变精度。精度只取决于训练（E8）。</li>
+<li>原型没有首尾 FIFO，预期值按不保留计。流程里如果保留，每个设计多 4 个周期：JSC 多 5–13 ns，UNSW-NB15 多 7–14 ns。</li>
+</ul>
+<h3>2.1 总览</h3>
+<table>
+<thead>
+<tr>
+<th>基准（器件）</th>
+<th>既有工作里最好的</th>
+<th>FINN 稠密</th>
+<th>雏形</th>
+<th>本工作预期</th>
+<th>相对雏形</th>
+<th>等级</th>
+<th>稀疏后的优势</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC（ZCU104）</td>
+<td>da4ml RTL：75.9%，14.7 ns，2,485 LUT，683 FF。HGQ 本机训练：76.00%，20.0 ns，5,134 LUT。TreeLUT：75.6%，2.7 ns，2,234 LUT</td>
+<td>73.9%，46 周期，110 ns，57,893 LUT，82,750 FF</td>
+<td>73.6%，34 周期，43 ns，3,784 LUT，7,050 FF</td>
+<td>实测（自己训练的网络）：74.78%，1,737 LUT，16.5 ns；75.79%，3,625 LUT，18.2 ns；76.20%，5,905 LUT，23.9 ns。与本机 HGQ 持平（LUT 0.82–1.11 倍）</td>
+<td>精度高 1.2–2.6 个点；LUT 0.46–1.56 倍；延迟 0.38–0.56 倍</td>
+<td>实测</td>
+<td>FINN 一族内，LUT 随稀疏率下降得比线性快：稠密 57,893，70% 剪枝 10,102，90% 稀疏 3,784；精度只降 0.3–0.5 个点</td>
+</tr>
+<tr>
+<td>UNSW-NB15，最高吞吐（ZCU104）</td>
+<td>TreeLUT：92.7%，1.5 ns，345 LUT。PolyLUT：92%，9 ns，3,336 LUT。LogicNets：91.3%，10.5 ns，15,949 LUT</td>
+<td>16,131 LUT，60 ns，518 MHz，设计用时 10 小时 20 分</td>
+<td>91.63%，65 ns，4,298 LUT，521 MHz，设计用时 10 小时 26 分</td>
+<td>实测（HGQ 前端）：91.25%，608 LUT，14.7 ns；90.76%，361 LUT，17.0 ns；90.60%，329 LUT，12.2 ns。到 517–650 MHz 是 353–635 LUT</td>
+<td>LUT 0.08–0.15 倍，延迟 0.19–0.27 倍，精度低 0.4–1.0 个点（按 14 个检查点的中位数是低 1.0 个点）</td>
+<td>实测；设计用时是假设</td>
+<td>全展开的 LUT 比稠密少 96–98%；HGQ 把大部分权重和输入位训练成零，融合后连无用的神经元一起删掉</td>
+</tr>
+<tr>
+<td>UNSW-NB15，100 万 FPS（ZCU104）</td>
+<td>—</td>
+<td>本机 FINN+：5,305 LUT，6,382 FF，22 个 RAMB18。雏形表 I 的 FINN：3,049 LUT</td>
+<td>2,839 LUT</td>
+<td>2.3–2.8 千 LUT，3.2–3.8 千 FF，12–16 个 RAMB18</td>
+<td>LUT 0.8–1.0 倍</td>
+<td>实测（旧的非结构化实现）加推算</td>
+<td>实测：LUT 少 49%，FF 少 42%，块 RAM 少 27%，吞吐不变</td>
+</tr>
+<tr>
+<td>LeNet-5（ZCU104）</td>
+<td>雏形引用的两项：35,644 LUT、995 FPS；44,000 LUT、6,816 FPS</td>
+<td>□ 要自己跑</td>
+<td>97.82%，92,015 FPS，42.3 µs，13,649 LUT，0.23 W（PYNQ-Z2）</td>
+<td>7–10 千 LUT，4–8 个 RAMB18；每周期一个像素，200–250 MHz 下 19–24 万 FPS，延迟 5–13 µs。两个卷积核是 HGQ 前端的实测（98.0–98.3% 时 2.7–3.8 千 LUT），全连接层仍是 N:M 的估计</td>
+<td>LUT 0.5–0.75 倍（另加块 RAM）</td>
+<td>卷积核实测，其余估计加假设</td>
+<td>全连接层占 96% 的权重，折叠 N:M 后不到 2 千 LUT；卷积层全展开 2.7–3.8 千 LUT（实测）</td>
+</tr>
+<tr>
+<td>MobileNet-V1（U55C）</td>
+<td>FINN：70.4%，1,800 FPS。LUTMUL：70.95%，1,627 FPS，529,242 LUT，42.1 W。HPIPE：71.7%，5,157 FPS</td>
+<td>第三方重跑：925 FPS，501,363 LUT，898 个 RAMB36，41.7 W。本机估计（约 500 FPS）：126 千 LUT，1,033 个 RAMB18，672 个 DSP</td>
+<td>69.42%，2,245 FPS，1.07 ms，380,477 LUT，20.52 W（U250）</td>
+<td>约 500 FPS（估计，1:4）：112 千 LUT，480–719 个 RAMB18，28 个 DSP。约 2,200 FPS：300–380 千 LUT（假设）</td>
+<td>LUT 0.8–1.0 倍；块 RAM 和 DSP 雏形未报告</td>
+<td>估计加假设，最不确定</td>
+<td>同吞吐下 RAMB18 少 30–54%，DSP 少 94–96%，LUT 少 11–15%。代价是精度：1:4 在浮点文献里掉 3–8 个点</td>
+</tr>
+<tr>
+<td>ResNet-18，W3A3（CIFAR-100 版放 ZCU104；ImageNet 版放 U55C，待训练）</td>
+<td>PASS、HASS（ImageNet，16 bit）：69.6–69.8%，1,904–2,819 FPS，约 1,670 千 LUT</td>
+<td>本机估计（CIFAR-100，约 500 FPS）：58,286 LUT，1,893 个 RAMB18</td>
+<td>没有（雏形用的是 ResNet-50，见 2.6）</td>
+<td>约 500 FPS（估计）：1:4 是 53–56 千 LUT、1,074–1,505 个 RAMB18；1:8 是 48 千 LUT、709 个 RAMB18</td>
+<td>—</td>
+<td>估计</td>
+<td>RAMB18 少 20–44%（1:4）到 63%（1:8）；约 2,000 FPS 时 LUT 少 22–41%；占 ZCU104 存储的比例从约 90% 降到约 50%</td>
+</tr>
+<tr>
+<td>Transformer，W4（FINN+ 自带的三个，ZCU104）</td>
+<td>没有检索</td>
+<td>本机估计：36–92 千 LUT，378–1,397 个 RAMB18，583–2,112 个 DSP</td>
+<td>没有</td>
+<td>估计（1:4）：33–78 千 LUT，181–1,309 个 RAMB18，7–192 个 DSP</td>
+<td>—</td>
+<td>估计</td>
+<td>DSP 少 91–99%，RAMB18 少 6–57%，LUT 少 8–34%；RadioML 和视觉模型在 ZCU104 上放得下的吞吐高一倍</td>
+</tr>
+</tbody>
+</table>
+<p>2026-12-03 你定的：大的卷积网络由 ResNet-50 换成 ResNet-18，并加入稀疏的 transformer。每张表后面有一条“稀疏后的优势”和一张帕累托图。</p>
+<p>稀疏对哪些网络有用、哪些没用，汇总在 2.11。</p>
+<p>四点要先说清：</p>
+<ul>
+<li><strong>小网络用 HGQ 做前端之后，LUT 和延迟都明显领先雏形，精度略低。</strong> UNSW-NB15：LUT 是雏形的 0.08–0.15 倍，延迟 0.19–0.27 倍，精度低 0.4–1.0 个点。只做层融合、不换训练时（预训练网络），延迟短 38–53%，LUT 是雏形的 1.02–1.31 倍。</li>
+<li><strong>JSC 上与 HGQ 持平，这是你定的目标，已经达到。</strong> 自己训练并实现的网络比 QKeras 和 Fahim 等的 hls4ml 结果少 10 倍以上的 LUT；与本机训练的 HGQ（da4ml 的流程生成）落在同一条曲线上；比论文发表的 da4ml 数字多 1.4–2.0 倍，那组数字我用接近默认的设置复现不出来。这套做法已定为全展开层的策略（research_plan.md 2.1）。</li>
+<li><strong>大网络上相对雏形的 LUT 优势没有把握。</strong> N:M 的收益主要落在块 RAM 和 DSP 上，这两项雏形没有报告，需要补雏形或 FINN 的基线才能比。</li>
+<li><strong>大网络的收益依赖两样还没做的东西。</strong> 一是短索引（存位置只用组内的 2–3 bit）：没有它，1:4 在深折叠的层上只省 20–30% 的块 RAM，有它是 44–54%。二是 2:4 的专用通路：2:4 放在现有内核上比稠密还贵（1.1–1.6 倍）。精度都没有评估。</li>
+</ul>
+<h3>2.2 JSC（16 个输入，5 类）</h3>
+<p>表 2.2：JSC 上的全部对比。文献行的器件是 VU9P、VU13P 或 KU115，本工作是 ZCU104（xczu7ev）。</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>精度（%）</th>
+<th>周期</th>
+<th>延迟（ns）</th>
+<th>LUT</th>
+<th>FF</th>
+<th>DSP</th>
+<th>fmax（MHz）</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr class="group">
+<td><strong>hls4ml 一族</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>hls4ml，Duarte 等，70% 剪枝，16 bit</td>
+<td>约 75（他人引用）</td>
+<td>约 15</td>
+<td>75</td>
+<td>LUT+FF 共 88,797</td>
+<td>—</td>
+<td>954</td>
+<td>200（目标）</td>
+<td>文献（HLS 估计）</td>
+</tr>
+<tr>
+<td>hls4ml，Fahim 等</td>
+<td>76.2</td>
+<td>9</td>
+<td>45</td>
+<td>63,251</td>
+<td>4,394</td>
+<td>38</td>
+<td>—</td>
+<td>文献（他人引用）</td>
+</tr>
+<tr>
+<td>QKeras BF，14 bit</td>
+<td>74.4</td>
+<td>9</td>
+<td>45</td>
+<td>48,321</td>
+<td>20,132</td>
+<td>1,826</td>
+<td>200</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>QKeras BP，14 bit 加剪枝</td>
+<td>74.8</td>
+<td>14</td>
+<td>70</td>
+<td>17,577</td>
+<td>10,548</td>
+<td>526</td>
+<td>200</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>QKeras Q6</td>
+<td>74.8</td>
+<td>11</td>
+<td>55</td>
+<td>39,782</td>
+<td>8,128</td>
+<td>124</td>
+<td>约 200</td>
+<td>文献、雏形表 II</td>
+</tr>
+<tr>
+<td>AutoQKeras QE</td>
+<td>72.3</td>
+<td>11</td>
+<td>55</td>
+<td>9,149</td>
+<td>1,781</td>
+<td>66</td>
+<td>约 200</td>
+<td>文献、雏形表 II</td>
+</tr>
+<tr>
+<td>AutoQKeras QB</td>
+<td>71.9</td>
+<td>14</td>
+<td>70</td>
+<td>11,193</td>
+<td>1,771</td>
+<td>69</td>
+<td>约 200</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v2）HGQ-1</td>
+<td>76.4</td>
+<td>6</td>
+<td>30</td>
+<td>6,236</td>
+<td>1,253</td>
+<td>34</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v2）HGQ-2</td>
+<td>75.9</td>
+<td>4</td>
+<td>20</td>
+<td>3,162</td>
+<td>550</td>
+<td>6</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v2）HGQ-3</td>
+<td>75.0</td>
+<td>4</td>
+<td>20</td>
+<td>1,540</td>
+<td>370</td>
+<td>5</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v2）HGQ-4</td>
+<td>73.9</td>
+<td>3</td>
+<td>15</td>
+<td>565</td>
+<td>140</td>
+<td>0</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v2）HGQ-5</td>
+<td>72.5</td>
+<td>2</td>
+<td>10</td>
+<td>468</td>
+<td>131</td>
+<td>0</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v3，da4ml 后端）</td>
+<td>76.9</td>
+<td>20</td>
+<td>36.3</td>
+<td>10,182</td>
+<td>10,480</td>
+<td>0</td>
+<td>552</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v3，da4ml 后端）</td>
+<td>76.6</td>
+<td>16</td>
+<td>26.2</td>
+<td>5,991</td>
+<td>5,890</td>
+<td>0</td>
+<td>611</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v3，da4ml 后端）</td>
+<td>75.6</td>
+<td>12</td>
+<td>18.6</td>
+<td>2,298</td>
+<td>2,217</td>
+<td>0</td>
+<td>645</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v3，da4ml 后端）</td>
+<td>74.9</td>
+<td>10</td>
+<td>14.5</td>
+<td>1,390</td>
+<td>1,316</td>
+<td>0</td>
+<td>692</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HGQ（v3，da4ml 后端）</td>
+<td>73.2</td>
+<td>6</td>
+<td>9.1</td>
+<td>366</td>
+<td>363</td>
+<td>0</td>
+<td>663</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>hls4ml Latency 策略，200 MHz 目标</td>
+<td>76.9</td>
+<td>4</td>
+<td>21.6</td>
+<td>13,258</td>
+<td>1,497</td>
+<td>55</td>
+<td>186</td>
+<td>文献（da4ml 论文）</td>
+</tr>
+<tr>
+<td>hls4ml Latency 策略，200 MHz 目标</td>
+<td>75.9</td>
+<td>3</td>
+<td>13.5</td>
+<td>3,043</td>
+<td>621</td>
+<td>15</td>
+<td>222</td>
+<td>文献（da4ml 论文）</td>
+</tr>
+<tr>
+<td>da4ml RTL，200 MHz 目标</td>
+<td>76.9</td>
+<td>4</td>
+<td>20.0</td>
+<td>12,032</td>
+<td>3,113</td>
+<td>0</td>
+<td>200</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>da4ml RTL，200 MHz 目标</td>
+<td>76.3</td>
+<td>3</td>
+<td>14.8</td>
+<td>4,129</td>
+<td>903</td>
+<td>0</td>
+<td>202</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>da4ml RTL，200 MHz 目标</td>
+<td>75.9</td>
+<td>3</td>
+<td>14.7</td>
+<td>2,485</td>
+<td>683</td>
+<td>0</td>
+<td>204</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>da4ml RTL，1 GHz 目标</td>
+<td>76.9</td>
+<td>20</td>
+<td>34.0</td>
+<td>12,298</td>
+<td>13,664</td>
+<td>0</td>
+<td>589</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>da4ml RTL，1 GHz 目标</td>
+<td>76.3</td>
+<td>15</td>
+<td>20.8</td>
+<td>4,655</td>
+<td>5,258</td>
+<td>0</td>
+<td>722</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>da4ml RTL，1 GHz 目标</td>
+<td>75.9</td>
+<td>13</td>
+<td>19.0</td>
+<td>2,734</td>
+<td>3,139</td>
+<td>0</td>
+<td>685</td>
+<td>文献</td>
+</tr>
+<tr class="group">
+<td><strong>LUT 网络和树模型</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>LogicNets JSC-S</td>
+<td>67.8</td>
+<td>—</td>
+<td>—</td>
+<td>214</td>
+<td>244</td>
+<td>0</td>
+<td>1,585</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>LogicNets JSC-M</td>
+<td>70.6</td>
+<td>—</td>
+<td>—</td>
+<td>14,428</td>
+<td>440</td>
+<td>0</td>
+<td>599</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>LogicNets JSC-L</td>
+<td>71.8</td>
+<td>5</td>
+<td>13（雏形写 11.7）</td>
+<td>37,931</td>
+<td>810</td>
+<td>0</td>
+<td>427</td>
+<td>文献、雏形表 II</td>
+</tr>
+<tr>
+<td>PolyLUT JSC-M Lite</td>
+<td>72</td>
+<td>—</td>
+<td>5</td>
+<td>12,436</td>
+<td>773</td>
+<td>0</td>
+<td>646</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>PolyLUT JSC-XL</td>
+<td>75</td>
+<td>5</td>
+<td>21</td>
+<td>236,541</td>
+<td>2,775</td>
+<td>0</td>
+<td>235</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>PolyLUT（雏形引用的一行）</td>
+<td>75.1</td>
+<td>5</td>
+<td>24.6</td>
+<td>246,071</td>
+<td>12,384</td>
+<td>0</td>
+<td>203</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>PolyLUT-Add</td>
+<td>75.0</td>
+<td>5</td>
+<td>15.9</td>
+<td>36,484</td>
+<td>1,209</td>
+<td>0</td>
+<td>315</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>NeuraLUT JSC-2L</td>
+<td>72</td>
+<td>—</td>
+<td>3</td>
+<td>4,684</td>
+<td>341</td>
+<td>0</td>
+<td>727</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>NeuraLUT JSC-5L</td>
+<td>75.0</td>
+<td>5</td>
+<td>13.6</td>
+<td>92,357</td>
+<td>4,885</td>
+<td>0</td>
+<td>368</td>
+<td>文献、雏形表 II</td>
+</tr>
+<tr>
+<td>NeuraLUT-Assemble</td>
+<td>75.0</td>
+<td>7</td>
+<td>7</td>
+<td>8,535</td>
+<td>2,717</td>
+<td>0</td>
+<td>994</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>AmigoLUT-NeuraLUT</td>
+<td>72.9</td>
+<td>5</td>
+<td>5</td>
+<td>1,243</td>
+<td>1,240</td>
+<td>0</td>
+<td>1,008</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>AmigoLUT-NeuraLUT</td>
+<td>74.4</td>
+<td>5</td>
+<td>9.6</td>
+<td>42,742</td>
+<td>4,717</td>
+<td>0</td>
+<td>520</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>ReducedLUT</td>
+<td>72.5</td>
+<td>—</td>
+<td>—</td>
+<td>2,786</td>
+<td>—</td>
+<td>0</td>
+<td>409</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>ReducedLUT</td>
+<td>74.9</td>
+<td>—</td>
+<td>—</td>
+<td>58,409</td>
+<td>—</td>
+<td>0</td>
+<td>303</td>
+<td>雏形表 II</td>
+</tr>
+<tr>
+<td>DWN sm</td>
+<td>74.0</td>
+<td>—</td>
+<td>1.5</td>
+<td>110</td>
+<td>72</td>
+<td>0</td>
+<td>1,094</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>DWN md</td>
+<td>75.6</td>
+<td>—</td>
+<td>3.6</td>
+<td>720</td>
+<td>457</td>
+<td>0</td>
+<td>827</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>DWN lg</td>
+<td>76.3</td>
+<td>—</td>
+<td>7.3</td>
+<td>4,972</td>
+<td>3,305</td>
+<td>0</td>
+<td>827</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>TreeLUT（I）</td>
+<td>75.6</td>
+<td>—</td>
+<td>2.7</td>
+<td>2,234</td>
+<td>347</td>
+<td>0</td>
+<td>735</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>TreeLUT（II）</td>
+<td>74.6</td>
+<td>—</td>
+<td>1.1</td>
+<td>796</td>
+<td>74</td>
+<td>0</td>
+<td>887</td>
+<td>文献</td>
+</tr>
+<tr class="group">
+<td><strong>FINN 一族</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>FINN 稠密，全展开</td>
+<td>73.78（雏形写 73.9）</td>
+<td>46</td>
+<td>110</td>
+<td>57,893</td>
+<td>82,750</td>
+<td>0</td>
+<td>417</td>
+<td>文献（FINNAS）、雏形表 II</td>
+</tr>
+<tr>
+<td>FINN，30% 剪枝</td>
+<td>73.72</td>
+<td>—</td>
+<td>105</td>
+<td>46,735</td>
+<td>67,252</td>
+<td>0</td>
+<td>438</td>
+<td>文献（FINNAS）</td>
+</tr>
+<tr>
+<td>FINN，50% 剪枝</td>
+<td>73.63</td>
+<td>—</td>
+<td>95</td>
+<td>37,386</td>
+<td>54,415</td>
+<td>0</td>
+<td>463</td>
+<td>文献（FINNAS）</td>
+</tr>
+<tr>
+<td>FINN，70% 剪枝</td>
+<td>73.25</td>
+<td>—</td>
+<td>59</td>
+<td>10,102</td>
+<td>14,684</td>
+<td>0</td>
+<td>678</td>
+<td>文献（FINNAS）</td>
+</tr>
+<tr>
+<td>FINNAS A，[32,24]，30% 剪枝</td>
+<td>75.03</td>
+<td>—</td>
+<td>71.1</td>
+<td>21,409</td>
+<td>10,621</td>
+<td>0</td>
+<td>451</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>FINNAS D，[16,16]，30% 剪枝</td>
+<td>74.54</td>
+<td>—</td>
+<td>66.0</td>
+<td>8,125</td>
+<td>7,417</td>
+<td>0</td>
+<td>505</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>FINNAS E，[24,8]，30% 剪枝</td>
+<td>74.36</td>
+<td>—</td>
+<td>62.2</td>
+<td>6,806</td>
+<td>4,796</td>
+<td>0</td>
+<td>463</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>雏形（90% 稀疏）</td>
+<td>73.6</td>
+<td>34</td>
+<td>43</td>
+<td>3,784</td>
+<td>7,050</td>
+<td>0</td>
+<td>784</td>
+<td>雏形表 II</td>
+</tr>
+<tr class="group">
+<td><strong>HGQ，本机训练，da4ml 的流程生成</strong>（2026-12-04，同一份 OpenML 数据，xczu7ev，200 MHz 约束；持平的参照）</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>HGQ，本机</td>
+<td>74.75</td>
+<td>4</td>
+<td>15.9</td>
+<td>1,537</td>
+<td>435</td>
+<td>0</td>
+<td>252</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>HGQ，本机</td>
+<td>75.05</td>
+<td>4</td>
+<td>18.0</td>
+<td>2,103</td>
+<td>557</td>
+<td>0</td>
+<td>222</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>HGQ，本机</td>
+<td>75.49</td>
+<td>4</td>
+<td>18.0</td>
+<td>2,580</td>
+<td>711</td>
+<td>0</td>
+<td>222</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>HGQ，本机（被上一行支配）</td>
+<td>75.45</td>
+<td>4</td>
+<td>19.1</td>
+<td>3,285</td>
+<td>772</td>
+<td>0</td>
+<td>209</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>HGQ，本机</td>
+<td>75.86</td>
+<td>4</td>
+<td>19.3</td>
+<td>5,006</td>
+<td>1,041</td>
+<td>0</td>
+<td>208</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>HGQ，本机</td>
+<td>76.00</td>
+<td>4</td>
+<td>20.0</td>
+<td>5,134</td>
+<td>1,155</td>
+<td>0</td>
+<td>200</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>HGQ，本机</td>
+<td>76.17</td>
+<td>4</td>
+<td>21.0</td>
+<td>6,786</td>
+<td>1,214</td>
+<td>0</td>
+<td>190（不满足）</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，全展开层的策略：训练并实现的网络</strong>（2026-12-04，同一份数据、器件和约束；括号里是少切一级流水的版本）</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="ours">
+<td>本工作：W8 单数字权重，A4，90% 稀疏</td>
+<td>74.78</td>
+<td>4（3）</td>
+<td>16.5（13.2）</td>
+<td>1,737（1,858）</td>
+<td>561（344）</td>
+<td>0</td>
+<td>242（227）</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>本工作：W4A4，93% 稀疏</td>
+<td>75.32</td>
+<td>4（3）</td>
+<td>18.3（14.8）</td>
+<td>2,647（3,102）</td>
+<td>607（359）</td>
+<td>0</td>
+<td>219（202）</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>本工作：W4A4，90% 稀疏</td>
+<td>75.79</td>
+<td>4</td>
+<td>18.2</td>
+<td>3,625</td>
+<td>854</td>
+<td>0</td>
+<td>219</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>本工作：W4A4，85% 稀疏</td>
+<td>75.96</td>
+<td>5（4）</td>
+<td>21.0（18.9）</td>
+<td>4,998（5,547）</td>
+<td>1,216（1,240）</td>
+<td>0</td>
+<td>238（211）</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>本工作：W4A5，85% 稀疏</td>
+<td>76.20</td>
+<td>5（4）</td>
+<td>23.9（20.0）</td>
+<td>5,905（6,648）</td>
+<td>1,677（1,140）</td>
+<td>0</td>
+<td>209（200）</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，进入 FINN+ 之后的预期</strong>（融合节点，E1）</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="ours">
+<td>本工作预期：融合节点，不带流接口</td>
+<td>74.8–76.2</td>
+<td>3–5</td>
+<td>13–24</td>
+<td>1.7–6.6 千，与上面 5 行相同</td>
+<td>0.34–1.7 千</td>
+<td>0</td>
+<td>200–240</td>
+<td>推算：生成的是同一张加法图</td>
+</tr>
+<tr class="ours">
+<td>本工作预期：融合节点，带流接口</td>
+<td>74.8–76.2</td>
+<td>5–7</td>
+<td>22–34</td>
+<td>同上，接口的开销没有单独量过</td>
+<td>同上</td>
+<td>0</td>
+<td>200–240</td>
+<td>推算：原型上接口多 2 个周期</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，原型实测</strong>（随机权重，没有精度）</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr class="ours">
+<td>网络 A：FINN+ 全展开链路，带 FIFO</td>
+<td>—</td>
+<td>52</td>
+<td>205</td>
+<td>3,925</td>
+<td>6,642</td>
+<td>0</td>
+<td>254</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 A：融合，DA，5 ns 目标</td>
+<td>—</td>
+<td>7</td>
+<td>20.5</td>
+<td>1,959</td>
+<td>861</td>
+<td>0</td>
+<td>342</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 A：融合，DA，2.5 ns 目标</td>
+<td>—</td>
+<td>11</td>
+<td>20.4</td>
+<td>1,767</td>
+<td>1,511</td>
+<td>0</td>
+<td>539</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 A：融合，DA，1.25 ns 目标</td>
+<td>—</td>
+<td>18</td>
+<td>22.6</td>
+<td>2,262</td>
+<td>2,236</td>
+<td>0</td>
+<td>798</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 A：融合，综合器化简，5 ns 目标</td>
+<td>—</td>
+<td>9</td>
+<td>20.4</td>
+<td>1,778</td>
+<td>916</td>
+<td>0</td>
+<td>442</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 B：FINN+ 全展开链路，带 FIFO</td>
+<td>—</td>
+<td>66</td>
+<td>222</td>
+<td>9,738</td>
+<td>16,828</td>
+<td>0</td>
+<td>297</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 B：融合，DA，5 ns 目标</td>
+<td>—</td>
+<td>11</td>
+<td>36.1</td>
+<td>7,458</td>
+<td>3,296</td>
+<td>0</td>
+<td>305</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 B：融合，DA，2.5 ns 目标</td>
+<td>—</td>
+<td>18</td>
+<td>40.2</td>
+<td>7,640</td>
+<td>6,219</td>
+<td>0</td>
+<td>448</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 B：融合，DA，1.25 ns 目标</td>
+<td>—</td>
+<td>32</td>
+<td>50.4</td>
+<td>10,096</td>
+<td>9,630</td>
+<td>0</td>
+<td>635</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td>网络 B：融合，综合器化简，5 ns 目标</td>
+<td>—</td>
+<td>9</td>
+<td>34.7</td>
+<td>6,339</td>
+<td>1,555</td>
+<td>0</td>
+<td>259</td>
+<td>实测</td>
+</tr>
+</tbody>
+</table>
+<p>网络 A：首层 4 bit 权重、其余 2 bit 权重、2 bit 激活，608 个非零权重。网络 B：全部 4 bit，981 个非零权重。结构都是 16-64-32-32-5。本工作训练的 5 个网络也是这个结构。</p>
+<p><strong>定论（2026-12-04）。</strong> 你定的目标是与 HGQ 基本持平，不追求超过 da4ml。按本机同一流程的实测，这个目标已经达到：同精度下本工作的 LUT 是本机 HGQ 的 0.82–1.11 倍，延迟在同一档。这套做法定为全展开层的策略（research_plan.md 2.1）。</p>
+<p>表 2.2-b：与各个对手的比较</p>
+<table>
+<thead>
+<tr>
+<th>对手</th>
+<th>对手的数字</th>
+<th>本工作最接近的点</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hls4ml，QKeras Q6</td>
+<td>74.8%，39,782 LUT，124 DSP，55 ns</td>
+<td>75.79%，3,625 LUT，0 DSP，18.2 ns</td>
+<td>领先：LUT 少 11 倍，延迟短 3 倍</td>
+</tr>
+<tr>
+<td>hls4ml，Fahim 等</td>
+<td>76.2%，63,251 LUT，38 DSP，45 ns</td>
+<td>76.20%，5,905 LUT，0 DSP，23.9 ns</td>
+<td>领先：LUT 少 10.7 倍，延迟短 1.9 倍</td>
+</tr>
+<tr>
+<td>FINN 稠密、FINNAS、雏形</td>
+<td>73.6–75.0%，3,784–57,893 LUT，43–110 ns</td>
+<td>74.78%，1,737 LUT，16.5 ns；75.32%，2,647 LUT，18.3 ns</td>
+<td>领先：精度更高，LUT 少 2.2–33 倍，延迟短 2.6–6.7 倍</td>
+</tr>
+<tr>
+<td><strong>HGQ，本机训练，da4ml 的流程</strong>（目标）</td>
+<td>74.75–76.17%，1,537–6,786 LUT，15.9–21.0 ns</td>
+<td>74.78–76.20%，1,737–6,648 LUT，16.5–20.0 ns（都是 4 个周期）</td>
+<td><strong>持平</strong>：同精度下 LUT 是它的 0.82–1.11 倍</td>
+</tr>
+<tr>
+<td>HGQ（v2），发表的结果</td>
+<td>75.0%，1,540 LUT，5 DSP，20 ns</td>
+<td>74.78%，1,858 LUT，0 DSP，13.2 ns</td>
+<td>接近：LUT 多 1.2 倍，精度低 0.2 个点，延迟短</td>
+</tr>
+<tr>
+<td>hls4ml，HGQ 训练的模型，发表的结果</td>
+<td>75.9%，3,043 LUT，15 DSP，13.5 ns</td>
+<td>75.96%，4,998 LUT，0 DSP，21.0 ns</td>
+<td>落后：LUT 多 1.6 倍</td>
+</tr>
+<tr>
+<td>da4ml RTL，HGQ 训练的模型，发表的结果</td>
+<td>75.9%，2,485 LUT，14.7 ns；76.3%，4,129 LUT，14.8 ns</td>
+<td>75.96%，4,998 LUT；76.20%，5,905 LUT</td>
+<td>落后：LUT 多 1.4–2.0 倍</td>
+</tr>
+<tr>
+<td>LUT 网络和树模型</td>
+<td>75.6%，2.7 ns，2,234 LUT（TreeLUT）</td>
+<td>—</td>
+<td>不比：你定的范围之外</td>
+</tr>
+</tbody>
+</table>
+<p>标“落后”的两行，对手的模型来自论文的训练配方。我在本机用接近默认的设置训练 HGQ，得到的就是“HGQ，本机训练”那几行，同样比论文的数字多 1.4–2 倍的 LUT。所以这个差距在训练配方上，硬件生成没有差距（见下面的同模型对比）。</p>
+<p>表 2.2-c：同精度下与本机 HGQ 的 LUT 之比（都是 4 个周期）</p>
+<table>
+<thead>
+<tr>
+<th>本工作的网络</th>
+<th>精度（%）</th>
+<th>LUT / FF</th>
+<th>本机 HGQ 在同一精度下的 LUT</th>
+<th>本工作 ÷ HGQ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W8 单数字权重，A4，90% 稀疏</td>
+<td>74.78</td>
+<td>1,737 / 561</td>
+<td>1,586</td>
+<td>1.10</td>
+</tr>
+<tr>
+<td>W4A4，93% 稀疏</td>
+<td>75.32</td>
+<td>2,647 / 607</td>
+<td>2,384</td>
+<td>1.11</td>
+</tr>
+<tr>
+<td>W4A4，90% 稀疏</td>
+<td>75.79</td>
+<td>3,625 / 854</td>
+<td>4,416</td>
+<td>0.82</td>
+</tr>
+<tr>
+<td>W4A4，85% 稀疏</td>
+<td>75.96</td>
+<td>5,547 / 1,240</td>
+<td>5,097</td>
+<td>1.09</td>
+</tr>
+<tr>
+<td>W4A5，85% 稀疏</td>
+<td>76.20</td>
+<td>6,648 / 1,140</td>
+<td>6,786（76.17% 的点，HGQ 没有更高的）</td>
+<td>0.98</td>
+</tr>
+</tbody>
+</table>
+<p>HGQ 一列是它相邻两个实测点之间按对数 LUT 内插。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_jsc_parity.png"><figcaption>图 2.2-a　JSC：同一流程下本工作与 HGQ 的对比</figcaption></figure>
+<p>读图：左图里绿色的星是本工作的 5 个网络，空心菱形是本机训练的 HGQ，两条线几次交叉，互有高低。实心菱形是 da4ml 论文发表的结果，在两条线的左上方。右图是表 2.2-c 的比值。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_jsc.png"><figcaption>图 2.2-b　JSC 的帕累托图：全部既有工作</figcaption></figure>
+<p>读图：左图里本工作和 HGQ 一族（橙色）在同一片区域，LUT 比灰色圆点（经典的 hls4ml）和蓝色方块（FINN 稠密、FINNAS）少一个量级左右，精度不低。右图里本工作的延迟是 13–24 ns，与 HGQ 一族的 9–36 ns 同档，比雏形（43 ns）和 FINN 稠密（110 ns）短。灰色三角是 LUT 网络和树模型，延迟更短，不在比较范围内。</p>
+<p><strong>预期。</strong> 小网络这条线的数字已经是实测，剩下的不确定只在进入 FINN+ 的那一步：</p>
+<ul>
+<li>融合节点生成的是同一张加法图，LUT、FF 和时钟预期与上表相同。</li>
+<li>带流接口时多 2 个周期（原型实测），按实测的时钟算延迟是 22–34 ns。接口的 LUT 和 FF 没有单独量过。</li>
+<li>换数据集时要重训。UNSW-NB15 上我这套不带 BN 的训练不稳定（2.3），那一节仍用 FINN 预训练模型的数字。</li>
+</ul>
+<p><strong>稀疏后的优势。</strong> 在 FINN 一族内，LUT 随稀疏率下降得比线性快：稠密 57,893 个，70% 剪枝 10,102 个（5.7 倍），雏形的 90% 稀疏 3,784 个（15 倍），精度只降 0.3–0.5 个点，延迟从 110 ns 降到 43 ns。本工作的 5 个网络是 85–93% 稀疏。在同样的稀疏率上，全展开层的策略（定点训练加整网融合）比雏形精度高 1.2–2.6 个点，延迟短到 13–24 ns；LUT 在 74.8–75.8% 时是雏形的 0.46–0.96 倍，76.0–76.2% 时是 1.32–1.56 倍。</p>
+<p><strong>这个结论是怎么得到的</strong>（过程记录）</p>
+<p>做法：在同一份公开数据（OpenML 42468，hls4ml 教程的划分）上自己训了 52 个网络，把其中 5 个做成了硬件。定点刻度的权重和激活、不用 BN、幅值剪枝；整网融合成一个流水化的加法图；激活写成移位加饱和，不用比较器；周期数含输入寄存器。5 个网络的 RTL 仿真都与整数网络逐位一致（各 2,000 个测试向量）。</p>
+<p>HGQ 的原型在 <code>/mnt/data6/finn_plus_work/hgq</code>（独立的 Python 目录，没有动项目环境和仓库）：</p>
+<ul>
+<li><strong>训练</strong>：HGQ2 0.2.0（Keras 3.15，torch 后端），同一份数据和划分，16-64-32-32-5，两次 3,000 轮的训练，取前沿上的检查点。</li>
+<li><strong>导出</strong>：把 HGQ 模型还原成整数网络（逐特征的输入格式、逐权重的定点权重、逐神经元的激活格式；舍入是四舍五入，溢出是回绕）。与 Keras 模型在全部 166,000 个测试样本上逐位一致。</li>
+<li><strong>生成</strong>：两条路。一条是 alkaid（da4ml 的后继）的加法图，另一条是常数权重的行为级 Verilog 交给综合器。两条的 RTL 仿真都与模型逐位一致（各 2,000 个向量）。</li>
+</ul>
+<p>同一个 HGQ 模型上的对比（训练中途的检查点，测试精度 75.96%；xczu7ev，200 MHz 约束，布局布线后）：</p>
+<table>
+<thead>
+<tr>
+<th>生成方式</th>
+<th>求解器代价</th>
+<th>LUT</th>
+<th>FF</th>
+<th>DSP</th>
+<th>fmax（MHz）</th>
+<th>周期</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>da4ml 的流程（延迟约束 2），3 级</td>
+<td>5,389</td>
+<td>6,423</td>
+<td>1,243</td>
+<td>0</td>
+<td>201</td>
+<td>4</td>
+</tr>
+<tr>
+<td>da4ml 的流程，4 级</td>
+<td>5,389</td>
+<td>5,858</td>
+<td>1,444</td>
+<td>0</td>
+<td>208</td>
+<td>5</td>
+</tr>
+<tr>
+<td>FINN+ 的 DA 设置</td>
+<td>与 da4ml 的流程相同（在另一个检查点上核对：8,947.75 对 8,947.75）</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>交给综合器化简，每层一级</td>
+<td>—</td>
+<td>9,441</td>
+<td>638</td>
+<td>4</td>
+<td>117（不满足）</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<p>想在 HGQ 之上再省一些的三次尝试，都没有成功：</p>
+<table>
+<thead>
+<tr>
+<th>尝试</th>
+<th>结果</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>交给综合器化简（HGQ 的模型位宽很低，上一轮在低位宽网络上它更省）</td>
+<td>LUT 多 47–61%，时序不满足</td>
+<td>不行</td>
+</tr>
+<tr>
+<td>逐输出求解与整体求解取小</td>
+<td>−3% 到 +7%（在我自己训的网络上）</td>
+<td>没有稳定收益</td>
+</tr>
+<tr>
+<td>按 DA 代价精修：在验证集精度允许时去掉权重的最低位非零数字，不重训</td>
+<td>数字少 18%，代价只少 4.6%，测试精度掉 0.08 个点</td>
+<td>不如 HGQ 自己调权衡划算</td>
+</tr>
+</tbody>
+</table>
+<p>另外在自己的训练里试过：权重限制为单个或两个 2 的幂之和（只在低代价一端有效，74.8% 时代价低一成多）；全局剪枝（不稳定）；逐神经元裁掉低位（不重训时掉 0.3 个点只省 7%）；训练加长到 500 轮（没有改善）。</p>
+<p>由此得到的三点：</p>
+<ul>
+<li><strong>硬件生成没有差距。</strong> FINN+ 的 DA 内核用的就是 da4ml 的求解器；同一个模型、同样的优化遍，代价逐位相同。</li>
+<li><strong>与发表数字的差距在训练配方。</strong> 论文的层用了 BN，位宽的初值和调度都调过，前沿由多次训练拼成。按你的决定，这个配方不再复现。</li>
+<li><strong>接进 FINN+ 的位置是融合节点（E1）。</strong> HGQ 的逐元素位宽在 FINN 的张量级数据类型里表示不了，只能作为融合节点的属性带着。</li>
+</ul>
+<h3>2.3 UNSW-NB15（593 个输入，二分类）</h3>
+<p>表 2.3-a：最高吞吐（每周期一帧）</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>器件</th>
+<th>精度（%）</th>
+<th>周期</th>
+<th>延迟（ns）</th>
+<th>吞吐（FPS）</th>
+<th>LUT</th>
+<th>FF</th>
+<th>fmax（MHz）</th>
+<th>设计用时</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LogicNets NID-S</td>
+<td>VU9P</td>
+<td>83.88</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>3,586</td>
+<td>1,320</td>
+<td>811</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>LogicNets NID-M</td>
+<td>VU9P</td>
+<td>91.30</td>
+<td>—</td>
+<td>10.5</td>
+<td>4.71 亿</td>
+<td>15,949</td>
+<td>1,274</td>
+<td>471</td>
+<td>—</td>
+<td>文献、雏形表 III</td>
+</tr>
+<tr>
+<td>LogicNets NID-L</td>
+<td>VU9P</td>
+<td>88.68</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>25,050</td>
+<td>1,421</td>
+<td>418</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>PolyLUT NID Lite</td>
+<td>VU9P</td>
+<td>92</td>
+<td>—</td>
+<td>9</td>
+<td>5.29 亿</td>
+<td>3,336</td>
+<td>686</td>
+<td>529</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>TreeLUT（I）</td>
+<td>VU9P</td>
+<td>92.7</td>
+<td>—</td>
+<td>1.5</td>
+<td>6.81 亿</td>
+<td>345</td>
+<td>33</td>
+<td>681</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>TreeLUT（II）</td>
+<td>VU9P</td>
+<td>91.5</td>
+<td>—</td>
+<td>1.0</td>
+<td>10.5 亿</td>
+<td>89</td>
+<td>19</td>
+<td>1,047</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>Murovic 和 Trost，二值全展开</td>
+<td>—</td>
+<td>92</td>
+<td>—</td>
+<td>18</td>
+<td>—</td>
+<td>17,990</td>
+<td>0</td>
+<td>55</td>
+<td>—</td>
+<td>文献（他人引用）</td>
+</tr>
+<tr>
+<td>q-InfoNEAT</td>
+<td>ZCU104</td>
+<td>94.70</td>
+<td>—</td>
+<td>113</td>
+<td>9710 万</td>
+<td>6,943</td>
+<td>—</td>
+<td>100</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FINN 稠密，全展开，10 亿 FPS 目标</td>
+<td>ZCU104</td>
+<td>—</td>
+<td>—</td>
+<td>60</td>
+<td>5.18 亿</td>
+<td>16,131</td>
+<td>—</td>
+<td>518</td>
+<td>10 小时 20 分</td>
+<td>雏形表 I</td>
+</tr>
+<tr>
+<td>雏形，10 亿 FPS 目标（90% 稀疏）</td>
+<td>ZCU104</td>
+<td>91.63</td>
+<td>—</td>
+<td>65</td>
+<td>5.21 亿</td>
+<td>4,298</td>
+<td>—</td>
+<td>521</td>
+<td>10 小时 26 分</td>
+<td>雏形表 I、III</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+，全展开 DA 链路（预训练网络）</td>
+<td>ZCU104</td>
+<td>91.89</td>
+<td>□</td>
+<td>□</td>
+<td>—</td>
+<td>9,100</td>
+<td>8,721</td>
+<td>266</td>
+<td>47 分（含验证步骤）</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，原型：预训练网络融合，综合器化简，5 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>91.89</td>
+<td>10</td>
+<td>34.2</td>
+<td>2.92 亿</td>
+<td>4,372</td>
+<td>586</td>
+<td>292</td>
+<td>约 2 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，原型：预训练网络融合，DA，5 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>91.89</td>
+<td>11</td>
+<td>30.3</td>
+<td>3.63 亿</td>
+<td>5,280</td>
+<td>3,272</td>
+<td>363</td>
+<td>约 2 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，原型：预训练网络融合，DA，2 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>91.89</td>
+<td>22</td>
+<td>40.3</td>
+<td>5.46 亿</td>
+<td>5,631</td>
+<td>6,480</td>
+<td>546</td>
+<td>约 2 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，HGQ 前端，5 ns 目标</strong>（2026-12-04）</td>
+<td>ZCU104</td>
+<td>91.25</td>
+<td>4</td>
+<td>14.7</td>
+<td>2.71 亿</td>
+<td>608</td>
+<td>255</td>
+<td>271</td>
+<td>约 3 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，HGQ 前端，同一模型，2 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>91.25</td>
+<td>9</td>
+<td>17.4</td>
+<td>5.17 亿</td>
+<td>635</td>
+<td>561</td>
+<td>517</td>
+<td>约 3 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，HGQ 前端，5 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>90.76</td>
+<td>4</td>
+<td>17.0</td>
+<td>2.35 亿</td>
+<td>361</td>
+<td>136</td>
+<td>235</td>
+<td>约 3 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，HGQ 前端（593-32-32-32-1），5 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>90.60</td>
+<td>4</td>
+<td>12.2</td>
+<td>3.29 亿</td>
+<td>329</td>
+<td>133</td>
+<td>329</td>
+<td>约 3 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，HGQ 前端，同一模型，2 ns 目标</strong></td>
+<td>ZCU104</td>
+<td>90.60</td>
+<td>9</td>
+<td>13.9</td>
+<td>6.50 亿</td>
+<td>353</td>
+<td>369</td>
+<td>650</td>
+<td>约 3 分钟到布局布线</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期（HGQ 前端，进入 FINN+ 之后）</strong></td>
+<td>ZCU104</td>
+<td>90.4–91.3</td>
+<td>4–9</td>
+<td>12–18</td>
+<td>2.3–6.5 亿</td>
+<td>0.33–1.3 千</td>
+<td>0.13–0.9 千</td>
+<td>230–650</td>
+<td>30 分钟以内，另加训练约 30 分钟（GPU）</td>
+<td>推算：生成的是同一张加法图；用时是假设</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2026-12-04：用 HGQ 做这个网络的前端。</strong> 你指出其他小网络也可以用 HGQ 做前端。做法与 JSC 相同：HGQ 训练（593 个 1 bit 输入，一个输出），整网追踪成一张加法图，3 级流水。一共训练了四次：593-64-64-64-1 的三个随机种子，和一个更窄的 593-32-32-32-1。从每次训练的验证前沿上按代价档位取检查点，共 16 个做了硬件。上表的 5 行是其中不被支配的 3 个（两个另有 2 ns 目标的版本），全部 16 个在表 2.3-c。RTL 仿真都与模型逐位一致（各 2,000 个测试向量）。</p>
+<p>表 2.3-c：HGQ 前端全部实现的检查点（xczu7ev，200 MHz 约束，4 个周期）</p>
+<table>
+<thead>
+<tr>
+<th>训练</th>
+<th>测试精度（%）</th>
+<th>LUT</th>
+<th>FF</th>
+<th>fmax（MHz）</th>
+<th>延迟（ns）</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>32-32-32</td>
+<td>90.60</td>
+<td>329</td>
+<td>133</td>
+<td>329</td>
+<td>12.2</td>
+<td>前沿</td>
+</tr>
+<tr>
+<td>种子 2</td>
+<td>90.76</td>
+<td>361</td>
+<td>136</td>
+<td>235</td>
+<td>17.0</td>
+<td>前沿</td>
+</tr>
+<tr>
+<td>种子 1</td>
+<td>90.69</td>
+<td>391</td>
+<td>143</td>
+<td>310</td>
+<td>12.9</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 0</td>
+<td>90.41</td>
+<td>454</td>
+<td>186</td>
+<td>312</td>
+<td>12.8</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 2</td>
+<td>91.25</td>
+<td>608</td>
+<td>255</td>
+<td>271</td>
+<td>14.7</td>
+<td>前沿</td>
+</tr>
+<tr>
+<td>种子 2</td>
+<td>91.08</td>
+<td>669</td>
+<td>250</td>
+<td>238</td>
+<td>16.8</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 0</td>
+<td>90.62</td>
+<td>708</td>
+<td>223</td>
+<td>242</td>
+<td>16.5</td>
+<td>2 ns 目标：712 个 LUT，548 MHz</td>
+</tr>
+<tr>
+<td>32-32-32</td>
+<td>90.56</td>
+<td>710</td>
+<td>210</td>
+<td>260</td>
+<td>15.4</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 1</td>
+<td>91.05</td>
+<td>905</td>
+<td>196</td>
+<td>235</td>
+<td>17.0</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 1</td>
+<td>90.91</td>
+<td>1,127</td>
+<td>293</td>
+<td>233</td>
+<td>17.1</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 2</td>
+<td>90.41</td>
+<td>1,190</td>
+<td>329</td>
+<td>230</td>
+<td>17.4</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 0</td>
+<td>91.01</td>
+<td>1,252</td>
+<td>289</td>
+<td>229</td>
+<td>17.5</td>
+<td>2 ns 目标：1,377 个 LUT，533 MHz</td>
+</tr>
+<tr>
+<td>32-32-32</td>
+<td>90.55</td>
+<td>1,501</td>
+<td>251</td>
+<td>228</td>
+<td>17.6</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 0</td>
+<td>90.62</td>
+<td>1,967</td>
+<td>475</td>
+<td>239</td>
+<td>16.8</td>
+<td></td>
+</tr>
+<tr>
+<td>种子 0</td>
+<td>89.33</td>
+<td>473</td>
+<td>196</td>
+<td>236</td>
+<td>17.0</td>
+<td>压得过头</td>
+</tr>
+<tr>
+<td>种子 0</td>
+<td>87.95</td>
+<td>334</td>
+<td>150</td>
+<td>336</td>
+<td>11.9</td>
+<td>压得过头</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>精度在这个代价区间里基本是平的。</strong> 前 14 行的测试精度是 90.41–91.25%，中位 90.66%，与 LUT 多少（329–1,967）没有明显关系。所以该选最便宜的那一端：330–610 个 LUT。</li>
+<li><strong>相对雏形（91.63%，4,298 个 LUT，65 ns）</strong>：前沿上的三个点 LUT 是 0.08–0.14 倍，延迟是 0.19–0.26 倍，精度低 0.4–1.0 个点。到 517–650 MHz 时是 353–635 个 LUT，0.08–0.15 倍。</li>
+<li><strong>相对预训练网络融合的原型（91.89%，4,372–5,631 个 LUT，30–40 ns）</strong>：LUT 是 0.06–0.14 倍，延迟不到一半，精度低 0.6–1.3 个点。</li>
+<li><strong>相对 LUT 网络</strong>：LUT 比 PolyLUT（92%，3,336）和 LogicNets（91.3%，15,949）少 5–48 倍，精度相当或低 0.7 个点左右，延迟是它们的 1.2–1.9 倍。TreeLUT（92.7%，345 个 LUT，1.5 ns）仍然全面领先，它是树模型。</li>
+<li><strong>精度要靠类别均衡，这是这次才弄清的。</strong> 训练文件里攻击样本占 68%，测试文件里占 55%。直接训练时模型在测试集上把正常流量误报成攻击：验证精度 94%，测试精度只有 83–88%，带不带 BN 都一样。我上一轮“自己的训练在这个数据集上不稳定”也是这个原因。把两类在损失里按训练文件的比例配平之后，测试精度到 90–91%。配平只用到训练文件，没有用测试标签。</li>
+<li><strong>检查点怎么选的，以及 91.25% 有多可靠。</strong> 检查点从验证集（训练文件随机取的十分之一，同样配平）的精度—代价前沿上取。同一前沿上代价相近的检查点，测试精度有约 ±0.8 个点的波动：四次训练在同一代价区间的中位数是 90.1%、90.5%、90.7%、90.5%，最高 91.0–91.1%。挑档位时我能看到测试精度，所以 91.25% 这个点偏乐观。稳妥的说法是 90.4–91.3%，中位 90.7%。</li>
+<li><strong>还差的精度。</strong> 比预训练网络低 0.6–1.5 个点，比雏形低 0.4–1.2 个点。预训练网络在训练文件上只有 90.52%，在测试文件上反而是 91.89%，说明它欠拟合，恰好对测试集有利。HGQ 这边试过一次加 BN 和 dropout 0.5：代价高的一端测试精度到 91.3%，但一压缩就掉到 83–89%，不如不加，没有采用。</li>
+<li>代价最高的一个检查点在加法图库里报断言错误（一位有符号输入走查表的那条路径），没有实现。</li>
+</ul>
+<p>下面是预训练网络那几行的说明。</p>
+<ul>
+<li>预训练网络是 FINN 公开的那个（600-64-64-64-1，三值权重，4,385 个非零权重，各层零权重占 91%、80%、97%、61%）。精度在同一份测试文件上本机复测是 91.89%（训练文件上 90.52%）。</li>
+<li>2026-12-04 早些时候我按定点刻度自己训练了 30 个网络，测试精度 62–91%，当时归因于训练不稳定。现在看主要是上面说的类别比例问题；这批网络没有重训。</li>
+<li>融合让无用的神经元被自动删掉：从输出往回推，这个网络三层隐藏层里只有 39、27、25 个神经元有用。链路实现里每层是独立节点，64 个都会生成。这是 9,100 降到 4,372–5,631 个 LUT 的原因之一。</li>
+<li>预训练网络融合的原型相对雏形：延迟 0.47–0.62 倍；LUT 1.02–1.31 倍，没有优势；吞吐按 fmax 算是 0.56–1.05 倍。</li>
+<li>预训练网络融合的原型相对 LogicNets NID-M：LUT 是它的 0.27–0.35 倍，延迟是它的 3–4 倍。相对 PolyLUT：LUT 1.3–1.7 倍，延迟 4–5 倍。</li>
+</ul>
+<p>表 2.3-b：按目标吞吐（雏形表 I 的口径，2 bit MLP，ZCU104）</p>
+<table>
+<thead>
+<tr>
+<th>目标 FPS</th>
+<th>FINN（雏形表 I）：延迟 / LUT / 功耗 / 设计用时</th>
+<th>雏形：延迟 / LUT / 功耗 / 设计用时</th>
+<th>本工作预期：延迟 / LUT / 块 RAM / 设计用时</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 万</td>
+<td>117 µs / 2,183 / 0.12 W / 21 分</td>
+<td>16.7 µs / 2,028 / 0.09 W / 6.5 分</td>
+<td>□ / 1.5–2.0 千 / 6–10 个 RAMB18 / 10 分钟以内</td>
+<td>假设，没有数据点</td>
+</tr>
+<tr>
+<td>10 万</td>
+<td>25.2 µs / 1,529 / 0.12 W / 22 分</td>
+<td>14.4 µs / 1,577 / 0.09 W / 5.4 分</td>
+<td>□ / 1.5–2.0 千 / 6–10 个 RAMB18 / 10 分钟以内</td>
+<td>假设，没有数据点</td>
+</tr>
+<tr>
+<td>100 万</td>
+<td>1.98 µs / 3,049 / 0.35 W / 23 分</td>
+<td>2.73 µs / 2,839 / 0.31 W / 6.5 分</td>
+<td>□ / 2.3–2.8 千 / 12–16 个 RAMB18 / 26 分（含验证步骤）</td>
+<td>旧实现实测：2,711 LUT，3,672 FF，16 个 RAMB18，稠密是 5,305 / 6,382 / 22</td>
+</tr>
+<tr>
+<td>1 亿</td>
+<td>0.08 µs / 13,265 / 0.41 W / 10 小时 11 分</td>
+<td>0.06 µs / 4,183 / 0.10 W / 10 小时 21 分</td>
+<td>12–17 ns / 0.33–0.61 千 / 0 / 30 分钟以内</td>
+<td>表 2.3-a 的 HGQ 前端（精度 90.6–91.3%）</td>
+</tr>
+<tr>
+<td>10 亿</td>
+<td>0.06 µs / 16,131 / 0.32 W / 10 小时 21 分</td>
+<td>0.06 µs / 4,298 / 0.09 W / 10 小时 26 分</td>
+<td>14–17 ns / 0.35–0.64 千 / 0；fmax 517–650 MHz，到不了 10 亿</td>
+<td>表 2.3-a 的 HGQ 前端，2 ns 目标</td>
+</tr>
+</tbody>
+</table>
+<p>雏形表 I 没有报告块 RAM 和 FF。本机 FINN+ 在 100 万 FPS 下的稠密构建是 5,305 个 LUT 加 22 个 RAMB18，比雏形表 I 的 3,049 多，两边的版本和设置不同，写论文时要用同一流程重跑基线。功耗没有测，融合后 FF 少很多，预期不高于雏形（假设）。</p>
+<p><strong>稀疏后的优势。</strong></p>
+<ul>
+<li>全展开：LUT 从稠密的 16,131 降到 4,298–5,631（雏形和预训练网络融合），少 65–73%；HGQ 前端再降到 329–635，比稠密少 96–98%，代价是精度低 0.4–1.3 个点。HGQ 的模型里权重和输入位大部分被训练成零，这本身就是稀疏。</li>
+<li>折叠到 100 万 FPS（实测，同一流程）：LUT 少 49%，FF 少 42%，块 RAM 少 27%，吞吐不变。</li>
+<li>500 万 FPS（实测）：按代价展开成 DA 后 LUT 少 46%，FF 少 54%，不用块 RAM。</li>
+<li>这个网络有很多神经元的输入权重全为零或输出没有被用到，层融合把它们一起删掉。</li>
+<li>设计用时：高吞吐下从 10 小时以上降到预期的 30 分钟以内（原型到布局布线约 2 分钟）。</li>
+</ul>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_unsw.png"><figcaption>图 2.3-a　UNSW-NB15 的帕累托图：精度—LUT 和延迟—LUT</figcaption></figure>
+<p>读图：实心的星是 HGQ 前端，空心的星是预训练网络融合的原型，橙色菱形是雏形。大的实心星是不被支配的 3 个检查点，淡的小星是其余实现的检查点。左图里 HGQ 前端在雏形左边 7–13 倍 LUT 处，低 0.4–1.0 个点。右图里延迟从 65 ns 降到 12–18 ns。灰色点里 TreeLUT 仍在左下角。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_unsw_fps.png"><figcaption>图 2.3-b　UNSW-NB15：LUT—吞吐</figcaption></figure>
+<p>读图：空心方块到空心星的箭头是本机同一流程下稠密到稀疏的实测变化。最高吞吐一端，HGQ 前端的 LUT 是雏形的 0.08–0.32 倍。低吞吐的折叠档没有 HGQ 的版本。</p>
+<h3>2.4 LeNet-5（MNIST）</h3>
+<p>表 2.4</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>器件</th>
+<th>精度（%）</th>
+<th>时钟（MHz）</th>
+<th>延迟</th>
+<th>吞吐（FPS）</th>
+<th>功耗（W）</th>
+<th>LUT</th>
+<th>块 RAM</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rama 等</td>
+<td>PYNQ-Z2</td>
+<td>98.89</td>
+<td>171</td>
+<td>1,565 µs</td>
+<td>995</td>
+<td>2.37</td>
+<td>35,644</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FPGA-QNN</td>
+<td>PYNQ-Z1</td>
+<td>95.4</td>
+<td>100</td>
+<td>1,380 µs</td>
+<td>6,816</td>
+<td>2.05</td>
+<td>44,000</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FINN SFC-max（1 bit MLP，参照）</td>
+<td>ZC706</td>
+<td>95.83</td>
+<td>200</td>
+<td>0.31 µs</td>
+<td>1236 万</td>
+<td>7.3</td>
+<td>91,131</td>
+<td>4.5</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>FINN LFC-max（1 bit MLP，参照）</td>
+<td>ZC706</td>
+<td>98.40</td>
+<td>200</td>
+<td>2.44 µs</td>
+<td>156 万</td>
+<td>8.8</td>
+<td>82,988</td>
+<td>396</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>hls4ml 三值 MLP（参照）</td>
+<td>—</td>
+<td>95</td>
+<td>200</td>
+<td>190 ns</td>
+<td>—</td>
+<td>—</td>
+<td>260,092</td>
+<td>—</td>
+<td>文献（他人引用）</td>
+</tr>
+<tr>
+<td>FINN+ 稠密，同吞吐</td>
+<td>ZCU104</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>要自己跑</td>
+</tr>
+<tr>
+<td>雏形（90% 稀疏）</td>
+<td>PYNQ-Z2</td>
+<td>97.82</td>
+<td>100</td>
+<td>42.3 µs</td>
+<td>92,015</td>
+<td>0.23</td>
+<td>13,649</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，HGQ 前端：只有两个卷积核</strong>（2026-12-04，1,500 轮）</td>
+<td>ZCU104</td>
+<td>98.02–98.66</td>
+<td>235–270</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>2.7–5.7 千（不含全连接层、滑窗、池化）</td>
+<td>—</td>
+<td>实测</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期</strong></td>
+<td>ZCU104</td>
+<td>97.5–98.5（E8）</td>
+<td>200–250</td>
+<td>5–13 µs</td>
+<td>19–24 万</td>
+<td>□</td>
+<td>7–10 千</td>
+<td>4–8 个 RAMB18</td>
+<td>卷积核是 HGQ 前端的实测，其余是估计加假设</td>
+</tr>
+</tbody>
+</table>
+<p>预期的算式（输入每周期一个像素；全连接层按 W4A4、90% 稀疏估）：</p>
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th>实现</th>
+<th>LUT</th>
+<th>依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一个卷积（25×6）</td>
+<td>全展开，HGQ 前端</td>
+<td>0.15–0.33 千</td>
+<td>实测，98.0–98.3% 的两个检查点</td>
+</tr>
+<tr>
+<td>第二个卷积（150×16）</td>
+<td>全展开，HGQ 前端</td>
+<td>2.6–3.5 千</td>
+<td>实测，同上。上一版按随机权重估的是约 1.8 千</td>
+</tr>
+<tr>
+<td>第一个全连接（400×120）</td>
+<td>折叠 N:M（1:8），约 1,000 个周期一帧</td>
+<td>0.6–1.0 千，加 3–4 个 RAMB18</td>
+<td>N:M 原型的模型</td>
+</tr>
+<tr>
+<td>其余两个全连接</td>
+<td>折叠</td>
+<td>约 0.6 千，加 1–2 个 RAMB18</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>阈值、滑窗、池化、位宽转换、FIFO</td>
+<td>FINN+ 原样</td>
+<td>3–5 千</td>
+<td>假设，没有测</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>第一个全连接如果也全展开，光它就要约 2.8 万个 LUT（求解器代价 27,612），所以全连接层必须折叠。这正是按层选实现的用处。</li>
+<li>吞吐高于雏形只是因为时钟更高（ZCU104 对 PYNQ-Z2），结构上都是每周期一个像素。</li>
+<li>LeNet-5 的既有工作只有雏形引用的两项，对比偏薄，投稿前要补几项（见第 4 节）。</li>
+</ul>
+<p><strong>2026-12-04：用 HGQ 做 LeNet-5 的前端。结论：卷积层可以用，全连接层不行。</strong></p>
+<p>做法（实测）：</p>
+<ul>
+<li>HGQ 训练 LeNet-5（MNIST，第一个卷积补边，全连接层 400-120-84-10），特征图的位宽按通道共享，这是流式实现需要的。</li>
+<li>把 HGQ 模型还原成定点网络，与 Keras 在 1 万张测试图上逐位一致。</li>
+<li>每个卷积层的一个窗口生成一张加法图（输入是窗口里的像素，输出是各通道激活后的值），RTL 仿真与模型逐位一致（各 2,000 个窗口），xczu7ev 上 200 MHz 约束布局布线。</li>
+</ul>
+<p>表 2.4-b：HGQ 训练的 LeNet-5，两个卷积核的实测</p>
+<table>
+<thead>
+<tr>
+<th>训练</th>
+<th>测试精度（%）</th>
+<th>第一个卷积：LUT / FF</th>
+<th>第二个卷积：LUT / FF</th>
+<th>两个卷积核合计 LUT</th>
+<th>卷积权重非零的比例</th>
+<th>全连接权重非零的比例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每层的代价计一次，240 轮</td>
+<td>98.70</td>
+<td>1,074 / 484</td>
+<td>10,816 / 2,844</td>
+<td>11,890</td>
+<td>99%、95%</td>
+<td>64–81%</td>
+</tr>
+<tr>
+<td>卷积层的代价按 50 倍计，240 轮</td>
+<td>98.47</td>
+<td>333 / 58</td>
+<td>5,287 / 1,606</td>
+<td>5,620</td>
+<td>98%、77%</td>
+<td>71–89%</td>
+</tr>
+<tr>
+<td>卷积层的代价按 50 倍计，240 轮</td>
+<td>98.03</td>
+<td>286 / 53</td>
+<td>4,640 / 1,546</td>
+<td>4,926</td>
+<td>96%、67%</td>
+<td>68–83%</td>
+</tr>
+<tr>
+<td>卷积层的代价按 50 倍计，240 轮</td>
+<td>97.90</td>
+<td>296 / 55</td>
+<td>3,726 / 1,178</td>
+<td>4,022</td>
+<td>96%、69%</td>
+<td>69–84%</td>
+</tr>
+<tr>
+<td><strong>卷积层的代价按 50 倍计，1,500 轮</strong></td>
+<td>98.66</td>
+<td>590 / 106</td>
+<td>5,083 / 1,573</td>
+<td>5,673</td>
+<td>81%、63%</td>
+<td>30–67%</td>
+</tr>
+<tr>
+<td><strong>卷积层的代价按 50 倍计，1,500 轮</strong></td>
+<td>98.46</td>
+<td>356 / 75</td>
+<td>3,985 / 1,613</td>
+<td>4,341</td>
+<td>70%、51%</td>
+<td>20–62%</td>
+</tr>
+<tr>
+<td><strong>卷积层的代价按 50 倍计，1,500 轮</strong></td>
+<td>98.32</td>
+<td>332 / 72</td>
+<td>3,460 / 1,477</td>
+<td>3,792</td>
+<td>67%、47%</td>
+<td>18–60%</td>
+</tr>
+<tr>
+<td><strong>卷积层的代价按 50 倍计，1,500 轮</strong></td>
+<td>98.02</td>
+<td>150 / 44</td>
+<td>2,577 / 1,159</td>
+<td>2,727</td>
+<td>61%、43%</td>
+<td>16–56%</td>
+</tr>
+<tr>
+<td>上一版“预期”的假设（W4A4，90% 稀疏，随机权重）</td>
+<td>—</td>
+<td>约 200</td>
+<td>约 1,800</td>
+<td>约 2,000</td>
+<td>10%</td>
+<td>10%</td>
+</tr>
+</tbody>
+</table>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_lenet_conv.png"><figcaption>图 2.4　LeNet-5：HGQ 训练的两个卷积核，精度—LUT</figcaption></figure>
+<p>读图：灰点是 HGQ 默认的计法，卷积核没有被压缩。蓝色是把卷积层的代价加权之后训练 240 轮，绿色是同样的设置训练 1,500 轮，同精度下 LUT 再少三到四成。竖的虚线是上一版预期用的假设，横的虚线是雏形的精度。</p>
+<p>四点结论：</p>
+<ul>
+<li><strong>卷积层用 HGQ 做前端是可行的。</strong> 1,500 轮、卷积代价加权之后，98.0% 时两个卷积核合计 2,727 个 LUT，98.3% 时 3,792 个；第一个卷积的输入被压成 1–2 bit。比上一版按随机权重估的 2 千多 0.4–0.9 倍，所以“预期”一行的 LUT 从 6–9 千改成 7–10 千。</li>
+<li><strong>HGQ 默认的代价模型和流式实现对不上，要按层加权。</strong> 它把一个卷积层按所有输出位置重复计数，共享的位宽会被压到 0，网络塌掉；改成每层计一次之后，代价的大头是全连接层，卷积核几乎不被压缩（1.2 万个 LUT）。把卷积层的权重调高 50 倍之后才降下来。原则是代价按每层的实现方式计：展开的层按加法图，折叠的层按存储。这一条适合写进论文的方法部分。</li>
+<li><strong>全部展开不可行。</strong> 另一次 1,500 轮的训练按“每层计一次”压到 98.36%，整网的加法图代价仍有 7.4 万，其中第一个全连接层占 5.6 万（还有 44% 的权重非零）。雏形整个设计是 13,649 个 LUT。所以全连接层必须折叠。</li>
+<li><strong>折叠的全连接层用不上 HGQ。</strong> HGQ 给每个权重不同的位宽和刻度，放进统一字宽的存储后要 9–13 bit 一个权重，三个全连接层合计约 54–59 万 bit，相当于 30 个 RAMB18；零权重也没有 N:M 的规律。上一版的估计是 4–8 个 RAMB18（N:M，4 bit）。所以 LeNet-5 的全连接层仍按 N:M 训练（E8），HGQ 只管两个卷积层。两种训练要合在一个模型里做，这一步还没做，合起来之后的精度也还不知道。</li>
+</ul>
+<p>轮数很关键：240 轮时 98.0% 要 4,926 个 LUT，1,500 轮时是 2,727 个。训练在 GPU 上跑，两个 1,500 轮的训练同时跑约 1 小时。</p>
+<p><strong>稀疏后的优势（预期，没有整网构建）。</strong> 全连接层占 96% 的权重，吞吐又只要求一千个周期出一帧，折叠 N:M 后三个全连接层合计不到 2 千 LUT 加几块 RAM；两个卷积层全展开，HGQ 前端实测 2.7–3.8 千 LUT（98.0–98.3%）。帕累托图与 MobileNet-V1 画在一起，见图 2.5。</p>
+<h3>2.5 MobileNet-V1（ImageNet）</h3>
+<p>表 2.5</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>器件</th>
+<th>top-1（%）</th>
+<th>时钟（MHz）</th>
+<th>延迟</th>
+<th>吞吐（FPS）</th>
+<th>功耗（W）</th>
+<th>LUT</th>
+<th>块 RAM</th>
+<th>DSP</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FPL'19</td>
+<td>ZU9EG</td>
+<td>68.1</td>
+<td>333</td>
+<td>—</td>
+<td>809.8</td>
+<td>—</td>
+<td>约 161,944</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>Light-OPU</td>
+<td>XC7K325T</td>
+<td>66.7</td>
+<td>200</td>
+<td>—</td>
+<td>332.6</td>
+<td>8.5</td>
+<td>173,522</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FPL'21</td>
+<td>XC7V690T</td>
+<td>70.8</td>
+<td>150</td>
+<td>—</td>
+<td>302.3</td>
+<td>11.35</td>
+<td>308,449</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>Mixed &amp; Match</td>
+<td>XC7Z045</td>
+<td>65.6</td>
+<td>100</td>
+<td>—</td>
+<td>549.3</td>
+<td>—</td>
+<td>145,049</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FILM-QNN</td>
+<td>ZU9EG</td>
+<td>65.7</td>
+<td>150</td>
+<td>—</td>
+<td>537.9</td>
+<td>12.9</td>
+<td>180,100</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>Liu 等</td>
+<td>XC7V690T</td>
+<td>69.3</td>
+<td>150</td>
+<td>3.73 ms</td>
+<td>267.8</td>
+<td>11.24</td>
+<td>308,449</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>LUTMUL</td>
+<td>U280</td>
+<td>70.95</td>
+<td>333</td>
+<td>—</td>
+<td>1,627</td>
+<td>42.12</td>
+<td>529,242</td>
+<td>—</td>
+<td>—</td>
+<td>文献、雏形表 III</td>
+</tr>
+<tr>
+<td>FINN 发布值，W4A4</td>
+<td>U250</td>
+<td>70.4</td>
+<td>—</td>
+<td>—</td>
+<td>1,800</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>FINN，第三方重跑</td>
+<td>U280</td>
+<td>70.4</td>
+<td>333</td>
+<td>—</td>
+<td>925</td>
+<td>41.69</td>
+<td>501,363</td>
+<td>898 个 RAMB36</td>
+<td>106</td>
+<td>文献（LUTMUL 论文）</td>
+</tr>
+<tr>
+<td>HPIPE，16 bit 稠密</td>
+<td>Stratix 10</td>
+<td>71.7</td>
+<td>430</td>
+<td>0.65 ms</td>
+<td>5,157</td>
+<td>—</td>
+<td>371,500 ALM</td>
+<td>4,283 个 M20K</td>
+<td>5,133</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>Vitis AI DPU</td>
+<td>ZCU104</td>
+<td>67.8</td>
+<td>300</td>
+<td>—</td>
+<td>345（单线程）</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>雏形（70% 稀疏）</td>
+<td>U250</td>
+<td>69.42</td>
+<td>250</td>
+<td>1.07 ms</td>
+<td>2,245</td>
+<td>20.52</td>
+<td>380,477</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+ 稠密，约 500 FPS</td>
+<td>—</td>
+<td>70.4</td>
+<td>—</td>
+<td>—</td>
+<td>507</td>
+<td>—</td>
+<td>126,236</td>
+<td>1,033 个 RAMB18</td>
+<td>672</td>
+<td>估计（流程的估计，没有综合）</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+ 稠密，约 1,800 FPS</td>
+<td>—</td>
+<td>70.4</td>
+<td>—</td>
+<td>—</td>
+<td>1,800</td>
+<td>—</td>
+<td>189,300</td>
+<td>1,148 个 RAMB18</td>
+<td>1,384</td>
+<td>估计（流程的估计，没有综合）</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，1:4，现有内核</strong></td>
+<td>U55C</td>
+<td>E8</td>
+<td>200–250</td>
+<td>□</td>
+<td>507 / 1,800</td>
+<td>□</td>
+<td>112,024 / 162,100</td>
+<td>719 / 797 个 RAMB18</td>
+<td>28 / 88</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，1:4，短索引</strong></td>
+<td>U55C</td>
+<td>E8</td>
+<td>200–250</td>
+<td>□</td>
+<td>507 / 1,800</td>
+<td>□</td>
+<td>111,547 / 161,700</td>
+<td>480 / 534 个 RAMB18</td>
+<td>28 / 88</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，1:8，短索引</strong></td>
+<td>U55C</td>
+<td>E8</td>
+<td>200–250</td>
+<td>□</td>
+<td>507 / 1,800</td>
+<td>□</td>
+<td>101,311 / 135,700</td>
+<td>317 / 361 个 RAMB18</td>
+<td>28 / 88</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，约 2,200 FPS，布局布线后</strong></td>
+<td>U55C</td>
+<td>68–70（E8）</td>
+<td>250</td>
+<td>约 1 ms</td>
+<td>约 2,200</td>
+<td>15–20</td>
+<td>300–380 千</td>
+<td>□</td>
+<td>□</td>
+<td>假设</td>
+</tr>
+</tbody>
+</table>
+<p>预期的算式。本机稠密估计里各类节点的占比：</p>
+<table>
+<thead>
+<tr>
+<th>节点</th>
+<th>LUT</th>
+<th>RAMB18</th>
+<th>DSP</th>
+<th>N:M 能否作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>逐点卷积、首层卷积和全连接（15 个）</td>
+<td>54,847</td>
+<td>1,015</td>
+<td>672</td>
+<td>能（逐点卷积）</td>
+</tr>
+<tr>
+<td>滑窗</td>
+<td>35,208</td>
+<td>0</td>
+<td>0</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>阈值</td>
+<td>28,678</td>
+<td>0</td>
+<td>0</td>
+<td>不能</td>
+</tr>
+<tr>
+<td>深度卷积（13 个）</td>
+<td>7,503</td>
+<td>18</td>
+<td>0</td>
+<td>不适合，每个通道只有 9 个权重</td>
+</tr>
+<tr>
+<td>合计</td>
+<td>126,236</td>
+<td>1,033</td>
+<td>672</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>按 LUT 当量算，权重存储的块 RAM 占了整个设计的七成（1,033 × 288 ÷ 423,740）。所以 N:M 的收益主要是块 RAM 和 DSP。</li>
+<li>稀疏一侧的算法：每个矩阵层按它的位宽和每个输入向量的周期数，去查单层 N:M 实验里流程给出的“稀疏 ÷ 稠密”比例（LUT 和块 RAM 分开），不划算的层保持稠密。15 个矩阵层里有 13 个被换。这取代了上一版手估的系数。</li>
+<li>表里假设所有能换的层都用同一个图样，是上限。1:4 即 75% 稀疏，按层混合 2:4 后收益会变小；而 2:4 在现有内核上比稠密还贵（1.1–1.6 倍），要靠专用通路。</li>
+<li>DSP 几乎归零是因为稀疏内核用 LUT 做乘法。LUT 仍然减少，是因为乘法器只剩四分之一。</li>
+<li>短索引：现有内核存每个权重在整行里的位置（7–9 bit），短索引只存它在组里的位置（2–3 bit）。块 RAM 的差别就来自这里。表里的数字来自实现之前的估计模型；短索引现在已经实现，这个网络还没有用流程重估。</li>
+<li>约 2,200 FPS 那一行没有逐层估计，是“与雏形持平到少 20%”的假设。雏形在这个点上已经用了稀疏，N:M 能否再省 LUT 没有依据。</li>
+<li>精度：浮点模型的文献里，2:4 损失 0.4–1.5 个点，1:4 损失 3.4–7.7 个点。要守住 69% 左右，敏感层只能用 2:4，整体稀疏率会在 50–60%，低于雏形的 70%。</li>
+<li>U55C 的容量是 1,303,680 LUT、4,032 个 RAMB18、960 个 URAM、9,024 个 DSP。这个网络在两个吞吐点上都放得下，容量不是约束。</li>
+</ul>
+<p><strong>稀疏后的优势（估计）。</strong> 同吞吐下，1:4 让 RAMB18 少 30%（现有内核）到 54%（短索引），DSP 少 94–96%，LUT 少 11–15%；1:8 时 RAMB18 少 69%，LUT 少 20–28%。相对雏形的 LUT 没有把握。代价是精度：浮点文献里 1:4 掉 3–8 个点。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_lenet_mobilenet.png"><figcaption>图 2.5　LeNet-5 和 MobileNet-V1 与既有工作的对比</figcaption></figure>
+<p>读图：两张图里本工作都只有预期（空心星），没有构建。MobileNet-V1 的稠密与稀疏随吞吐的变化见图 2.6。</p>
+<h3>2.6 ResNet-18（代替 ResNet-50）</h3>
+<p>表 2.6</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>数据集，器件</th>
+<th>精度（%）</th>
+<th>吞吐（FPS）</th>
+<th>LUT</th>
+<th>RAMB18</th>
+<th>DSP</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PASS，16 bit，激活稀疏</td>
+<td>ImageNet，U250</td>
+<td>69.75</td>
+<td>1,904</td>
+<td>1,659,000</td>
+<td>4,554</td>
+<td>10,974</td>
+<td>文献（HASS 论文）</td>
+</tr>
+<tr>
+<td>HASS，16 bit，权重加激活稀疏</td>
+<td>ImageNet，U250</td>
+<td>69.59</td>
+<td>2,819</td>
+<td>1,679,000</td>
+<td>4,817</td>
+<td>12,234</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>PASS，16 bit</td>
+<td>ImageNet，ZC706</td>
+<td>—</td>
+<td>185 GOP/s</td>
+<td>129,000</td>
+<td>586</td>
+<td>528</td>
+<td>文献</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+ 稠密，W3A3</td>
+<td>CIFAR-100，—</td>
+<td>仓库里没有给</td>
+<td>509 / 2,035</td>
+<td>58,286 / 146,100</td>
+<td>1,893 / 2,096</td>
+<td>10 / 7</td>
+<td>估计（流程的估计，没有综合）</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+，旧的非结构化稀疏（公开权重，只换了 2 层）</td>
+<td>CIFAR-100，—</td>
+<td>同上</td>
+<td>509</td>
+<td>59,997</td>
+<td>1,691</td>
+<td>10</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+ 流程，公开权重按 1:4 剪掉、不重训，现有内核</td>
+<td>CIFAR-100，—</td>
+<td>没有测，会很差</td>
+<td>509</td>
+<td>50,042</td>
+<td>1,342</td>
+<td>10</td>
+<td>估计（流程自己选的折叠和实现）</td>
+</tr>
+<tr>
+<td>同上，加短索引（已实现）</td>
+<td>CIFAR-100，—</td>
+<td>没有测，会很差</td>
+<td>509</td>
+<td>50,605</td>
+<td>779</td>
+<td>10</td>
+<td>估计（流程自己选的折叠和实现）</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，1:4，现有内核</strong></td>
+<td>CIFAR-100，ZCU104</td>
+<td>E8</td>
+<td>509 / 2,035</td>
+<td>55,933 / 113,700</td>
+<td>1,505 / 1,672</td>
+<td>10 / 7</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，1:4，短索引</strong></td>
+<td>CIFAR-100，ZCU104</td>
+<td>E8</td>
+<td>509 / 2,035</td>
+<td>52,825 / 108,700</td>
+<td>1,074 / 1,175</td>
+<td>10 / 7</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，预期，1:8，短索引</strong></td>
+<td>CIFAR-100，ZCU104</td>
+<td>E8</td>
+<td>509 / 2,035</td>
+<td>47,946 / 86,200</td>
+<td>709 / 770</td>
+<td>10 / 7</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td><strong>本工作，ImageNet 版（按 CIFAR-100 版推算）</strong></td>
+<td>ImageNet，U55C</td>
+<td>E8</td>
+<td>约 170 / 660（稠密和稀疏相同）</td>
+<td>与 CIFAR-100 版同量级，另加首层和更大的行缓冲</td>
+<td>稠密约 1,900–2,100；1:4 短索引约 1,070–1,180</td>
+<td>□</td>
+<td>推算，没有模型</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>为什么合适：权重是 3 bit；权重存储占资源当量的 96%；3×3 卷积的输入多（最大 4,608），正好是通道向 N:M 的形状；公开的权重里已经有 66% 是零，75% 的图样离它不远。</li>
+<li>算法与 MobileNet-V1 相同（查单层 N:M 实验的比例；3 bit 取 2 bit 和 4 bit 的平均）。21 个矩阵层里有 19 个被换。上一版我手估 1:4 能降到约 800 个 RAMB18，偏乐观；按流程的比例是 1,074 个（短索引）或 1,505 个（现有内核）。</li>
+<li>核对：把公开权重用掩码工具按 1:4 剪掉（不重训），交给流程自己估，21 个矩阵层里 20 个被换成稀疏内核，得到 50,042 个 LUT 和 1,342 个 RAMB18。它比按比例换算的 1:4（55,933 和 1,505）还低，原因是 3 bit 量化又把一部分小权重变成了零，实际密度是 16% 而不是 25%。所以换算的数字不偏乐观；但这一行不等于训练后的结果。</li>
+<li>短索引已经实现并接进流程（2026-12-03，分支 <code>feature/sparse-mvau-short-index</code>，仿真验证，没有综合）。同一份剪过的权重，流程估计 RAMB18 从 1,342 降到 779，相对稠密少 59%；19 个 3 bit 层全部换成稀疏内核，其中 18 个用上了短索引。</li>
+<li>与 ZCU104 的容量比：器件有 624 个 RAMB18 和 96 个 URAM，全折成 RAMB18 约 2,160 个。稠密占 86–97%，再加缓冲和 FIFO 基本放不下；1:4 短索引占 49–54%，1:8 占 32–36%。</li>
+<li>两个版本都做（2026-12-03 定）。FINN+ 自带的是 CIFAR-100 的模型，没有可比的既有 FPGA 结果；ImageNet 版用来与 PASS、HASS 这些比，放 U55C，要你训练。</li>
+<li>ImageNet 版的推算：残差部分的矩阵与 CIFAR-100 版完全相同，所以权重存储相同，占 U55C 的 RAMB18 约一半（稠密）或四分之一（1:4 短索引）；每帧要算的位置是 3.06 倍（56×56 对 32×32），同样的折叠下吞吐约为三分之一，即 CIFAR-100 版的 509 / 2,035 FPS 对应约 170 / 660 FPS。首层 7×7 卷积、1000 类的分类层和更宽的行缓冲没有算。在 U55C 上存储不是瓶颈，稀疏的用处是把省下的 LUT 和块 RAM 换成更高的吞吐。</li>
+</ul>
+<p><strong>稀疏后的优势（估计）。</strong> 权重存储是这个网络的全部瓶颈，N:M 直接减它：RAMB18 少 20%（1:4，现有内核）、44%（1:4，短索引）到 63%（1:8）。吞吐越高 LUT 省得越多，约 2,000 FPS 时少 22–41%。结果是 ResNet-18 从“ZCU104 基本放不下”变成“占一半存储”。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_cnn_nm.png"><figcaption>图 2.6　MobileNet-V1 和 ResNet-18：稠密与通道向 N:M 随吞吐的变化</figcaption></figure>
+<p>读图：每条线是一条“吞吐—资源”前沿，越低越好。三条线都是综合前的估计，同一个估计器，所以线与线之间可比，与上面既有工作的布局布线结果不可比。</p>
+<p><strong>为什么不用 ResNet-50。</strong> FINN+ 自带的 ResNet-50 有 54 个权重层，其中 52 个是 1 bit 权重，共 2,345 万个，零的比例是 0。</p>
+<ul>
+<li>1 bit 权重没有零，剪掉就变成三值。70% 稀疏下稀疏格式每个原始权重要 0.9–1.5 bit（符号加位置），不比稠密的 1 bit 少；乘法本来就是异或，也没有可省的。</li>
+<li>精度上限低：FINN 发布的 1 bit 版本是 67.3%，雏形的稠密基线 64.71%，剪枝后 62.57%。</li>
+<li>FINN 发布的 2,703 FPS 设计要 1,027 千 LUT 和 3,870 个 RAMB18，在 U55C 上占 79% 和 96%。</li>
+<li>FINN+ 当前版本里它的示例流程在本机没有跑通（数据流划分时有 3 个 Transpose 没有被映射），我没有深查。</li>
+<li>如果以后要做，用三值或 2–4 bit 权重重训（FINN 的论文里三值版本是 69.85%），在精度—资源图上与 1 bit 的稠密版比。</li>
+</ul>
+<p>雏形和既有工作在 ResNet-50 上的数字留作参照：</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>器件</th>
+<th>top-1（%）</th>
+<th>时钟（MHz）</th>
+<th>延迟</th>
+<th>吞吐（FPS）</th>
+<th>功耗（W）</th>
+<th>LUT</th>
+<th>块 RAM</th>
+<th>DSP</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FPL'19</td>
+<td>VU9P</td>
+<td>—</td>
+<td>125</td>
+<td>28.9 ms</td>
+<td>34.6</td>
+<td>—</td>
+<td>约 1,079,385</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>DNNVM</td>
+<td>ZU9</td>
+<td>—</td>
+<td>500</td>
+<td>—</td>
+<td>88.3</td>
+<td>22.8</td>
+<td>117,810</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FTDL</td>
+<td>VU125</td>
+<td>—</td>
+<td>650</td>
+<td>6.61 ms</td>
+<td>151.2</td>
+<td>45.8</td>
+<td>约 537,120</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>FINN，W1A2</td>
+<td>U250</td>
+<td>67.27</td>
+<td>195</td>
+<td>1.9 ms</td>
+<td>2,703</td>
+<td>71</td>
+<td>1,027,000</td>
+<td>3,870 个 RAMB18</td>
+<td>1,611</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>HPIPE，16 bit，85% 稀疏</td>
+<td>Stratix 10</td>
+<td>71.9</td>
+<td>580</td>
+<td>—</td>
+<td>4,550</td>
+<td>—</td>
+<td>591,882 ALM</td>
+<td>11,278 个 M20K</td>
+<td>5,022</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>PASS，16 bit，激活稀疏</td>
+<td>U250</td>
+<td>76.13</td>
+<td>250</td>
+<td>—</td>
+<td>330</td>
+<td>—</td>
+<td>1,721,000</td>
+<td>4,262 个 RAMB18</td>
+<td>11,952</td>
+<td>文献（HASS 论文）</td>
+</tr>
+<tr>
+<td>HASS，16 bit，权重加激活稀疏</td>
+<td>U250</td>
+<td>75.58</td>
+<td>250</td>
+<td>—</td>
+<td>776</td>
+<td>—</td>
+<td>1,724,000</td>
+<td>4,178 个 RAMB18</td>
+<td>7,434</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>Vitis AI DPU</td>
+<td>ZCU104</td>
+<td>74.36</td>
+<td>300</td>
+<td>—</td>
+<td>94（单线程）</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>雏形的稠密基线</td>
+<td>U250</td>
+<td>64.71</td>
+<td>200</td>
+<td>15.90 ms</td>
+<td>221.44</td>
+<td>10.52</td>
+<td>265,201</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+<tr>
+<td>雏形（70% 稀疏）</td>
+<td>U250</td>
+<td>62.57</td>
+<td>200</td>
+<td>15.62 ms</td>
+<td>221.44</td>
+<td>5.82</td>
+<td>171,209</td>
+<td>—</td>
+<td>—</td>
+<td>雏形表 III</td>
+</tr>
+</tbody>
+</table>
+<h3>2.7 Transformer（新加）</h3>
+<p>FINN+ 原生支持 transformer（注意力、softmax、归一化都有算子），自带三个训练好的模型，都是 4 bit 权重（首层 8 bit），放 ZCU104。</p>
+<p>表 2.7：稠密估计和通道向 N:M 的预期（xczu7ev，5 ns；每格是两个吞吐点）</p>
+<table>
+<thead>
+<tr>
+<th>模型（任务，top-1）</th>
+<th>实现</th>
+<th>吞吐（FPS）</th>
+<th>LUT</th>
+<th>RAMB18</th>
+<th>DSP</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RadioML（调制识别，70.8%）</td>
+<td>FINN+ 稠密</td>
+<td>97,561 / 194,932</td>
+<td>85,795 / 152,500</td>
+<td>417 / 819</td>
+<td>1,090 / 2,179</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:4，现有内核</strong></td>
+<td>同上</td>
+<td>56,531 / 94,800</td>
+<td>254 / 492</td>
+<td>34 / 67</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:4，短索引</strong></td>
+<td>同上</td>
+<td>56,531 / 94,800</td>
+<td>181 / 347</td>
+<td>34 / 67</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:8，短索引</strong></td>
+<td>同上</td>
+<td>40,162 / 62,500</td>
+<td>121 / 226</td>
+<td>34 / 67</td>
+<td>估计</td>
+</tr>
+<tr>
+<td>视觉（CIFAR-10，65.9%）</td>
+<td>FINN+ 稠密</td>
+<td>1,526 / 6,104</td>
+<td>36,182 / 67,200</td>
+<td>378 / 366</td>
+<td>583 / 1,945</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:4，现有内核</strong></td>
+<td>同上</td>
+<td>33,226 / 53,200</td>
+<td>296 / 278</td>
+<td>7 / 25</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:4，短索引</strong></td>
+<td>同上</td>
+<td>32,991 / 53,200</td>
+<td>230 / 213</td>
+<td>7 / 25</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:8，短索引</strong></td>
+<td>同上</td>
+<td>30,917 / 41,000</td>
+<td>183 / 175</td>
+<td>7 / 25</td>
+<td>估计</td>
+</tr>
+<tr>
+<td>语言（TinyStories 掩码预测，67.0%）</td>
+<td>FINN+ 稠密</td>
+<td>1,526 / 3,052</td>
+<td>92,113 / 157,600</td>
+<td>1,397 / 1,736</td>
+<td>2,112 / 3,840</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:4，现有内核</strong></td>
+<td>同上</td>
+<td>78,054 / 137,300</td>
+<td>1,309 / 1,573</td>
+<td>192 / 384</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:4，短索引</strong></td>
+<td>同上</td>
+<td>78,054 / 137,300</td>
+<td>1,244 / 1,445</td>
+<td>192 / 384</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td></td>
+<td><strong>本工作，1:8，短索引</strong></td>
+<td>同上</td>
+<td>65,818 / 110,100</td>
+<td>1,206 / 1,377</td>
+<td>192 / 384</td>
+<td>估计</td>
+</tr>
+</tbody>
+</table>
+<p>三个模型的线性层分别有 8、14、13 个，权重 11.6 万、89.6 万、127.8 万个，公开权重里零的比例是 13%、56%、10%。</p>
+<ul>
+<li><strong>稀疏能作用的部分</strong>：权重是常数的线性层，即 Q、K、V 和输出的投影，以及前馈网络的两层。它们在 FINN+ 里就是普通的矩阵乘节点，N:M、全展开和 DSE 都直接适用，不用改硬件。</li>
+<li><strong>作用不到的部分</strong>：注意力里的两个矩阵乘（两边都是数据）、softmax、归一化、阈值。语言模型里阈值和词表查找占了六成的资源当量，所以它的块 RAM 几乎不降。</li>
+<li><strong>估计的局限</strong>：流程对注意力算子没有资源估计，表里的数字都不含它。要做一次真实构建才知道线性层的实际占比。</li>
+<li>DSP 几乎归零是因为稀疏内核用 LUT 做乘法。稠密实现也可以改用 LUT 乘法器，那样 DSP 降下来而 LUT 上升，所以“DSP 少九成”要与“LUT 也少 8–34%”一起看。</li>
+<li>transformer 的流程和模型是 FINN+ 维护者的工作，我们的部分只是其中线性层的稀疏。</li>
+<li>没有做的：N:M 在 transformer 上的精度文献（DeiT、BERT 上有 2:4 的结果，数字没有查）；FPGA 上稀疏 transformer 的既有工作没有检索，所以表里没有既有工作的行。</li>
+</ul>
+<p><strong>稀疏后的优势（估计）。</strong> 线性层的乘法器只剩四分之一，而且不再占 DSP：DSP 少 91–99%，LUT 少 8–34%，RAMB18 少 6–57%。DSP 是 ZCU104 上最先用完的资源（1,728 个）：稠密的 RadioML 模型在约 19.5 万 FPS、视觉模型在约 6,100 FPS 时超出，稀疏后都放得下，相当于同一块器件上的吞吐高一倍。语言模型的稠密实现在约 1,500 FPS 就超出 DSP，稀疏后不再受 DSP 限制，但它的块 RAM 被阈值占着，降不下来。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_transformer_nm.png"><figcaption>图 2.7　三个 transformer：稠密与通道向 N:M 随吞吐的变化</figcaption></figure>
+<p>读图：每行一个模型，三列是 LUT、RAMB18、DSP，越低越好；横线是 ZCU104 的容量。</p>
+<h3>2.8 CNV 一类（CIFAR-10，可选）</h3>
+<p>表 2.8：全展开或常数权重的稀疏逻辑实现（参照）</p>
+<table>
+<thead>
+<tr>
+<th>实现</th>
+<th>网络</th>
+<th>稀疏率</th>
+<th>精度（%）</th>
+<th>LUT</th>
+<th>器件，时钟</th>
+<th>吞吐</th>
+<th>来源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LUTNet</td>
+<td>CNV，CIFAR-10</td>
+<td>91%</td>
+<td>84.58</td>
+<td>291,349</td>
+<td>KU115，200 MHz</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>Logic Shrinkage</td>
+<td>CNV，CIFAR-10</td>
+<td>94%</td>
+<td>84.74</td>
+<td>188,765</td>
+<td>KU115，200 MHz</td>
+<td>—</td>
+<td>文献</td>
+</tr>
+<tr>
+<td>Tridgell 等，三值全展开</td>
+<td>VGG 类，CIFAR-10</td>
+<td>每层 55–77%</td>
+<td>90.9</td>
+<td>787,545（整个设计）</td>
+<td>VU9P，125 MHz</td>
+<td>12.2 万 FPS，29 µs</td>
+<td>文献</td>
+</tr>
+<tr class="ours">
+<td>本机 FINN+ 稠密，CNV W2A2</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>15,063，加 222 个 RAMB18</td>
+<td>—</td>
+<td>约 1,000 FPS（估计）</td>
+<td>估计</td>
+</tr>
+<tr class="ours">
+<td>本工作</td>
+<td>ZCU104</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>—</td>
+<td>□</td>
+<td>做不做取决于 E9 的进度</td>
+</tr>
+</tbody>
+</table>
+<p>没有预期值：公开的 CNV 权重稀疏度不够，要等 E8 的模型。</p>
+<h3>2.9 设计用时</h3>
+<p>表 2.9</p>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>既有</th>
+<th>本工作</th>
+<th>等级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNSW-NB15 MLP，目标 1 亿到 10 亿 FPS</td>
+<td>FINN 10 小时 11 分到 10 小时 21 分；雏形 10 小时 21 分到 10 小时 26 分</td>
+<td>融合原型：求解 0.9 秒，布局布线 96–111 秒。完整流程预期 30 分钟以内</td>
+<td>原型实测；完整流程是假设</td>
+</tr>
+<tr>
+<td>UNSW-NB15 MLP，目标 100 万 FPS 以下</td>
+<td>FINN 21–23 分；雏形 5.4–6.5 分</td>
+<td>本机完整构建 26–45 分（含三处仿真验证）；去掉验证后预期与雏形相当</td>
+<td>实测加假设</td>
+</tr>
+<tr>
+<td>JSC 规模，全展开</td>
+<td>默认流程 1,209 秒，其中 1,125 秒是 HLS 综合和 FIFO 定深</td>
+<td>DA 链路到拼接 IP 38–40 秒；融合设计布局布线 78–179 秒</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>大网络</td>
+<td>da4ml 报告约 17 小时降到约 26 分钟，峰值内存约 70 GB 降到约 10 GB</td>
+<td>□</td>
+<td>文献</td>
+</tr>
+</tbody>
+</table>
+<h3>2.10 算子级和流程级的预期改善</h3>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>对象</th>
+<th>基线</th>
+<th>预期</th>
+<th>依据</th>
+<th>等级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>折叠层的 LUT 当量</td>
+<td>256×64，75% 稀疏</td>
+<td>稠密为 1</td>
+<td>现有内核 0.55–0.59；专用通路（4 bit）0.35–0.52</td>
+<td>4 个 FINN 综合点；38 个原型综合点加拟合模型</td>
+<td>实测 / 估计</td>
+</tr>
+<tr>
+<td>全展开网络：DA 对比综合器化简</td>
+<td>三值和 2 bit 的网络（3 个）</td>
+<td>综合器化简为 1</td>
+<td>DA 的 LUT 是 1.10–1.21 倍</td>
+<td>表 E1-c</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>全展开网络：DA 对比综合器化简</td>
+<td>4 bit 的训练网络和 HGQ 的模型（2 个）</td>
+<td>综合器化简为 1</td>
+<td>DA 的 LUT 是 0.62–0.82 倍，综合器的版本不满足 200 MHz</td>
+<td>2.2</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>小网络：与 HGQ 加 da4ml 的差距</td>
+<td>JSC，74.8–76.2%</td>
+<td>本机训练的 HGQ，da4ml 的流程</td>
+<td>同精度下本工作的 LUT 是它的 0.82–1.11 倍，互有高低</td>
+<td>2.2</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>全展开层的加法图代价</td>
+<td>4 bit 以上、稀疏率 ≥90%</td>
+<td>整体求解</td>
+<td>逐行与整体取小：减少约 4–10%；8 bit 限制为至多 2 个数字：再减少约 31%</td>
+<td>求解器代价</td>
+<td>估计；后者的精度是假设</td>
+</tr>
+<tr>
+<td>代价估计误差</td>
+<td>稀疏算子</td>
+<td>解析估计：LUT −14% 到 +11%，个别点差 2 倍；不估 FF 和功耗</td>
+<td>LUT ≤10%，FF ≤15%，功耗 ≤25%（平均绝对百分比误差）</td>
+<td>—</td>
+<td>假设</td>
+</tr>
+<tr>
+<td>DSE</td>
+<td>资源受限的器件</td>
+<td>仅看 FPS 的折叠；逐层贪心</td>
+<td>同吞吐下紧缺资源减少 5–20%，或紧预算下多一档折叠</td>
+<td>—</td>
+<td>假设</td>
+</tr>
+<tr>
+<td>精度</td>
+<td>通道向 N:M 对比不加约束的剪枝</td>
+<td>—</td>
+<td>小网络在 75% 稀疏下相差 0.5 个点以内；MobileNet-V1 在 1:4 下损失 3–8 个点，需要按层混合</td>
+<td>浮点模型的文献</td>
+<td>文献加假设</td>
+</tr>
+</tbody>
+</table>
+<h3>2.11 稀疏对哪些网络有用</h3>
+<p>问题是：是不是每个网络都能靠稀疏把设计前沿往前推。答案是不一定，要看四件事。下表是 FINN+ 自带模型的现状（没有做过稀疏训练的公开权重；资源是流程的估计，稠密实现）。</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>权重位宽</th>
+<th>权重数</th>
+<th>现有权重里零的比例</th>
+<th>权重层占资源当量 / 占 LUT</th>
+<th>判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UNSW-NB15 MLP</td>
+<td>2 bit</td>
+<td>4.7 万</td>
+<td>91%</td>
+<td>99% / 99%</td>
+<td>已实测有效：LUT 少 46–49%</td>
+</tr>
+<tr>
+<td>TFC MLP（MNIST）</td>
+<td>2 bit</td>
+<td>5.9 万</td>
+<td>62%</td>
+<td>93% / 83%</td>
+<td>全展开时有效；折叠时要先训到 75% 以上</td>
+</tr>
+<tr>
+<td>KWS MLP</td>
+<td>3 bit</td>
+<td>26 万</td>
+<td>21%</td>
+<td>96% / 93%</td>
+<td>要靠稀疏训练</td>
+</tr>
+<tr>
+<td>CNV（CIFAR-10）</td>
+<td>2 bit</td>
+<td>154 万</td>
+<td>41%</td>
+<td>94% / 69%</td>
+<td>2 bit 下 2:4 没有收益，要 75% 以上</td>
+</tr>
+<tr>
+<td>VGG10（RadioML）</td>
+<td>4 bit</td>
+<td>7 万</td>
+<td>16%</td>
+<td>85% / 68%</td>
+<td>要靠稀疏训练</td>
+</tr>
+<tr>
+<td>ResNet-18（CIFAR-100）</td>
+<td>3 bit</td>
+<td>1,121 万</td>
+<td>66%</td>
+<td>96% / 61%</td>
+<td>很合适，见 2.6</td>
+</tr>
+<tr>
+<td>MobileNet-V1（ImageNet）</td>
+<td>4 bit</td>
+<td>416 万</td>
+<td>24%</td>
+<td>82% / 43%</td>
+<td>收益在块 RAM 和 DSP；精度是瓶颈</td>
+</tr>
+<tr>
+<td>ResNet-50（ImageNet）</td>
+<td>1 bit</td>
+<td>2,550 万</td>
+<td>0%</td>
+<td>没有估计</td>
+<td>这个模型上基本无效，见 2.6</td>
+</tr>
+<tr>
+<td>Transformer 三个</td>
+<td>4 bit</td>
+<td>12–128 万</td>
+<td>10–56%</td>
+<td>39–90% / 41–78%</td>
+<td>线性层有效，见 2.7</td>
+</tr>
+</tbody>
+</table>
+<p>资源当量 = LUT + 288 × RAMB18。</p>
+<p>四个条件：</p>
+<ul>
+<li><strong>权重层要占资源的大头。</strong> 上面每个网络都满足（82–99%），所以潜力都在。</li>
+<li><strong>权重位宽至少 2 bit。</strong> 1 bit 的权重只有 ±1，没有零。位宽越低，稀疏格式里位置信息相对越贵：1:4 存下来是稠密的 (W+2)/(4W)，4 bit 是 0.38，2 bit 是 0.50，三值（1 bit 符号）是 0.75。</li>
+<li><strong>稀疏率要过门槛。</strong> 全展开的层代价大致正比于非零权重数，任何稀疏率都有用。折叠的层要到 75% 左右（通道向 1:4）才明显；专用通路在 4 bit 下 2:4 能到 0.72 倍。</li>
+<li><strong>精度要守得住。</strong> 冗余大的网络（ResNet、MLP、VGG 类）在浮点文献里 2:4 几乎不掉点；MobileNet 这类紧凑网络 1:4 掉 3–8 个点。</li>
+</ul>
+<p>还有一条没有验证：前沿要在同精度下比，对手不只是同一个网络的稠密版，还有更窄的网络和更低的位宽。现有的证据只有 UNSW-NB15（实测）和 JSC（FINNAS 和雏形）。E8、E9 至少要在一个网络上加“更低位宽的稠密”和“更窄的稠密”两条对照线。</p>
+<h2>3. 各实验</h2>
+<h3>E1 延迟拆解与层融合</h3>
+<p><strong>问题。</strong> FINN 产出的小网络延迟远高于 hls4ml 和 da4ml。原因是不是 FIFO？推断层融合能不能解决？</p>
+<p><strong>已做（2026-12-03）。</strong> 测试网络是 JSC 规模的 MLP（16-64-32-32-5），随机权重加随机剪枝（零权重占 76–88%），输入 INT4，输出是最后一层的累加器。两个量化配置：首层 4 bit 权重、其余 2 bit 权重、2 bit 激活（下称 A）；全部 4 bit（下称 B）。延迟的周期数不依赖训练，所以随机权重足以回答结构问题；面积和级数会随真实权重变化。脚本和结果在 <code>/mnt/data6/finn_plus_work/latency</code>。</p>
+<p>表 E1-a：全展开链路的延迟拆解（实测，周期）</p>
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th>A</th>
+<th>B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FIFO（8 个，每个 2 周期）</td>
+<td>16</td>
+<td>16</td>
+</tr>
+<tr>
+<td>DA 内核的流水级（4 层）</td>
+<td>10</td>
+<td>12</td>
+</tr>
+<tr>
+<td>DA 节点的输出队列（4 个，每个 2 周期）</td>
+<td>8</td>
+<td>8</td>
+</tr>
+<tr>
+<td>阈值节点（3 个；2 bit 每个 6 周期，4 bit 每个 10 周期）</td>
+<td>18</td>
+<td>30</td>
+</tr>
+<tr>
+<td>合计</td>
+<td>52</td>
+<td>66</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>FIFO 占 31% 和 24%。你的怀疑方向是对的，但只去掉 FIFO 还剩 36 和 50 个周期。</li>
+<li>更大的一块是结构性的：每一层、每一个激活都是独立的流节点，各自有输入输出寄存器和弹性缓冲。阈值节点做二分查找，每位一级，还开了加深流水的选项，是单个最慢的节点。</li>
+<li>真正用于计算的流水级只有 10–12 个周期。</li>
+</ul>
+<p>表 E1-b：实现方式对比（实测，布局布线后，5 ns 约束）</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>实现</th>
+<th>延迟（周期）</th>
+<th>每帧周期</th>
+<th>LUT</th>
+<th>FF</th>
+<th>fmax（MHz）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>FINN+ 默认流程（<code>target_fps</code> 取到最大）</td>
+<td>93</td>
+<td>12</td>
+<td>未综合</td>
+<td>未综合</td>
+<td>—</td>
+</tr>
+<tr>
+<td>A</td>
+<td>全展开 DA 链路，带 FIFO</td>
+<td>52</td>
+<td>1</td>
+<td>3925</td>
+<td>6642</td>
+<td>254</td>
+</tr>
+<tr>
+<td>A</td>
+<td>全展开 DA 链路，去掉 FIFO</td>
+<td>36</td>
+<td>1</td>
+<td>3191</td>
+<td>5388</td>
+<td>333</td>
+</tr>
+<tr>
+<td>A</td>
+<td>整网融合（原型）</td>
+<td>7</td>
+<td>1</td>
+<td>1959</td>
+<td>861</td>
+<td>342</td>
+</tr>
+<tr>
+<td>B</td>
+<td>全展开 DA 链路，带 FIFO</td>
+<td>66</td>
+<td>1</td>
+<td>9738</td>
+<td>16828</td>
+<td>297</td>
+</tr>
+<tr>
+<td>B</td>
+<td>全展开 DA 链路，去掉 FIFO</td>
+<td>50</td>
+<td>1</td>
+<td>8758</td>
+<td>14989</td>
+<td>252</td>
+</tr>
+<tr>
+<td>B</td>
+<td>整网融合（原型）</td>
+<td>11</td>
+<td>1</td>
+<td>7458</td>
+<td>3296</td>
+<td>305</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>默认流程根本没有全展开。</strong> 权重流位宽上限（<code>mvau_wwidth_max</code>，默认 36）把 SIMD 限制住了，每层折叠成 4 个周期，2 bit 层走 HLS，层间插入位宽转换。实测 93 个周期，每帧 12 个周期，而流程自己的估计是 27 个周期、每帧 4 个周期。93 里有 14 个周期来自输出端的浮点乘法，那是因为测试模型没有 TopK，分类网络里这个节点会换成 LabelSelect。雏形表 I 的脚注说的也是这件事：高 FPS 下原流程“超出最大 FIFO 位宽”，要手工改成嵌入权重。</li>
+<li><strong>整网融合</strong>：把四层矩阵和三层阈值追踪成一个流水化的加法图，外面只套一层流接口。内核本身 5 和 9 个周期，加接口 7 和 11 个。对比带 FIFO 的链路：延迟减少 87% 和 83%，LUT 减少 50% 和 23%，FF 减少 87% 和 80%。</li>
+<li>融合原型在 RTL 仿真里与 numpy 参考逐位一致（各 200 个向量，带输入间隙和输出反压）。</li>
+<li>B 的链路里，三个阈值节点占 3003 个 LUT 和 9833 个 FF，分别是整个设计的 31% 和 58%。</li>
+</ul>
+<p>原型的局限：JSC 的权重是随机的，只有一个种子；融合原型没有首尾 FIFO，放进 FINN 流程后如果保留首尾两个 FIFO，要再加 4 个周期（推算，未测）。</p>
+<p><strong>第二批测点（2026-12-03）。</strong> 加了三样：更高的时钟目标；训练好的 UNSW-NB15 网络（FINN 公开的预训练模型，输入是 bipolar）；同一个融合网络不经 DA 求解器、直接写成常数权重的行为级 Verilog 交给综合器化简（每个矩阵乘和每个激活后各一级寄存器）。全部 9 个点的 RTL 仿真与 numpy 参考逐位一致。</p>
+<p>表 E1-c：融合原型在各时钟目标下（实测，布局布线后；延迟含流接口，ns 按周期数 ÷ fmax）</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>生成方式</th>
+<th>时钟目标</th>
+<th>延迟（周期）</th>
+<th>fmax（MHz）</th>
+<th>延迟（ns）</th>
+<th>LUT</th>
+<th>FF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>DA</td>
+<td>5 ns</td>
+<td>7</td>
+<td>342</td>
+<td>20.5</td>
+<td>1,959</td>
+<td>861</td>
+</tr>
+<tr>
+<td>A</td>
+<td>DA</td>
+<td>2.5 ns</td>
+<td>11</td>
+<td>539</td>
+<td>20.4</td>
+<td>1,767</td>
+<td>1,511</td>
+</tr>
+<tr>
+<td>A</td>
+<td>DA</td>
+<td>1.25 ns</td>
+<td>18</td>
+<td>798</td>
+<td>22.6</td>
+<td>2,262</td>
+<td>2,236</td>
+</tr>
+<tr>
+<td>A</td>
+<td>综合器化简</td>
+<td>5 ns</td>
+<td>9</td>
+<td>442</td>
+<td>20.4</td>
+<td>1,778</td>
+<td>916</td>
+</tr>
+<tr>
+<td>B</td>
+<td>DA</td>
+<td>5 ns</td>
+<td>11</td>
+<td>305</td>
+<td>36.1</td>
+<td>7,458</td>
+<td>3,296</td>
+</tr>
+<tr>
+<td>B</td>
+<td>DA</td>
+<td>2.5 ns</td>
+<td>18</td>
+<td>448</td>
+<td>40.2</td>
+<td>7,640</td>
+<td>6,219</td>
+</tr>
+<tr>
+<td>B</td>
+<td>DA</td>
+<td>1.25 ns</td>
+<td>32</td>
+<td>635</td>
+<td>50.4</td>
+<td>10,096</td>
+<td>9,630</td>
+</tr>
+<tr>
+<td>B</td>
+<td>综合器化简</td>
+<td>5 ns</td>
+<td>9</td>
+<td>259</td>
+<td>34.7</td>
+<td>6,339</td>
+<td>1,555</td>
+</tr>
+<tr>
+<td>UNSW-NB15，训练好的</td>
+<td>DA</td>
+<td>5 ns</td>
+<td>11</td>
+<td>363</td>
+<td>30.3</td>
+<td>5,280</td>
+<td>3,272</td>
+</tr>
+<tr>
+<td>UNSW-NB15，训练好的</td>
+<td>DA</td>
+<td>2 ns</td>
+<td>22</td>
+<td>546</td>
+<td>40.3</td>
+<td>5,631</td>
+<td>6,480</td>
+</tr>
+<tr>
+<td>UNSW-NB15，训练好的</td>
+<td>综合器化简</td>
+<td>5 ns</td>
+<td>10</td>
+<td>292</td>
+<td>34.2</td>
+<td>4,372</td>
+<td>586</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>以 ns 计的延迟对时钟目标不敏感。</strong> 切得越细，周期越多，每个周期越短，A 始终在 20–23 ns。切得太细反而变差：B 在 1.25 ns 目标下没有满足时序，延迟从 36 升到 50 ns，FF 是 5 ns 目标的 3 倍。</li>
+<li><strong>所以与雏形比，周期数的改善大，ns 的改善小。</strong> 雏形是 34 个周期、784 MHz、43 ns。</li>
+<li><strong>交给综合器化简，LUT 比 DA 少 9–17%</strong>（DA 是它的 1.10、1.18、1.21 倍），FF 在 B 和 UNSW-NB15 上少一半到八成。DA 的好处是能自动切流水：综合器化简的版本只有固定的两级寄存器，fmax 停在 259–442 MHz；DA 的版本能到 546–798 MHz。</li>
+<li><strong>融合顺带删掉了无用的神经元。</strong> 训练好的 UNSW-NB15 网络从输出往回推，三个隐藏层只有 39、27、25 个神经元有用（各 64 个）。链路实现里每层是独立节点，全部都会生成：本机的 FINN+ 全展开 DA 链路是 9,100 个 LUT、8,721 个 FF，融合后是 4,372–5,631 个 LUT。</li>
+<li>只有 3 个网络、每种方式一个寄存器方案，结论还不稳；E2 要把它测全。</li>
+</ul>
+<p><strong>要做的。</strong></p>
+<ol>
+<li>在 FINN+ 里实现融合节点（策略见 research_plan.md 2.1 的表，设计见 2.8）：阈值等间距且步长为 2 的幂时生成移位加饱和，否则比较器加逻辑编码；按权重位宽在 DA 和综合器化简之间选；带上 HGQ 导入用的逐元素位宽属性；首尾浅 FIFO 的开关。</li>
+<li>JSC 已经用自己训练的网络测过（2.2）。UNSW-NB15 等你的模型，或者按定点刻度重训。</li>
+<li>综合器化简的版本加寄存器重定时，看它能不能也到 500 MHz 以上。</li>
+</ol>
+<p>与既有工作的对比和预期：JSC 见表 2.2，UNSW-NB15 见表 2.3-a 和 2.3-b。</p>
+<p><strong>判据。</strong> 融合后的输出与原链路逐位一致；延迟的周期数不超过雏形的一半，ns 不超过雏形。2026-12-04 的定论：小网络与 HGQ 加 da4ml 持平即可。JSC 上已经达到：同精度下 LUT 是本机训练的 HGQ 的 0.82–1.11 倍，延迟 16.5–20.0 ns 对 15.9–21.0 ns（表 2.2-c）。</p>
+<h3>E2 全展开：DA 对比综合器自行化简</h3>
+<p><strong>问题。</strong> 雏形的 LUTsp 靠综合器消掉零权重。综合前生成加法图（DA）在面积上比它好多少，设计用时短多少？这决定全展开一节的写法。</p>
+<p><strong>设置。</strong></p>
+<ul>
+<li>三种实现：综合器化简（常数权重写进 RTL 的乘加阵列，由 Vivado 做常数传播，流水级数取与 DA 相同）；DA 整体求解（FINN+ 现状）；DA 逐行求解。</li>
+<li>矩阵：64×64、256×64、256×256，以及 1024×256（只做 2 / 4 bit、稀疏率 ≥90%）。位宽 2 / 4 / 8。稀疏率 50 / 75 / 90 / 95%。幅值剪枝的高斯权重；256×64 做 3 个种子。另加 cybsec 的三层真实权重。</li>
+<li>每个点记录 LUT、FF、fmax、综合加布局布线的时间、峰值内存。</li>
+<li>规模：约 40 个配置 × 3 种实现，每次 2–10 分钟，两个并行，一个通宵。</li>
+</ul>
+<p>表 E2-a：256×64（其他规模同样的表）</p>
+<table>
+<thead>
+<tr>
+<th>位宽</th>
+<th>稀疏率</th>
+<th>综合器化简 LUT / FF / 时间</th>
+<th>DA 整体 LUT / FF / 时间</th>
+<th>DA 逐行 LUT / FF / 时间</th>
+<th>DA 整体 ÷ 综合器（LUT）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W2</td>
+<td>50% / 75%</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>80%</td>
+<td>□</td>
+<td>7463 / 5595 / □</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>90%</td>
+<td>□</td>
+<td>4343 / 2704 / □</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>95%</td>
+<td>□</td>
+<td>2035 / 2315 / □</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>50% / 75%</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>80%</td>
+<td>□</td>
+<td>18014 / 12371 / □</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>90%</td>
+<td>□</td>
+<td>10026 / 8744 / □</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>95%</td>
+<td>□</td>
+<td>4669 / 4673 / □</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W8</td>
+<td>50–95%</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>已有的 6 个 DA 数字是 FINN 节点（含流接口）的综合结果，重做时三种实现用同一个外壳。</p>
+<p><strong>2026-12-04 的补充，基本回答了这个实验。</strong> 在训练出来的 4 bit 网络和 HGQ 的模型上结论与早期信号相反：DA 比综合器化简少 18–38% 的 LUT，综合器的版本还不满足时序。所以分界在位宽：三值和 2 bit 的层交给综合器，4 bit 以上用 DA。本实验剩下的是 3 bit 附近的分界点和设计用时。</p>
+<p><strong>早期信号（表 E1-c，3 个整网，5 ns）。</strong> 综合器化简的 LUT 比 DA 少 9–17%，与原来的预期相反。可能的原因：这三个网络的权重都是 2 bit 或 4 bit、零权重占 76–97%，跨行共享本来就少；DA 只用二输入和三输入加法器，1 bit 输入的大扇入求和（UNSW-NB15 首层每个神经元约 87 个 1 bit 输入）用压缩树更省；DA 的流水寄存器切在加法树中间。这只是 3 个点，下面的预期据此改过，仍要由本实验确认。</p>
+<p><strong>预期。</strong></p>
+<ul>
+<li>2 bit 和 4 bit、稀疏率 ≥75%：DA 的 LUT 不比综合器化简少，可能多 10–20%（3 个实测点）。</li>
+<li>稀疏率低（50% 左右）或 8 bit：DA 少 10–35%。依据是求解器里跨行共享省下的比例（2 bit、50% 稀疏时 44%），综合器一般找不到这种跨行的公共子式（假设）。</li>
+<li>时钟：需要 500 MHz 以上时 DA 有优势，它按预算自动切流水；综合器化简要靠重定时（待测）。</li>
+<li>时间：小矩阵没有差别；非零数上万的层 DA 至少快 2 倍（假设）。</li>
+<li>文献参照：da4ml 论文在 JSC 上把 hls4ml 的乘法换成 DA，LUT 减少 5–10%，DSP 降到 0（200 MHz 目标，76.9% 精度那一行：13,258 → 12,250）；一个大网络的设计用时从约 17 小时降到约 26 分钟。</li>
+</ul>
+<p><strong>判据与后续。</strong> 如果 ≥90% 稀疏下 DA 的面积优势不到 10%，全展开一节的重点放在层融合、设计用时和代价可预测上，面积只作附带结果；流程按层在 DA 和综合器化简之间取小。按早期信号，这是更可能的结局。</p>
+<h3>E3 全展开的数学优化</h3>
+<p><strong>问题。</strong> research_plan.md 2.1 的各个方向各省多少。</p>
+<p><strong>2026-12-04 实测后的状态。</strong> 逐输出求解与整体求解取小：−3% 到 +7%，没有稳定收益。权重限制为一个或两个 2 的幂之和：在训练里只在低代价一端有一成多的收益。训练后去掉权重的最低位数字：代价少 4.6%，精度掉 0.08 个点。这三项都不值得作主干，本实验降为可选；下面的表保留作记录。</p>
+<p>表 E3-a：逐行求解与整体求解（256×64，求解器代价；已有）</p>
+<table>
+<thead>
+<tr>
+<th>位宽</th>
+<th>整体比逐行省下的比例：50% / 75% / 90% / 95% 稀疏</th>
+<th>取两者较小者相对现状的收益</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W2</td>
+<td>44% / 35% / 20% / 10%</td>
+<td>0</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>25% / 10% / −11% / −4%</td>
+<td>90% 时约 10%，95% 时约 4%</td>
+</tr>
+<tr>
+<td>W8</td>
+<td>2% / −9% / −4% / −8%</td>
+<td>75–95% 时约 4–8%</td>
+</tr>
+</tbody>
+</table>
+<p>负数表示整体求解反而比逐行求解贵。</p>
+<p>待填：逐行最优加法树（合并最窄的两项）相对求解器逐行解的代价 □；以上各项的综合结果 □。预期：逐行最优树再省 0–5%（假设）。</p>
+<p>表 E3-b：数字预算（256×64，90% 稀疏，求解器代价；已有两行）</p>
+<table>
+<thead>
+<tr>
+<th>位宽</th>
+<th>约束</th>
+<th>代价</th>
+<th>权重平均改变</th>
+<th>综合 LUT</th>
+<th>精度变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W4</td>
+<td>无</td>
+<td>8667</td>
+<td>0</td>
+<td>10026（节点）</td>
+<td>基准</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>2 的幂</td>
+<td>0.66 倍</td>
+<td>19%</td>
+<td>□</td>
+<td>□（E8）</td>
+</tr>
+<tr>
+<td>W8</td>
+<td>无</td>
+<td>26012</td>
+<td>0</td>
+<td>□</td>
+<td>基准</td>
+</tr>
+<tr>
+<td>W8</td>
+<td>至多 2 个数字</td>
+<td>0.69 倍</td>
+<td>2.4%</td>
+<td>□</td>
+<td>□（E8）</td>
+</tr>
+<tr>
+<td>W8</td>
+<td>2 的幂</td>
+<td>0.33 倍</td>
+<td>14%</td>
+<td>□</td>
+<td>□（E8）</td>
+</tr>
+</tbody>
+</table>
+<p>预期：8 bit 至多 2 个数字的精度损失很小（假设；权重只改变 2.4%）；4 bit 限制为 2 的幂损失明显，只适合个别层。</p>
+<p>表 E3-c：按行分块求解（待填）</p>
+<table>
+<thead>
+<tr>
+<th>位宽</th>
+<th>非零数</th>
+<th>整体求解时间</th>
+<th>分块（每块 16 / 32 / 64 行）时间</th>
+<th>分块代价 ÷ 整体代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W2 / W4</td>
+<td>8 千 / 1.6 万</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W2 / W4</td>
+<td>2.6 万</td>
+<td>30–80 s（已有）</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W2 / W4</td>
+<td>5 万 / 10 万</td>
+<td>现在不尝试</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W8</td>
+<td>1 万</td>
+<td>约 80 s（已有）</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>预期：时间随行数线性增长；每块 32 行时代价增加不到 5%（假设）。达到后可以去掉“非零数超过 1.6 万不尝试”的限制。</p>
+<p>表 E3-d：融合图里的阈值写法（JSC 规模整网，求解器；已有）</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>比较结果直接求和</th>
+<th>比较后用逻辑编码</th>
+<th>变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A：代价 / 级数</td>
+<td>1652 / 4</td>
+<td>1477 / 4</td>
+<td>代价 −11%</td>
+</tr>
+<tr>
+<td>B：代价 / 级数</td>
+<td>6758 / 10</td>
+<td>4929 / 8</td>
+<td>代价 −27%，少 2 级</td>
+</tr>
+</tbody>
+</table>
+<p>待填：阈值等间距时改成“减偏置、乘常数、截断”的写法 □；与阈值有关的精确化简（除公因子、合并相同行、按取值范围定位宽）在真实层上的收益 □。</p>
+<h3>E4 折叠的通道向 N:M（算子级）</h3>
+<p><strong>问题。</strong> 各图样、各实现在不同规模和吞吐下的资源；定下交给训练的掩码定义。</p>
+<p><strong>设置。</strong></p>
+<ul>
+<li>规模：256×64、1024×256、2304×256（3×3 卷积、256 通道）、4608×512。位宽 W2A2、W4A4。</li>
+<li>图样：2:4、1:4、2:8、1:8、4:16、1:16，以及 M 取到每个通道全部输入字数的情形。</li>
+<li>实现：现有内核；短索引；专用 N:M 通路（原型）。</li>
+<li>吞吐：稠密折叠每向量 16 / 64 / 256 / 1024 个周期四档。</li>
+<li>规模：约 100 次综合，一个通宵；4608×512 单独串行跑。</li>
+</ul>
+<p>表 E4-a：256×64，每向量 64 个周期（已有的行是实测）</p>
+<table>
+<thead>
+<tr>
+<th>位宽</th>
+<th>实现</th>
+<th>图样</th>
+<th>LUT</th>
+<th>FF</th>
+<th>RAMB18</th>
+<th>DSP</th>
+<th>LUT 当量</th>
+<th>相对稠密</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W2</td>
+<td>稠密（HLS）</td>
+<td>—</td>
+<td>3356</td>
+<td>3707</td>
+<td>15</td>
+<td>0</td>
+<td>7676</td>
+<td>1</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>现有内核</td>
+<td>1:4</td>
+<td>1079</td>
+<td>1996</td>
+<td>11</td>
+<td>0</td>
+<td>4247</td>
+<td>0.55</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>现有内核</td>
+<td>1:8</td>
+<td>711</td>
+<td>1171</td>
+<td>0</td>
+<td>0</td>
+<td>711</td>
+<td>0.09</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>现有内核</td>
+<td>2:4 / 2:8 / 4:16 / 最大 M</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>短索引</td>
+<td>1:4 / 1:8</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>稠密（RTL，DSP）</td>
+<td>—</td>
+<td>4877</td>
+<td>7529</td>
+<td>29</td>
+<td>64</td>
+<td>13229</td>
+<td>1</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>现有内核</td>
+<td>1:4</td>
+<td>2927</td>
+<td>3271</td>
+<td>17</td>
+<td>0</td>
+<td>7823</td>
+<td>0.59</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>现有内核</td>
+<td>1:8</td>
+<td>1486</td>
+<td>1667</td>
+<td>9</td>
+<td>0</td>
+<td>4078</td>
+<td>0.31</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>现有内核</td>
+<td>2:4 / 2:8 / 4:16 / 最大 M</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>短索引</td>
+<td>1:4 / 1:8</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>1:8 在 2 bit 下的 0.09 倍主要来自权重存储落进了 LUT，不占块 RAM；当量换算把这一点放大了，所以要看资源向量。</p>
+<p>表 E4-b：专用 N:M 通路的原型（实测，各自最省的折叠）与模型预期</p>
+<table>
+<thead>
+<tr>
+<th>位宽</th>
+<th>图样</th>
+<th>LUT / FF / RAMB18（原型）</th>
+<th>相对同风格稠密（模型，16–4096 周期各档的范围）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W2</td>
+<td>稠密</td>
+<td>1921 / 1524 / 15</td>
+<td>1</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>2:4</td>
+<td>□</td>
+<td>0.90–0.99</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>1:4</td>
+<td>640 / 660 / 8</td>
+<td>0.45–0.57</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>1:8</td>
+<td>466 / 388 / 5</td>
+<td>0.29–0.55</td>
+</tr>
+<tr>
+<td>W2</td>
+<td>1:16</td>
+<td>□</td>
+<td>0.18–0.52</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>稠密</td>
+<td>6737 / 3359 / 29</td>
+<td>1</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>2:4</td>
+<td>□</td>
+<td>0.71–0.92</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>1:4</td>
+<td>2168 / 949 / 11</td>
+<td>0.35–0.52</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>1:8</td>
+<td>1409 / 677 / 7</td>
+<td>0.21–0.29</td>
+</tr>
+<tr>
+<td>W4</td>
+<td>1:16</td>
+<td>□</td>
+<td>0.13–0.27</td>
+</tr>
+</tbody>
+</table>
+<p>表 E4-c：其他规模（待填，每个规模一张与 E4-a 相同的表）。预期：比例与 256×64 接近，因为通道向图样下成本只取决于 N/M；索引位宽随规模每翻一倍加 1 bit，短索引的优势随规模变大（估计）。</p>
+<p><strong>与既有工作的对比。</strong> 没有检索到在数据流或展开式 FPGA 推理加速器上报告 N:M 资源节省的工作，下面是相近的参照（文献）：</p>
+<table>
+<thead>
+<tr>
+<th>工作</th>
+<th>平台</th>
+<th>图样</th>
+<th>报告的收益</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAT</td>
+<td>FPGA，训练加速器</td>
+<td>2:4、2:8、2:16</td>
+<td>2:8 下训练平均加速 1.75 倍</td>
+</tr>
+<tr>
+<td>Systolic Sparse Tensor slices</td>
+<td>提议的 FPGA 硬核</td>
+<td>2:4、1:3、1:4</td>
+<td>相对稠密 2、3、4 倍</td>
+</tr>
+<tr>
+<td>S2TA</td>
+<td>ASIC</td>
+<td>每块限定密度，如 4/8</td>
+<td>相对零值门控的阵列，速度和能耗各 2 倍以上</td>
+</tr>
+<tr>
+<td>VEGETA</td>
+<td>CPU 矩阵扩展</td>
+<td>2:4、1:4</td>
+<td>2.20 倍、3.74 倍</td>
+</tr>
+<tr>
+<td>NVIDIA 稀疏张量核</td>
+<td>GPU</td>
+<td>2:4</td>
+<td>大矩阵乘接近 2 倍；索引开销 8 bit 时 25%</td>
+</tr>
+</tbody>
+</table>
+<p>论文里报告“兑现率”：理想比例是 N/M，实际资源比例除以它。现有内核在 1:4 下是 0.55–0.59 对 0.25。</p>
+<p><strong>判据与后续。</strong> 定下推荐的图样集合和每层步长 S 的取法，写成掩码工具交给 E8；决定短索引和专用通路是否值得集成（门槛：相对现有内核再省 20% 以上）。</p>
+<p><strong>短索引已定为必做，并已实现（2026-12-03，sparsity_integration_plan.md 第 14 步）。</strong> 本实验剩下的是用综合确认它的资源。网络级的估计（第 2.5–2.7 节）给出的理由：在深折叠的大层上，现有内核的 1:4 只省 20–30% 的块 RAM，短索引省 44–54%，所以短索引对 MobileNet-V1、ResNet-18 是必需的；2:4 在现有内核上比稠密贵 1.1–1.6 倍，要有收益只能靠专用通路。这些是估计模型的数字，本实验要用综合确认。</p>
+<h3>E5 去空行空列</h3>
+<p><strong>问题。</strong> 剪枝后整行、整列为零的部分可以直接删掉，不需要任何稀疏硬件。它占多少？</p>
+<p>表 E5：层尺寸的变化（已有统计，资源待填）</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>原尺寸</th>
+<th>去掉空行空列后</th>
+<th>稠密实现的资源变化</th>
+<th>稀疏实现的资源变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cybsec 第 1 层</td>
+<td>600×64</td>
+<td>原来的 48%</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>cybsec 第 2 层</td>
+<td>64×64</td>
+<td>35%</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>cybsec 第 3 层</td>
+<td>64×64</td>
+<td>7%</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>ResNet-18 的一个 3×3 层</td>
+<td>4608×512</td>
+<td>1512×512</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>训练好的各网络各层（E8 之后）</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>预期：稠密实现的资源大致随尺寸等比例下降（估计）。这一项要在消融里单独列出，否则会把结构化部分的收益算到稀疏引擎头上。通道向 N:M 的掩码每组都保留 N 个权重，不会产生空行，所以这一项主要影响全展开层和不加约束的参照模型。</p>
+<p>跨层的情形已经有一个实测点：FINN 的预训练 UNSW-NB15 网络，三个隐藏层各 64 个神经元里只有 39、27、25 个对输出有用，600 个输入里有 471 个有用。层融合之后这些会被自动删掉（表 E1-c）；不融合时要靠这一项。</p>
+<h3>E6 稀疏形式的 QoR</h3>
+<p><strong>问题。</strong> 综合前能把稀疏算子的 LUT、FF、块 RAM、DSP、功耗估到多准；需要多少样本；“解析估计加残差”是否省样本。</p>
+<p><strong>采样计划。</strong></p>
+<table>
+<thead>
+<tr>
+<th>形式</th>
+<th>参数范围</th>
+<th>样本数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>折叠通道向 N:M（现有内核，含短索引）</td>
+<td>输入 64–4608，输出 16–512；W 2 / 3 / 4 / 8；A 2 / 4 / 8；N:M 取 E4 的集合；每个矩阵 3–4 种折叠；存储在块 RAM 或 LUT</td>
+<td>250</td>
+</tr>
+<tr>
+<td>全展开 DA</td>
+<td>非零数 200–5 万；稀疏率 50–98%；W 2–8；时钟 3.3 / 5 / 10 ns</td>
+<td>250</td>
+</tr>
+<tr>
+<td>融合链</td>
+<td>2–4 层；宽度 16–256；激活 2 / 4 bit</td>
+<td>100</td>
+</tr>
+<tr>
+<td>专用 N:M 通路（若集成）</td>
+<td>同第一行</td>
+<td>150</td>
+</tr>
+</tbody>
+</table>
+<p>每个样本一次 2–5 分钟的布局布线，两个并行，共约 25 小时。先采第一、二行。</p>
+<p>表 E6-a：各目标的误差（平均绝对百分比误差 / 第 90 百分位）</p>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>形式</th>
+<th>解析估计</th>
+<th>经验模型</th>
+<th>解析加残差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LUT</td>
+<td>N:M 折叠</td>
+<td>□（现有 14 个验证点：−14% 到 +11%，另有 3 个点差约 2 倍）</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>LUT</td>
+<td>DA</td>
+<td>□（现有 6 个点：估计 ÷ 实测为 0.86–1.11）</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>FF</td>
+<td>N:M 折叠 / DA</td>
+<td>不估</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>RAMB18</td>
+<td>N:M 折叠</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>DSP</td>
+<td>N:M 折叠</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>功耗</td>
+<td>N:M 折叠 / DA</td>
+<td>不估</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>fmax</td>
+<td>两者</td>
+<td>不估</td>
+<td>□</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>表 E6-b：样本数曲线（LUT 和 FF 的误差）</p>
+<table>
+<thead>
+<tr>
+<th>训练样本数</th>
+<th>25</th>
+<th>50</th>
+<th>100</th>
+<th>200</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>经验模型</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>解析加残差</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>表 E6-c：网络级复核（E9 的每个构建）</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>预测 LUT / FF / RAMB18 / DSP</th>
+<th>布局布线后</th>
+<th>误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>各网络</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p><strong>预期（假设）。</strong> LUT 误差 ≤10%，FF ≤15%，功耗 ≤25%；块 RAM 误差在 1 块以内或 10% 以内；“解析加残差”用约三分之一的样本达到经验模型的误差。上游论文（FPT'25）对稠密算子报告的误差没有摘录，写作时补上作对照。</p>
+<p><strong>判据与后续。</strong> LUT 和 FF 的误差在 15% 以内就足以驱动 E7；达不到的目标在 DSE 里留出相应的余量。</p>
+<h3>E7 多资源约束的 DSE</h3>
+<p><strong>问题。</strong> 精确的多资源 DSE 比现有做法好多少。</p>
+<p><strong>对比的方法。</strong> 仅看 FPS 的折叠（FINN+ 原样）；雏形的算法 1–3（只有 LUT 预算，三个拟合常数）；逐层贪心（我现在的实现，块 RAM 按固定比率折成 LUT）；精确解（整数规划，资源是向量）。</p>
+<p><strong>器件容量</strong>（从本机 Vivado 2022.2 的器件属性读出）：</p>
+<table>
+<thead>
+<tr>
+<th>器件</th>
+<th>LUT</th>
+<th>FF</th>
+<th>RAMB18</th>
+<th>URAM</th>
+<th>DSP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ZCU104（xczu7ev）</td>
+<td>230,400</td>
+<td>460,800</td>
+<td>624</td>
+<td>96</td>
+<td>1,728</td>
+</tr>
+<tr>
+<td>U55C（xcu55c）</td>
+<td>1,303,680</td>
+<td>2,607,360</td>
+<td>4,032</td>
+<td>960</td>
+<td>9,024</td>
+</tr>
+</tbody>
+</table>
+<p><strong>场景。</strong> 小网络远小于 ZCU104，要用它的一部分做预算才会紧。</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>网络</th>
+<th>预算</th>
+<th>问法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>UNSW-NB15 MLP</td>
+<td>ZCU104 的 1% / 2% / 5%</td>
+<td>最高吞吐</td>
+</tr>
+<tr>
+<td>S2</td>
+<td>LeNet-5</td>
+<td>ZCU104 的 5% / 10% / 25%</td>
+<td>最高吞吐</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>CNV 或 VGG10</td>
+<td>ZCU104 的 25% / 50% / 100%</td>
+<td>最高吞吐</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>同 S3</td>
+<td>ZCU104，块 RAM 只给 10%；另一组 DSP 给 0</td>
+<td>最高吞吐</td>
+</tr>
+<tr>
+<td>S5</td>
+<td>同 S3</td>
+<td>固定吞吐</td>
+<td>最小 LUT；最小功耗</td>
+</tr>
+<tr>
+<td>S6</td>
+<td>MobileNet-V1</td>
+<td>U55C 的 50% / 100%</td>
+<td>最高吞吐</td>
+</tr>
+<tr>
+<td>S7</td>
+<td>ResNet-18（CIFAR-100）</td>
+<td>ZCU104 的 100%</td>
+<td>能否放下；放下后的最高吞吐（稠密的权重要 33.5 Mb，器件的存储一共 38.9 Mb）</td>
+</tr>
+<tr>
+<td>S8</td>
+<td>Transformer（语言或 RadioML）</td>
+<td>ZCU104，DSP 是紧缺资源</td>
+<td>最高吞吐</td>
+</tr>
+</tbody>
+</table>
+<p>表 E7：每个场景一张</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>吞吐（FPS）</th>
+<th>LUT</th>
+<th>FF</th>
+<th>RAMB18</th>
+<th>DSP</th>
+<th>布局布线后是否满足预算</th>
+<th>DSE 用时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>仅看 FPS</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>雏形启发式</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>逐层贪心</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>精确解</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p><strong>预期（假设）。</strong></p>
+<ul>
+<li>预算宽松时四种方法差别不大；预算紧时精确解在同吞吐下把紧缺的那种资源减少 5–20%，或者多放下一档折叠。</li>
+<li>S4 里，块 RAM 紧和 DSP 紧会得到不同的解，这是单一 LUT 当量做不到的。</li>
+<li>精确解的 DSE 用时在一分钟以内（几十层，每层几十个候选）。</li>
+<li>预算满足率取决于 E6 的误差；仅看 FPS 的方法在 S1–S4 的紧预算下会有放不下的情况。</li>
+</ul>
+<h3>E8 训练与精度（由你做）</h3>
+<p><strong>问题。</strong> 各图样损失多少精度；逐层敏感度。</p>
+<p><strong>训练矩阵。</strong> 每个网络：</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>稠密量化</td>
+<td>基准</td>
+</tr>
+<tr>
+<td>不加约束的剪枝，稀疏率 50% / 75% / 87.5%</td>
+<td>精度参照，只训练，不做硬件</td>
+</tr>
+<tr>
+<td>通道向 2:4、1:4、2:8、4:16、1:8、1:16</td>
+<td>主要对象</td>
+</tr>
+<tr>
+<td>通道向、M 取到每个通道的全部输入字数，75%</td>
+<td>最接近不加约束的图样</td>
+</tr>
+<tr>
+<td>相邻 1:4（常规 N:M）</td>
+<td>说明分组方向对精度没有本质影响，对硬件却有</td>
+</tr>
+<tr>
+<td>全展开层的数字预算（8 bit 层至多 2 个数字）</td>
+<td>E3-b</td>
+</tr>
+<tr>
+<td>DSE 选出的按层混合</td>
+<td>E9</td>
+</tr>
+</tbody>
+</table>
+<p>掩码工具已经做好，在 <code>nm_handoff/</code>：<code>lane_nm.py</code>（只依赖 numpy，传入 torch 张量时在设备上算），四个模型的逐层配置（哪些层剪、步长多少），导出后检查图样的 <code>check_onnx.py</code>，以及说明训什么、交回什么的 README。工具与 FINN+ 核对过两点：卷积权重的输入顺序与 FINN 降成矩阵时一致；按它做的掩码，FINN 自己统计的稀疏内核拍数里没有空转的乘法器周期。步长是暂定的，E4 的综合出来后确认。</p>
+<p>表 E8-a：精度（待填；雏形的数字是不加约束的剪枝）</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>稠密</th>
+<th>不加约束 75%</th>
+<th>通道向 2:4</th>
+<th>1:4</th>
+<th>2:8</th>
+<th>4:16</th>
+<th>最大 M</th>
+<th>1:8</th>
+<th>雏形</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC MLP</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>73.6（90% 稀疏，相对稠密降 0.29）</td>
+</tr>
+<tr>
+<td>UNSW-NB15 MLP</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>91.63（90%，降 0.26）</td>
+</tr>
+<tr>
+<td>LeNet-5</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>97.82（90%，降 1.09）</td>
+</tr>
+<tr>
+<td>CNV 或 VGG10</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>—</td>
+</tr>
+<tr>
+<td>MobileNet-V1</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>69.42（70%，降 0.98）</td>
+</tr>
+<tr>
+<td>ResNet-18（CIFAR-100；ImageNet）</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>没有（雏形的 ResNet-50 是 62.57，70% 稀疏，降 2.14）</td>
+</tr>
+<tr>
+<td>Transformer（视觉或 RadioML，只剪线性层）</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>没有</td>
+</tr>
+</tbody>
+</table>
+<p>表 E8-b：文献里 N:M 的 ImageNet 精度（浮点模型，top-1）</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>方法</th>
+<th>稠密</th>
+<th>2:4</th>
+<th>1:4</th>
+<th>2:8</th>
+<th>1:16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ResNet-50</td>
+<td>SR-STE</td>
+<td>77.3</td>
+<td>77.0</td>
+<td>75.3</td>
+<td>76.2</td>
+<td>71.5</td>
+</tr>
+<tr>
+<td>ResNet-50</td>
+<td>MaxQ</td>
+<td>77.3</td>
+<td>77.6</td>
+<td>77.3</td>
+<td>77.2</td>
+<td>74.6</td>
+</tr>
+<tr>
+<td>MobileNet-V1</td>
+<td>ASP / SR-STE / MaxQ</td>
+<td>71.9</td>
+<td>70.4 / 71.5 / 72.1</td>
+<td>65.4 / 67.8 / 68.5</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>没有检索到 N:M 与 4 bit 及以下量化训练结合的 MobileNet 结果。</p>
+<p><strong>预期。</strong></p>
+<ul>
+<li>小网络：通道向 1:4 与不加约束的 75% 相差 0.5 个点以内；M 取最大时基本没有差别（假设；高斯权重的能量保留代理量是 16:64 为 71.6%，不加约束为 72.4%，1:4 为 61.8%）。</li>
+<li>MobileNet-V1：1:4 损失 3–6 个点，2:4 损失 1 个点以内（依据是上表的浮点结果，量化后未知）。深度卷积每个通道只有 9 个权重，不适合 N:M，保持稠密或全展开。所以大网络要靠 DSE 按层混合图样。</li>
+<li>ResNet-18：浮点文献里只查了 ResNet-50（1:4 损失约 2 个点，2:8 约 1 个点），ResNet-18 的数字没有查；公开的 CIFAR-100 权重已有 66% 是零，预期 1:4 的损失小（假设）。</li>
+<li>Transformer：没有查文献，没有预期。只剪线性层，嵌入和输出量化器不动。</li>
+</ul>
+<h3>E9 端到端主结果</h3>
+<p>表都在第 2 节：UNSW-NB15 是表 2.3-a 和 2.3-b，JSC 是表 2.2，LeNet-5 是表 2.4，MobileNet-V1 是表 2.5，ResNet-18 是表 2.6，transformer 是表 2.7。那里的“本工作，预期”各行在 E7、E8 之后换成实测。</p>
+<p>每个网络要跑的构建：</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>器件</th>
+<th>构建</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC、UNSW-NB15</td>
+<td>ZCU104</td>
+<td>最高吞吐（全展开加融合）；UNSW-NB15 另加 1 万、10 万、100 万 FPS 三档；每档配一个同流程的稠密构建</td>
+</tr>
+<tr>
+<td>LeNet-5</td>
+<td>ZCU104</td>
+<td>每周期一个像素的一档，配稠密构建</td>
+</tr>
+<tr>
+<td>MobileNet-V1</td>
+<td>U55C</td>
+<td>约 500 FPS 和约 2,200 FPS 两档，各配稠密构建</td>
+</tr>
+<tr>
+<td>ResNet-18</td>
+<td>ZCU104（CIFAR-100）；U55C（ImageNet，要先训练）</td>
+<td>约 500 和约 2,000 FPS，各配稠密构建；ZCU104 上稠密放不下本身就是结果</td>
+</tr>
+<tr>
+<td>Transformer（视觉、RadioML；语言可选）</td>
+<td>ZCU104</td>
+<td>FINN+ 回归测试用的吞吐目标和它的两倍，各配稠密构建</td>
+</tr>
+</tbody>
+</table>
+<p>每个构建都报告 LUT、FF、RAMB18、URAM、DSP、fmax、延迟、吞吐、功耗、设计用时。雏形的表没有块 RAM、DSP 和 FF，新表要补上，否则 N:M 的收益看不出来。</p>
+<h3>E10 消融</h3>
+<p>表 E10：部件逐项叠加（每个网络、每个吞吐目标一张；UNSW-NB15 MLP 必做，CNV 和一个大网络视 E9 进度）</p>
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>LUT</th>
+<th>FF</th>
+<th>RAMB18</th>
+<th>DSP</th>
+<th>吞吐</th>
+<th>延迟</th>
+<th>功耗</th>
+<th>设计用时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 稠密，仅看 FPS 的折叠（FINN+ 原样）</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>1 加去空行空列</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>2 加折叠的通道向 N:M（现有内核）</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>3 加短索引或专用通路</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>4 加按代价展开成 DA</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>5 加 DA 的数学优化</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>6 加层融合</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>7 贪心换成稀疏 QoR 驱动的多资源 DSE</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>8 图样由 DSE 选（协同）</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>已有的参照（非结构化的旧实现，cybsec，实测）：100 万 FPS 下稠密 5305 LUT、6382 FF、11 个 RAMB36，折叠稀疏 3018 LUT、4574 FF、10 个 RAMB36 加 1 个 RAMB18；500 万 FPS 下按代价展开成 DA 相对稠密 LUT −46%、FF −54%、不用块 RAM、构建时间 −43%。</p>
+<p>另外两张算子级的消融表已经在前面：E2-a（DA 的各种求解方式）和 E4-a、E4-b（N:M 的各种实现）。分组方向的消融（相邻 N:M 对比通道向 N:M，同一稀疏率）在 E4 里补 4 个综合点，现有的只是估计（相邻分组 0.8–2.3 倍，与非结构化无异）。</p>
+<h3>E11 设计用时</h3>
+<p>表 E11-a：2 bit MLP，ZCU104，按目标吞吐（雏形表 I 的数字已填）</p>
+<table>
+<thead>
+<tr>
+<th>目标 FPS</th>
+<th>FINN</th>
+<th>雏形</th>
+<th>本工作</th>
+<th>本工作的拆分：DSE / 代码生成 / HLS / 拼接 / FIFO 定深 / 综合 / 布局布线</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 万</td>
+<td>21 分 12 秒</td>
+<td>6 分 30 秒</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>10 万</td>
+<td>21 分 44 秒</td>
+<td>5 分 22 秒</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>100 万</td>
+<td>22 分 34 秒</td>
+<td>6 分 31 秒</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>1 亿</td>
+<td>10 小时 10 分</td>
+<td>10 小时 20 分</td>
+<td>□</td>
+<td>□</td>
+</tr>
+<tr>
+<td>10 亿</td>
+<td>10 小时 20 分</td>
+<td>10 小时 26 分</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>表 E11-b：各网络从 ONNX 到比特流（待填）</p>
+<table>
+<thead>
+<tr>
+<th>网络</th>
+<th>稠密</th>
+<th>本工作</th>
+<th>其中求解器 / QoR 预测 / DSE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC、UNSW-NB15、LeNet-5、CNV、MobileNet-V1</td>
+<td>□</td>
+<td>□</td>
+<td>□</td>
+</tr>
+</tbody>
+</table>
+<p>已有的点（实测）：</p>
+<ul>
+<li>JSC 规模、全展开 DA：从流线化后的模型到拼接 IP 是 38–40 s，其中没有 HLS；融合设计的布局布线 79–136 s。</li>
+<li>同一个网络走默认流程：1209 s，其中 1125 s 是 HLS 综合和逐节点的 FIFO 定深。</li>
+<li>cybsec，500 万 FPS：稠密 2684 s，全 DA 1524 s。</li>
+</ul>
+<p>文献参照：da4ml 报告一个大网络从约 17 小时降到约 26 分钟，峰值内存从约 70 GB 降到约 10 GB；FINN 的 cybsec 教程给出拼接 IP 加综合加仿真约 10 分钟、比特流 15–20 分钟。</p>
+<p><strong>预期（假设）。</strong> 1 亿和 10 亿 FPS 两行降到 30 分钟以内。雏形自己的分析是，这两行的时间花在综合器对巨大的乘法阵列做常数传播上；综合前生成加法图之后，这一步不存在了。低吞吐的三行与雏形相当。</p>
+<h2>4. 文献数字的待核对项</h2>
+<p>检索时发现的不一致和缺口，填表前要看原文：</p>
+<ul>
+<li><strong>雏形表 II 的“FINN”一行</strong>（73.9%、46 周期、110 ns、57,893 LUT、82,750 FF、417 MHz）与检索到的 FINNAS 论文表 II 的稠密基线（73.78%、110.17 ns、57,893 LUT、82,750 FF、417.54 MHz）数字相同。如果是引用的，雏形里需要标明出处；如果是自己跑的，请确认。</li>
+<li>QKeras 的 QB 精度在原文两张表里不同（72.8% 和 71.9%）。</li>
+<li>DWN 在 JSC 上的数字有三个版本：原文 720 LUT；TreeLUT 的引用 2,144 LUT、8.9 ns；HGQ 的引用 6,302 LUT、14.4 ns（后者补上了原文没算的预处理逻辑）。</li>
+<li>LogicNets NID-M 的延迟在原文是 10.5 ns，在别的论文里被引成 13 ns 和 11 ns。</li>
+<li>da4ml 论文里 JSC 网络的写法是 16→64→32→16→16→5，与 16-64-32-32-5 不同，引用其数字时要注明。</li>
+<li>HGQ 的两个版本用了不同的器件和后端，数字不能混用。</li>
+<li>没有找到的：FINN MobileNet-V1 在 U250 上的资源；FINN cybsec MLP 公开的资源和延迟；Vitis AI 的功耗；没有任何一篇在同一个网络上同时跑 FINN 和 hls4ml。</li>
+<li>arXiv 2512.24713（N:M 加 4 bit 的 FPGA 推理）已撤稿，不要引用。</li>
+<li>标“雏形表 II”“雏形表 III”的行是从雏形里抄的，我没有对照它们各自的原文。其中 LogicNets JSC-L 的延迟雏形写 11.7 ns，原文是 13 ns；PolyLUT 那一行（75.1%、246,071 LUT）与原文的 JSC-XL（75%、236,541 LUT）不是同一组数字。</li>
+<li>LeNet-5 的既有工作只有雏形引用的两项，偏薄。投稿前补几项量化 LeNet-5 或同规模 MNIST 卷积网络的 FPGA 结果。</li>
+<li>雏形表 I 的 FINN 基线没有报告 FF 和块 RAM；本机 FINN+ 同一目标下的稠密构建数字不同（100 万 FPS：5,305 个 LUT 加 22 个 RAMB18，对雏形表 I 的 3,049 个 LUT）。新论文的基线要用同一流程重跑。</li>
+<li><s>FINN 预训练 UNSW-NB15 网络的精度</s> 已复测：同一份测试文件上 91.89%。</li>
+</ul>
+<h2>5. 机时与排期</h2>
+<table>
+<thead>
+<tr>
+<th>批次</th>
+<th>内容</th>
+<th>机时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一批（不依赖任何决定）</td>
+<td>E1 的实现和重测；E2；E5</td>
+<td>实现若干天；机时一个通宵</td>
+</tr>
+<tr>
+<td>第二批</td>
+<td>E4；定掩码工具，交给 E8</td>
+<td>一个通宵</td>
+</tr>
+<tr>
+<td>第三批</td>
+<td>E3；E6 的前两行采样</td>
+<td>三到四个通宵</td>
+</tr>
+<tr>
+<td>第四批</td>
+<td>E7 的实现和 S1–S5</td>
+<td>一到两天</td>
+</tr>
+<tr>
+<td>第五批（依赖 E8 的模型）</td>
+<td>E9–E11</td>
+<td>小网络两三天；大网络每个一天以上（U55C 的完整构建没有试过，时间是估计）</td>
+</tr>
+</tbody>
+</table>
+<p>所有批量任务都在内存限额下跑，同时最多 2 个综合加 2 个 Python 任务，大矩阵串行。</p>
+<h2>6. 需要你提供或决定</h2>
+<p>已经定了的：</p>
+<ul>
+<li>器件：中小型网络放 ZCU104，大型网络放 U55C，本机都能用。</li>
+<li>大的卷积网络用 ResNet-18，不用 ResNet-50；CIFAR-100 版和 ImageNet 版都做。</li>
+<li>加入稀疏的 transformer：视觉和 RadioML 两个都做。</li>
+<li>短索引必做。已经实现（分支 <code>feature/sparse-mvau-short-index</code>，仿真验证，未综合，未推）。</li>
+<li>小网络的目标是与 HGQ 加 da4ml 基本持平，不追求超过（2026-12-04）。JSC 上已经达到。这套做法是全展开层的策略。层融合是其中一环，我理解为它随之进入论文主线，不对请指出。</li>
+</ul>
+<p>训练要用的掩码工具和四个模型的逐层配置在 <code>nm_handoff/</code>，说明见其中的 README。</p>
+<p>还要你提供或决定的：</p>
+<ol>
+<li><strong>UNSW-NB15 的精度够不够。</strong> 用 HGQ 做前端后是 90.4–91.3%（中位 90.7%），比雏形低 0.4–1.2 个点，LUT 是它的 0.08–0.15 倍。四次训练的结果一致，再多跑种子不会改变这个数。如果要求不低于雏形的 91.63%，需要你的训练配方。</li>
+<li><s>LeNet-5 用哪种前端</s> 数据已经给出答案：卷积层用 HGQ，全连接层用 N:M（2.4）。需要你确认的是这种混合训练放在你的训练流程里做，还是我来做原型。</li>
+<li><strong>2:4 专用通路做不做。</strong> 我的建议是看 E8 里 1:4 的精度够不够再定。</li>
+<li><strong>雏形的 LeNet-5 的位宽</strong>，以及 ImageNet 版 ResNet-18 的主干写法。</li>
+<li>是否同意我现在开始实现融合节点（E1）。全展开层的策略定了之后，它是小网络这条线上唯一还没进仓库的东西。</li>
+</ol>
+</body></html>

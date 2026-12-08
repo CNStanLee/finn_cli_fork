@@ -1,0 +1,31 @@
+steps:
+- finn.builder.custom_step_library.general.add_postproc_top1
+- step_qonnx_to_finn
+- step_tidy_up
+- step_streamline
+- step_convert_to_hw
+- step_minimize_bit_width_initial
+- step_create_dataflow_partition
+- step_specialize_layers
+- step_target_fps_parallelization
+- step_apply_folding_config
+- step_minimize_bit_width
+- step_generate_estimate_reports
+- step_generate_hardware
+- step_create_stitched_ip
+- step_measure_rtlsim_performance
+- step_out_of_context_synthesis
+- step_prepare_synthesis
+- step_synthesize_bitfile
+- step_make_driver
+- step_deployment_package
+target_fps: 200000
+standalone_thresholds: true
+fpga_part: xczu7ev-ffvc1156-2-e
+synth_clk_period_ns: 5.0
+save_intermediate_models: true
+stop_step: step_generate_estimate_reports
+generate_outputs:
+- estimate_reports
+enable_sparse_mvau: true
+output_dir: output

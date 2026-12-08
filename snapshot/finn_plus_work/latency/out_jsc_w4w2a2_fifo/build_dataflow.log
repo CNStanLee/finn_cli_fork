@@ -1,0 +1,137 @@
+[2026-12-03 17:33:57,757]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/latency/tmp_jsc_w4w2a2_fifo
+[2026-12-03 17:33:57,757]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_fifo
+[2026-12-03 17:33:57,757]INFO:Build log is at /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_fifo/build_dataflow.log
+[2026-12-03 17:33:57,757]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/latency/jsc_w4w2a2.onnx
+[2026-12-03 17:33:57,757]INFO:Running step: step_qonnx_to_finn [1/21]
+[2026-12-03 17:33:57,766]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 20. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-03 17:33:57,796]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-03 17:33:57,803]INFO:Running step: step_tidy_up [2/21]
+[2026-12-03 17:33:57,807]INFO:Running step: step_streamline [3/21]
+[2026-12-03 17:33:57,974]INFO:Running step: step_convert_to_hw [4/21]
+[2026-12-03 17:33:57,974]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 17:33:57,974]INFO:Converting threshold layers (standalone)...
+[2026-12-03 17:33:57,974]INFO:Converting quantized matmul layers...
+[2026-12-03 17:33:57,976]INFO:Converting elementwise binary operations...
+[2026-12-03 17:33:57,979]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 17:33:57,982]INFO:Running step: step_minimize_bit_width_initial [5/21]
+[2026-12-03 17:33:57,983]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT10
+[2026-12-03 17:33:57,984]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT6
+[2026-12-03 17:33:57,985]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT5
+[2026-12-03 17:33:57,986]WARNING:ElementwiseMul_0: lhs_dtype changing from INT32 to INT5
+[2026-12-03 17:33:57,994]INFO:Running step: step_create_dataflow_partition [6/21]
+[2026-12-03 17:33:57,994]WARNING:The following nodes use floating point operations in the graph: ElementwiseMul_0. Make sure that this is intended behavior.For input/output node of the graph, this behavior is expected as part of the input/output quantisers.
+[2026-12-03 17:33:57,996]INFO:Running step: step_specialize_layers [7/21]
+[2026-12-03 17:33:57,998]INFO:Running step: step_target_fps_parallelization [8/21]
+[2026-12-03 17:33:57,999]WARNING:MVAU_rtl_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 128 (cyc/frame), Target: 1 (cyc/frame). 
+[2026-12-03 17:33:58,000]WARNING:MVAU_hls_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 32 -> 16. Estimated: 128 (cyc/frame), Target: 1 (cyc/frame). 
+[2026-12-03 17:33:58,001]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 36. Reverting SIMD value 32 -> 16. Estimated: 64 (cyc/frame), Target: 1 (cyc/frame). 
+[2026-12-03 17:33:58,002]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 36. Reverting SIMD value 32 -> 16. Estimated: 10 (cyc/frame), Target: 1 (cyc/frame). 
+[2026-12-03 17:33:58,002]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 17:33:58,002]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 17:33:58,003]WARNING:Node MVAU_hls_0 is bottleneck with 4 cycles,                         running second pass
+[2026-12-03 17:33:58,004]WARNING:MVAU_rtl_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 128 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 17:33:58,005]WARNING:MVAU_hls_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 32 -> 16. Estimated: 128 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 17:33:58,006]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 36. Reverting SIMD value 32 -> 16. Estimated: 64 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 17:33:58,006]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 36. Reverting SIMD value 32 -> 16. Estimated: 10 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 17:33:58,007]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 17:33:58,007]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 17:33:58,009]INFO:Running step: step_apply_folding_config [9/21]
+[2026-12-03 17:33:58,009]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 17:33:58,009]INFO:MVAU_rtl_0: keeping the MVAU_rtl since the folding (SIMD=8, PE=32) does not unroll the weight matrix fully.
+[2026-12-03 17:33:58,009]INFO:MVAU_hls_0: keeping the MVAU_hls since the folding (SIMD=16, PE=32) does not unroll the weight matrix fully.
+[2026-12-03 17:33:58,009]INFO:MVAU_hls_1: keeping the MVAU_hls since the folding (SIMD=16, PE=16) does not unroll the weight matrix fully.
+[2026-12-03 17:33:58,009]INFO:MVAU_hls_2: keeping the MVAU_hls since the folding (SIMD=16, PE=5) does not unroll the weight matrix fully.
+[2026-12-03 17:33:58,010]INFO:Running step: step_minimize_bit_width [10/21]
+[2026-12-03 17:33:58,020]INFO:Running step: step_transpose_decomposition [11/21]
+[2026-12-03 17:33:58,020]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-03 17:33:58,020]INFO:Running step: step_generate_estimate_reports [12/21]
+[2026-12-03 17:33:58,048]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-03 17:33:58,049]INFO:Running step: step_assign_ddr_weight_offsets [13/21]
+[2026-12-03 17:33:58,049]INFO:Running step: step_generate_hardware [14/21]
+[2026-12-03 17:33:58,074]INFO:Codegen for the current model done, starting IP generation...
+[2026-12-03 17:35:21,954]INFO:IP generation for the current model done, starting FIFO sizing...
+[2026-12-03 17:35:21,954]INFO:[BuildSimulation] No simulation binaries found, building now.
+[2026-12-03 17:35:21,954]INFO:[BuildSimulation] Starting model preparation.
+[2026-12-03 17:35:21,954]INFO:[BuildSimulation] Inserting DataWidthConverters...
+[2026-12-03 17:35:21,955]INFO:[BuildSimulation] Specializing layers...
+[2026-12-03 17:35:21,956]INFO:[BuildSimulation] Assigning unique and readable node and tensor names...
+[2026-12-03 17:35:21,958]INFO:[BuildSimulation] Preparing IPs...
+[2026-12-03 17:35:21,959]INFO:[BuildSimulation] Synthesizing IPs...
+[2026-12-03 17:35:23,180]INFO:[BuildSimulation] Model preparation done.
+[2026-12-03 17:35:23,181]INFO:Building simulation binaries for 13 layers.
+[2026-12-03 17:35:23,181]INFO:[BuildSimulation] Preparing to build 13 nodes for the simulation.
+[2026-12-03 17:35:23,181]INFO:[BuildSimulation] Starting the build process.
+[2026-12-03 17:37:43,112]INFO:[ [bold green]7%[/bold green] ] StreamingDataWidthConverter_rtl_0
+[2026-12-03 17:38:20,817]INFO:[ [bold green]15%[/bold green] ] MVAU_rtl_0
+[2026-12-03 17:40:03,547]INFO:[ [bold green]23%[/bold green] ] Thresholding_rtl_0
+[2026-12-03 17:41:19,962]INFO:[ [bold green]30%[/bold green] ] MVAU_hls_0
+[2026-12-03 17:42:23,563]INFO:[ [bold green]38%[/bold green] ] StreamingDataWidthConverter_rtl_1
+[2026-12-03 17:43:40,409]INFO:[ [bold green]46%[/bold green] ] Thresholding_rtl_1
+[2026-12-03 17:44:42,860]INFO:[ [bold green]53%[/bold green] ] StreamingDataWidthConverter_rtl_2
+[2026-12-03 17:46:31,573]INFO:[ [bold green]61%[/bold green] ] MVAU_hls_1
+[2026-12-03 17:47:02,702]INFO:[ [bold green]69%[/bold green] ] StreamingDataWidthConverter_rtl_3
+[2026-12-03 17:48:53,742]INFO:[ [bold green]76%[/bold green] ] Thresholding_rtl_2
+[2026-12-03 17:49:23,564]INFO:[ [bold green]84%[/bold green] ] StreamingDataWidthConverter_rtl_4
+[2026-12-03 17:51:44,726]INFO:[ [bold green]92%[/bold green] ] MVAU_hls_2
+[2026-12-03 17:52:37,828]INFO:[ [bold green]100%[/bold green] ] ElementwiseMul_hls_0
+[2026-12-03 17:52:37,829]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-03 17:52:38,160]INFO:[ [bold green]7%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_0_uwbm18e1[/green italic] built.
+[2026-12-03 17:52:38,162]INFO:[ [bold green]15%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_5v5y13fv[/green italic] built.
+[2026-12-03 17:52:38,466]INFO:[ [bold green]23%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_nct2w3uk[/green italic] built.
+[2026-12-03 17:52:38,468]INFO:[ [bold green]30%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_dmxb4ats[/green italic] built.
+[2026-12-03 17:52:38,772]INFO:[ [bold green]38%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_1_0hvqfuay[/green italic] built.
+[2026-12-03 17:52:38,774]INFO:[ [bold green]46%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_3ppr1kwj[/green italic] built.
+[2026-12-03 17:52:39,073]INFO:[ [bold green]53%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_bh_csyhz[/green italic] built.
+[2026-12-03 17:52:39,075]INFO:[ [bold green]61%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_1_cjcnomz6[/green italic] built.
+[2026-12-03 17:52:39,367]INFO:[ [bold green]69%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_3_nmsq09k1[/green italic] built.
+[2026-12-03 17:52:39,371]INFO:[ [bold green]76%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_2_hhkq7in1[/green italic] built.
+[2026-12-03 17:52:39,680]INFO:[ [bold green]84%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_4_god8tk9k[/green italic] built.
+[2026-12-03 17:52:39,680]INFO:[ [bold green]92%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_2_y_bflq15[/green italic] built.
+[2026-12-03 17:52:40,014]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_ElementwiseMul_hls_0_43gjx10w[/green italic] built.
+[2026-12-03 17:52:40,014]INFO:Compilation done. Took 2.1850502490997314 seconds
+[2026-12-03 17:52:40,015]INFO:Running initial node-connected simulation.
+[2026-12-03 17:52:40,015]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-03 17:52:40,447]INFO:Minimizing layers...
+[2026-12-03 17:52:40,447]INFO:Minimizing using order: NODE_ORDER. Index order is: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+[2026-12-03 17:52:40,447]INFO:[ 0.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,447]INFO:[ 1.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,448]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-03 17:52:40,871]INFO:[ 23% ] [ 2.0 / 12 ] Simulation completed (1 iterations).
+[2026-12-03 17:52:40,871]INFO:[ 3.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 4.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 5.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 6.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 7.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 8.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 9.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 10.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 11.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 12.0 / 12 ] Skipping minimization for this stream.
+[2026-12-03 17:52:40,871]INFO:[ 100% ] -----  Minimization order NODE_ORDER completed -----
+[2026-12-03 17:52:40,875]INFO:Stored FIFO dataframe to /mnt/data6/finn_plus_work/latency/tmp_jsc_w4w2a2_fifo/fifo_results_7vb4vkvg/fifo_data.csv.
+[2026-12-03 17:52:40,875]INFO:Running final end-to-end validation simulation with minimised FIFO depths...
+[2026-12-03 17:52:40,875]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-03 17:52:41,300]INFO:Final validation simulation passed - minimised depths are correct.
+[2026-12-03 17:52:41,300]INFO:Wrote results back to /mnt/data6/finn_plus_work/latency/tmp_jsc_w4w2a2_fifo/fifo_results_7vb4vkvg/fifo_config.json
+[2026-12-03 17:52:42,596]INFO:FIFO sizing for the current model done.
+[2026-12-03 17:52:42,597]INFO:Running step: step_create_stitched_ip [15/21]
+[2026-12-03 17:54:06,137]INFO:Vivado stitched IP written into /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_fifo/stitched_ip
+[2026-12-03 17:54:06,138]INFO:Running step: step_measure_rtlsim_performance [16/21]
+[2026-12-03 17:54:06,138]WARNING:DataflowOutputType.RTLSIM_PERFORMANCE not in requested outputs, skipping step_measure_rtlsim_performance.
+[2026-12-03 17:54:06,138]INFO:Running step: step_out_of_context_synthesis [17/21]
+[2026-12-03 17:54:06,138]INFO:DataflowOutputType.OOC_SYNTH not in requested outputs,
+            skipping step_out_of_context_synthesis.
+[2026-12-03 17:54:06,138]INFO:Running step: step_prepare_synthesis [18/21]
+[2026-12-03 17:54:06,138]WARNING:DataflowOutputType.BITFILE not in requested outputs, skipping step_prepare_synthesis.
+[2026-12-03 17:54:06,139]INFO:Running step: step_synthesize_bitfile [19/21]
+[2026-12-03 17:54:06,139]WARNING:DataflowOutputType.BITFILE not in requested outputs, skipping step_synthesize_bitfile.
+[2026-12-03 17:54:06,139]INFO:Running step: step_make_driver [20/21]
+[2026-12-03 17:54:06,139]WARNING:Neither DataflowOutputType.PYNQ_DRIVER nor DataflowOutputType.CPP_DRIVER
+            in requested outputs, skipping step_make_driver.
+[2026-12-03 17:54:06,139]INFO:Running step: step_deployment_package [21/21]
+[2026-12-03 17:54:06,139]INFO:DataflowOutputType.DEPLOYMENT_PACKAGE not in requested outputs,
+            skipping step_deployment_package.

@@ -1,0 +1,48 @@
+[2026-12-03 09:59:26,094]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/ablation/est/cybsec-mlp-w2a2@50000000/da_unroll/FINN_TMP
+[2026-12-03 09:59:26,094]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/ablation/est/cybsec-mlp-w2a2@50000000/da_unroll/output
+[2026-12-03 09:59:26,094]INFO:Build log is at /mnt/data6/finn_plus_work/ablation/est/cybsec-mlp-w2a2@50000000/da_unroll/output/build_dataflow.log
+[2026-12-03 09:59:26,094]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/cybsec/unsw_nb15-mlp-w2a2.onnx
+[2026-12-03 09:59:26,095]INFO:Running step: step_qonnx_to_finn [1/12]
+[2026-12-03 09:59:26,112]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 17. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-03 09:59:26,166]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-03 09:59:26,183]INFO:Running step: step_tidy_up [2/12]
+[2026-12-03 09:59:26,195]INFO:Running step: step_streamline [3/12]
+[2026-12-03 09:59:26,625]INFO:Running step: step_convert_to_hw [4/12]
+[2026-12-03 09:59:26,625]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 09:59:26,625]INFO:Converting threshold layers (standalone)...
+[2026-12-03 09:59:26,626]INFO:Converting quantized matmul layers...
+[2026-12-03 09:59:26,628]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 09:59:26,632]INFO:Running step: step_minimize_bit_width_initial [5/12]
+[2026-12-03 09:59:26,633]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT9
+[2026-12-03 09:59:26,634]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT8
+[2026-12-03 09:59:26,636]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT7
+[2026-12-03 09:59:26,637]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-03 09:59:26,646]INFO:Running step: step_create_dataflow_partition [6/12]
+[2026-12-03 09:59:26,648]INFO:Running step: step_specialize_layers [7/12]
+[2026-12-03 09:59:26,650]INFO:Running step: step_target_fps_parallelization [8/12]
+[2026-12-03 09:59:26,651]WARNING:MVAU_hls_0: Width of weights per PE grew wider than max width 80. Reverting SIMD value 50 -> 40. Estimated: 960 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 09:59:26,653]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 80. Reverting SIMD value 64 -> 32. Estimated: 128 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 09:59:26,654]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 80. Reverting SIMD value 64 -> 32. Estimated: 128 (cyc/frame), Target: 4 (cyc/frame). 
+[2026-12-03 09:59:26,655]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 09:59:26,655]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 09:59:26,656]WARNING:Node MVAU_hls_0 is bottleneck with 15 cycles,                         running second pass
+[2026-12-03 09:59:26,657]WARNING:MVAU_hls_0: Width of weights per PE grew wider than max width 80. Reverting SIMD value 50 -> 40. Estimated: 960 (cyc/frame), Target: 15 (cyc/frame). 
+[2026-12-03 09:59:26,658]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 80. Reverting SIMD value 64 -> 32. Estimated: 128 (cyc/frame), Target: 15 (cyc/frame). 
+[2026-12-03 09:59:26,659]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 80. Reverting SIMD value 64 -> 32. Estimated: 128 (cyc/frame), Target: 15 (cyc/frame). 
+[2026-12-03 09:59:26,660]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 09:59:26,660]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 09:59:27,857]INFO:MVAU_hls_0: unrolling the MVAU_hls into the DA core: an adder graph of its 3386 nonzero weights takes an estimated 7788 LUTs, the layer with PE=64, SIMD=40 26066 LUTs, 143 RAMB18s and 0 DSPs.
+[2026-12-03 09:59:27,950]INFO:MVAU_hls_1: unrolling the MVAU_hls into the DA core: an adder graph of its 837 nonzero weights takes an estimated 1186 LUTs, the layer with PE=16, SIMD=32 7128 LUTs, 29 RAMB18s and 0 DSPs.
+[2026-12-03 09:59:28,012]INFO:MVAU_hls_2: unrolling the MVAU_hls into the DA core: an adder graph of its 137 nonzero weights takes an estimated 557 LUTs, the layer with PE=16, SIMD=32 7111 LUTs, 29 RAMB18s and 0 DSPs.
+[2026-12-03 09:59:28,029]INFO:MVAU_hls_3: unrolling the MVAU_hls into the DA core: an adder graph of its 25 nonzero weights takes an estimated 72 LUTs, the layer with PE=1, SIMD=8 408 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-03 09:59:28,031]INFO:Running step: step_apply_folding_config [9/12]
+[2026-12-03 09:59:28,031]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 09:59:28,032]INFO:Running step: step_minimize_bit_width [10/12]
+[2026-12-03 09:59:28,044]INFO:Running step: step_transpose_decomposition [11/12]
+[2026-12-03 09:59:28,044]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-03 09:59:28,044]INFO:Running step: step_generate_estimate_reports [12/12]
+[2026-12-03 09:59:28,066]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

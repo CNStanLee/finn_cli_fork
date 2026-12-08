@@ -1,0 +1,35 @@
+steps:
+- step_qonnx_to_finn
+- step_tidy_up
+- finn.builder.custom_step_library.resnet.step_resnet_tidy
+- finn.builder.custom_step_library.resnet.step_resnet_streamline
+- step_convert_to_hw
+- finn.builder.custom_step_library.resnet.step_resnet_convert_to_hw
+- step_minimize_bit_width_initial
+- step_create_dataflow_partition
+- step_specialize_layers
+- step_target_fps_parallelization
+- step_apply_folding_config
+- step_minimize_bit_width
+- step_generate_estimate_reports
+- step_generate_hardware
+- step_create_stitched_ip
+- step_out_of_context_synthesis
+- step_prepare_synthesis
+- step_synthesize_bitfile
+- step_make_driver
+- step_deployment_package
+standalone_thresholds: true
+target_fps: 500
+fpga_part: xcu55c-fsvh2892-2L-e
+synth_clk_period_ns: 5.0
+save_intermediate_models: true
+stop_step: step_out_of_context_synthesis
+generate_outputs:
+- estimate_reports
+- stitched_ip
+- out_of_context_synth
+output_dir: output
+enable_sparse_mvau: true
+fifosim_input_throttle: true
+fifosim_minimize: false

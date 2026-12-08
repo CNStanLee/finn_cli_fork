@@ -1,0 +1,451 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>README</title><style>
+@page { size: A4 landscape; margin: 11mm 10mm 12mm 10mm; }
+body { font-family: "Noto Sans CJK SC", "Noto Sans CJK HK", "Droid Sans Fallback", sans-serif; font-size: 9.5pt; line-height: 1.5; color: #1a1a1a; }
+h1 { font-size: 17pt; margin: 0 0 6pt; }
+h2 { font-size: 14pt; margin: 16pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.2pt solid #333; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 13pt 0 4pt; break-after: avoid; }
+p { margin: 4pt 0; }
+ul, ol { margin: 3pt 0 5pt; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.3pt; background: #f1f1f1; padding: 0 2pt; }
+table { border-collapse: collapse; width: 100%; margin: 5pt 0 9pt; font-size: 8pt; line-height: 1.32; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th, td { border: 0.5pt solid #9a9a9a; padding: 2pt 4pt; vertical-align: top; text-align: left; }
+th { background: #e3e7ee; font-weight: 700; }
+tbody tr:nth-child(even) td { background: #f7f8fa; }
+tr.ours td { background: #fff3cc !important; }
+tr.group td { background: #dfe9df !important; border-top: 1pt solid #555; }
+figure { margin: 8pt 0 10pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 172mm; }
+figcaption { font-size: 8.5pt; color: #444; margin-top: 2pt; }
+</style></head><body><h1>FINN+ 稀疏支持：进展总览</h1>
+<p>更新于 2026-12-04。本文件只在本地（<code>dev_notes/</code> 不进 git），供审阅用。
+细节见同目录的 sparsity_integration_plan.md。</p>
+<h2>一句话现状</h2>
+<p>10 个功能分支全部开发完成并通过测试，其中 7 个已推到你的 fork，最新 3 个还在本地。
+上游（FINN+ 官方仓库）没有任何操作：没有开 PR，也没有开 issue。</p>
+<p>论文实验这条线，2026-12-04 把三个小网络做到了有实测数据的程度，见下一节。大网络仍然只有流程的估计。</p>
+<h2>性能与前沿一览（2026-12-04）</h2>
+<p>每个基准一行。“本工作”一列标了数据等级：实测是布局布线后的结果，RTL 仿真与模型逐位一致；估计是流程的资源估计乘以单层实验的比例，没有构建，没有精度。全表在 experiment_plan.md 第 2 节。</p>
+<table>
+<thead>
+<tr>
+<th>基准（器件）</th>
+<th>既有工作里最好的</th>
+<th>雏形</th>
+<th>本工作</th>
+<th>相对雏形</th>
+<th>等级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC（ZCU104）</td>
+<td>da4ml 论文：75.9%，2,485 LUT，14.7 ns。HGQ 本机训练：76.00%，5,134 LUT，20.0 ns。经典 hls4ml：74.8–76.2%，39,782–63,251 LUT，45–55 ns</td>
+<td>73.6%，3,784 LUT，43 ns</td>
+<td>74.78%，1,737 LUT，16.5 ns；75.79%，3,625 LUT，18.2 ns；76.20%，5,905 LUT，23.9 ns</td>
+<td>精度高 1.2–2.6 个点，延迟 0.38–0.56 倍，LUT 0.46–1.56 倍</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>UNSW-NB15（ZCU104）</td>
+<td>TreeLUT：92.7%，345 LUT，1.5 ns。PolyLUT：92%，3,336 LUT，9 ns。LogicNets：91.3%，15,949 LUT，10.5 ns</td>
+<td>91.63%，4,298 LUT，65 ns</td>
+<td>91.25%，608 LUT，14.7 ns；90.76%，361 LUT，17.0 ns；90.60%，329 LUT，12.2 ns</td>
+<td>LUT 0.08–0.15 倍，延迟 0.19–0.27 倍，精度低 0.4–1.0 个点</td>
+<td>实测</td>
+</tr>
+<tr>
+<td>LeNet-5（ZCU104）</td>
+<td>雏形引用的两项：35,644 LUT、995 FPS；44,000 LUT、6,816 FPS</td>
+<td>97.82%，13,649 LUT，9.2 万 FPS</td>
+<td>整网 7–10 千 LUT 加 4–8 个 RAMB18，19–24 万 FPS。其中两个卷积核 2.7–3.8 千 LUT（98.0–98.3%）</td>
+<td>LUT 0.5–0.75 倍</td>
+<td>卷积核实测，整网是估计</td>
+</tr>
+<tr>
+<td>MobileNet-V1（U55C）</td>
+<td>LUTMUL：70.95%，1,627 FPS，529 千 LUT。HPIPE：71.7%，5,157 FPS</td>
+<td>69.42%，2,245 FPS，380 千 LUT</td>
+<td>约 500 FPS，1:4：112 千 LUT，480–719 个 RAMB18，28 个 DSP（稠密是 126 千、1,033 个、672 个）</td>
+<td>持平到少 20%，没有把握</td>
+<td>估计，没有精度</td>
+</tr>
+<tr>
+<td>ResNet-18，CIFAR-100 版（ZCU104）</td>
+<td>—</td>
+<td>没有</td>
+<td>约 500 FPS：1:4 是 53–56 千 LUT、1,074–1,505 个 RAMB18；1:8 是 48 千 LUT、709 个（稠密是 58 千、1,893 个）</td>
+<td>没有可比</td>
+<td>估计，没有精度</td>
+</tr>
+<tr>
+<td>Transformer，3 个（ZCU104）</td>
+<td>没有检索</td>
+<td>没有</td>
+<td>1:4：33–78 千 LUT，181–1,309 个 RAMB18，7–192 个 DSP（稠密是 36–92 千、378–1,397 个、583–2,112 个）</td>
+<td>没有可比</td>
+<td>估计，没有精度</td>
+</tr>
+</tbody>
+</table>
+<p><strong>现在的前沿在哪里：</strong></p>
+<ul>
+<li><strong>领先（实测）。</strong> JSC 上比经典的 hls4ml 少 10 倍以上的 LUT，比 FINN 一族和雏形精度更高、延迟更短。UNSW-NB15 上比雏形少 7–13 倍的 LUT、延迟短 4–5 倍，LUT 也比 PolyLUT 和 LogicNets 少 5–48 倍。</li>
+<li><strong>持平（实测）。</strong> JSC 上与本机训练的 HGQ 加 da4ml：同精度下 LUT 之比 0.82–1.11。</li>
+<li><strong>落后。</strong> JSC 上比 da4ml 论文发表的数字多 1.4–2.0 倍的 LUT（那组训练配方没有复现）。UNSW-NB15 的精度比雏形低 0.4–1.0 个点。延迟比 LUT 网络和树模型长，这一类你定了不比。</li>
+<li><strong>还只有估计。</strong> LeNet-5 的整网，以及 MobileNet-V1、ResNet-18、transformer。这几个的收益主要在块 RAM 和 DSP，要等训练和构建。</li>
+</ul>
+<h3>JSC</h3>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_jsc_parity.png"><figcaption>JSC：同一流程下本工作与 HGQ 的对比</figcaption></figure>
+<p>绿色的星是本工作的 5 个网络，空心菱形是本机训练的 HGQ，两条线互有高低；实心菱形是 da4ml 论文发表的结果。右图是同精度下的 LUT 之比。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_jsc.png"><figcaption>JSC：全部既有工作</figcaption></figure>
+<p>本工作和 HGQ 一族在同一片区域，LUT 比经典的 hls4ml（灰色圆点）和 FINN 一族（蓝色方块）少一个量级左右。灰色三角是 LUT 网络和树模型，延迟更短，不在比较范围内。</p>
+<h3>UNSW-NB15</h3>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_unsw.png"><figcaption>UNSW-NB15：精度—LUT 和延迟—LUT</figcaption></figure>
+<p>实心的星是 HGQ 前端（大星是不被支配的 3 个检查点，淡的小星是其余 13 个），空心的星是 FINN 预训练网络融合的原型，橙色菱形是雏形。精度在 329–1,967 个 LUT 的范围里基本是平的，90.4–91.3%。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_unsw_fps.png"><figcaption>UNSW-NB15：LUT—吞吐</figcaption></figure>
+<p>最高吞吐一端，HGQ 前端是 0.33–1.4 千个 LUT，雏形是 4.2–4.3 千。低吞吐的折叠档没有 HGQ 的版本，那里用的是折叠稀疏引擎（LUT 比稠密少 49%）。</p>
+<h3>LeNet-5</h3>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_lenet_conv.png"><figcaption>LeNet-5：HGQ 训练的两个卷积核</figcaption></figure>
+<p>只含两个卷积核。把卷积层的代价加权并训练 1,500 轮之后（绿色），98.0% 时是 2,727 个 LUT。全连接层不走这条路，仍按 N:M 折叠。</p>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_lenet_mobilenet.png"><figcaption>LeNet-5 和 MobileNet-V1：吞吐—LUT</figcaption></figure>
+<p>两张图里本工作都是预期，没有整网构建。</p>
+<h3>大的卷积网络和 transformer（估计）</h3>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_cnn_nm.png"><figcaption>MobileNet-V1 和 ResNet-18：N:M 的估计</figcaption></figure>
+<figure><img src="file:///mnt/data6/prj/finn_cli_fork/dev_notes/export/fig/pareto_transformer_nm.png"><figcaption>Transformer：N:M 的估计</figcaption></figure>
+<p>这两张图都是流程的资源估计乘以单层 N:M 实验的比例，没有训练，没有构建。同吞吐下的收益主要在块 RAM 和 DSP。</p>
+<h2>2026-12-04 的进展（论文实验，小网络）</h2>
+<p>今天没有改仓库，工作都在 <code>/mnt/data6/finn_plus_work/{jsc,hgq}</code>。全表、图和推导在 experiment_plan.md 第 2 节。</p>
+<table>
+<thead>
+<tr>
+<th>基准</th>
+<th>做了什么</th>
+<th>实测结果（xczu7ev，RTL 仿真逐位一致）</th>
+<th>相对雏形</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC</td>
+<td>自己训练并实现 5 个网络；本机训练 HGQ 并实现 7 个检查点</td>
+<td>74.78–76.20%，1,737–6,648 个 LUT，13–24 ns</td>
+<td>精度高 1.2–2.6 个点，延迟 0.38–0.56 倍，LUT 0.46–1.56 倍</td>
+<td>完成。同精度下 LUT 是本机 HGQ 的 0.82–1.11 倍，达到你定的“与 HGQ 持平”</td>
+</tr>
+<tr>
+<td>UNSW-NB15</td>
+<td>HGQ 做前端，4 次训练，实现 16 个检查点</td>
+<td>90.4–91.3%（中位 90.7%）；前沿上 329–608 个 LUT，12–17 ns；到 517–650 MHz 是 353–635 个 LUT</td>
+<td>LUT 0.08–0.15 倍，延迟 0.19–0.27 倍，精度低 0.4–1.0 个点</td>
+<td>完成。精度够不够要你定</td>
+</tr>
+<tr>
+<td>LeNet-5</td>
+<td>HGQ 做前端，6 次训练，实现 8 个检查点的两个卷积核</td>
+<td>98.0–98.7%，两个卷积核合计 2,727–5,673 个 LUT</td>
+<td>整网预期 7–10 千 LUT 加 4–8 个 RAMB18，是雏形的 0.5–0.75 倍</td>
+<td>卷积层可用，全连接层不行；两种训练合在一起的模型还没做</td>
+</tr>
+</tbody>
+</table>
+<p><strong>全展开层的策略</strong>（你在这一天定的：与 HGQ 持平就够；其他小网络也用 HGQ 做前端）：</p>
+<ul>
+<li>训练用 HGQ，或者自己的定点训练；两种在 JSC 上落在同一条曲线上。</li>
+<li>相邻的全展开层连同激活融合成一张加法图，交给 DA 求解器，3 级流水。</li>
+<li>三值和 2 bit 的层交给综合器化简更省，4 bit 以上用 DA。</li>
+<li>在 FINN+ 里的落点是融合节点，还没有实现。</li>
+</ul>
+<p><strong>这一天弄清的几件事：</strong></p>
+<ul>
+<li><strong>UNSW-NB15 要用类别均衡的损失。</strong> 训练文件里攻击样本占 68%，测试文件里占 55%；不配平时验证精度 94%，测试精度只有 83–88%。我之前说“自己的训练在这个数据集上不稳定”，原因是这个。</li>
+<li><strong>HGQ 的代价要按每层的实现方式加权。</strong> 默认把卷积层按所有位置重复计数，网络会塌掉；每层计一次时卷积核又几乎不被压缩。把卷积层按 50 倍计、训练 1,500 轮之后，LeNet-5 的两个卷积核从 1.2 万降到 2.7 千个 LUT（98.0%）。</li>
+<li><strong>LeNet-5 全部展开不可行。</strong> 压到 98.4% 时整网的加法图代价仍有 7.4 万，第一个全连接层占 5.6 万。全连接层必须折叠。</li>
+<li><strong>折叠的全连接层用不上 HGQ。</strong> 逐权重的位宽放进统一字宽的存储后要约 30 个 RAMB18，N:M 的估计是 4–8 个。所以 LeNet-5 是卷积层用 HGQ、全连接层用 N:M。</li>
+<li><strong>FINN 预训练的 UNSW-NB15 网络</strong>在同一份测试文件上本机复测是 91.89%。</li>
+</ul>
+<p><strong>环境上的一处修正。</strong> 项目环境里的 PyTorch 是 CUDA 13.0 版，本机驱动 570.133 最高支持 CUDA 12.8，所以 GPU 一直没被用上，是你发现的。现在在 <code>/mnt/data6/finn_plus_work/hgq/site_gpu</code> 另装了同版本的 CUDA 12.6 版（项目环境没动），训练脚本加 <code>PYTHONPATH</code> 指过去即可。LeNet-5 每轮从 8.7 秒降到约 2 秒。</p>
+<p><strong>还没做的：</strong> 融合节点进 FINN+（E1）；LeNet-5 的混合训练和整网构建；大网络（MobileNet-V1、ResNet-18、transformer）的训练和构建。</p>
+<h2>目标</h2>
+<p>把稀疏权重的支持贡献给 FINN+：让剪枝后的网络在 FPGA 上用更少的资源达到同样的吞吐。
+做法是一次一个功能、每个功能一个分支，方便以后逐个提 PR。</p>
+<h2>各项进展</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>功能</th>
+<th>状态</th>
+<th>fork</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>稀疏度分析报告</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>2</td>
+<td>稀疏权重的压缩存储格式</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>3</td>
+<td>折叠稀疏引擎（RTL 内核）</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>4</td>
+<td>构建选项：自动把稀疏层换成稀疏引擎</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>4b</td>
+<td>支持 bipolar 激活</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>5</td>
+<td>稀疏感知折叠：按估计资源选折叠，不划算就不换</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>6</td>
+<td>微基准与资源估计标定</td>
+<td>完成</td>
+<td>已推</td>
+</tr>
+<tr>
+<td>7</td>
+<td>7 个示例网络的基线测试</td>
+<td>完成</td>
+<td>结果在本地</td>
+</tr>
+<tr>
+<td>8</td>
+<td>引擎提效：行重分组</td>
+<td>完成</td>
+<td><strong>未推</strong></td>
+</tr>
+<tr>
+<td>9</td>
+<td>全展开稀疏：按代价自动展开成 DA（da4ml）内核</td>
+<td>完成</td>
+<td><strong>未推</strong></td>
+</tr>
+<tr>
+<td>10</td>
+<td>消融实验</td>
+<td>完成</td>
+<td>结果在本地</td>
+</tr>
+<tr>
+<td>11</td>
+<td>短索引：稀疏内核的权重只存窗口内的位置</td>
+<td>完成（仿真验证，未综合）</td>
+<td><strong>未推</strong></td>
+</tr>
+<tr>
+<td>—</td>
+<td>上游提案 issue、上游 PR</td>
+<td>未开始（按你的要求暂缓）</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2>主要结果</h2>
+<p>以 cybsec MLP（约 90% 权重为零）为例，真实综合，功能验证全部通过，吞吐不变：</p>
+<table>
+<thead>
+<tr>
+<th>吞吐目标</th>
+<th>最佳方式</th>
+<th>相对稠密实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>较低（1M fps）</td>
+<td>折叠稀疏 + 行重分组</td>
+<td>LUT 少 49%，FF 少 42%，块 RAM 少 27%</td>
+</tr>
+<tr>
+<td>较高（5M fps）</td>
+<td>全展开 DA</td>
+<td>LUT 少 46%，FF 少 54%，不用块 RAM，编译时间短 43%</td>
+</tr>
+</tbody>
+</table>
+<p>三个结论：</p>
+<ul>
+<li><strong>只有很稀疏的层才有收益。</strong> 7 个示例网络里，只有 cybsec 和 ResNet-18 的少数层（稀疏度约 85% 以上）被切换；其余 5 个网络稀疏度不够，流程会自动保持原样。</li>
+<li><strong>两种稀疏模式互补。</strong> 吞吐低时折叠稀疏最省，吞吐高时全展开 DA 最省。全部打开后流程逐层自动选。</li>
+<li><strong>资源估计基本可信。</strong> 整网估计 LUT 与实测的偏差大多在百分之几以内。</li>
+</ul>
+<h2>从多少稀疏率开始有收益</h2>
+<p>单层扫描（4 种规模、3 种位宽）加 14 个综合点验证，细节见计划文档第 11 步。</p>
+<table>
+<thead>
+<tr>
+<th>吞吐（稠密实现每个输入向量的周期数）</th>
+<th>折叠稀疏引擎</th>
+<th>全展开 DA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>很高（≤ 32）</td>
+<td>基本不适用（90% 以上）</td>
+<td>几乎任何稀疏率</td>
+</tr>
+<tr>
+<td>高（64）</td>
+<td>约 85%</td>
+<td>85–95%</td>
+</tr>
+<tr>
+<td>中（128–256）</td>
+<td>80–90%</td>
+<td>95% 以上</td>
+</tr>
+<tr>
+<td>低（≥ 1000）</td>
+<td>2 bit 约 85–90%，4 bit 约 80–85%，8 bit 约 70–80%</td>
+<td>不适用</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>矩阵规模影响不大：折叠稀疏的阈值随输入数缓慢上升；DA 只看吞吐，但非零数超过约 1.6 万的层不会被尝试。</li>
+<li>DA 在“高”这一档的优势来自用 LUT 换块 RAM 和 DSP，LUT 本身反而更多。</li>
+<li>最值得做的两项改进（都还只是估算）：稀疏格式改用相对索引（阈值可降约 10–15 个点）；编译期去掉整行整列为空的部分（示例网络的稀疏层能缩到原来的 7–65%，对三种实现都有效）。</li>
+</ul>
+<h2>N:M 稀疏（探索）</h2>
+<p>没有改仓库代码；写了一个原型 RTL 并做了仿真和综合，细节见计划文档第 12 步。</p>
+<ul>
+<li><strong>常规 N:M（相邻 M 个输入留 N 个）放在现有稀疏引擎上没有用</strong>，和非结构化一样。</li>
+<li><strong>把分组方向改成沿引擎的通道方向，不改硬件就能让填充率到 100%。</strong> 实测 75% 稀疏（1:4）时资源是稠密的 0.55–0.59 倍；非结构化要到约 85–90% 才有类似效果。</li>
+<li>这种分组的 M 可以取得很大（成本只看 N/M），自由度接近非结构化，对精度的约束很小。</li>
+<li><strong>专用 N:M 通路</strong>（乘法器前加小选择器，无激活存储）更省：4 bit 下 2:4 → 约 0.72 倍，1:4 → 约 0.36 倍，1:8 → 约 0.22 倍（相对同风格稠密）。2 bit 权重下 2:4 没有收益。</li>
+<li>吞吐很高（约 16 周期/向量以内）仍然是 DA 最好。</li>
+<li>精度没有评估，需要你的训练流程。</li>
+</ul>
+<h2>小网络的延迟与层融合（探索）</h2>
+<p>没有改仓库代码；做了实测和一个整网融合的原型，细节见计划文档第 13 步。</p>
+<ul>
+<li><strong>FIFO 只是原因的一部分。</strong> JSC 规模的全展开 MLP 实测 52 个周期：FIFO 16，节点自己的输出缓冲 8，阈值节点 18，真正的计算 10。</li>
+<li><strong>默认流程甚至不会全展开</strong>（权重流位宽上限卡住了折叠），实测 93 个周期。</li>
+<li><strong>整网融合成一个流水化的加法图后是 7 个周期</strong>，同时 LUT −50%、FF −87%（2 bit 激活）；4 bit 激活是 66 → 11 个周期，LUT −23%、FF −80%。原型与参考逐位一致。</li>
+<li>上面的数据来自随机权重。训练好的 UNSW-NB15 网络（FINN 的预训练模型）也测了：融合后 10–22 个周期、30–40 ns、4,372–5,631 个 LUT；雏形是 65 ns、4,298 个 LUT。延迟短一半左右，LUT 没有优势。</li>
+<li>把融合后的网络直接交给综合器化简，在三值和 2 bit 的网络上 LUT 比 DA 求解器少 9–17%（3 个点）；在 4 bit 的训练网络和 HGQ 的模型上相反，DA 少 18–38%（2026-12-04）。</li>
+</ul>
+<h2>与既有工作的对比和预期（2026-12-04 更新）</h2>
+<p>全表在 experiment_plan.md 第 2 节。器件已定：中小型网络放 ZCU104，大型网络放 U55C，本机都能用。</p>
+<table>
+<thead>
+<tr>
+<th>基准</th>
+<th>雏形</th>
+<th>本工作预期</th>
+<th>相对雏形</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSC</td>
+<td>73.6%，34 周期，43 ns，3,784 LUT，7,050 FF</td>
+<td>实测：74.78–76.20%，4–5 周期，16.5–23.9 ns，1,737–5,905 LUT，561–1,677 FF；与本机 HGQ 持平</td>
+<td>精度高 1.2–2.6 个点，延迟 0.38–0.56 倍，LUT 0.46–1.56 倍</td>
+</tr>
+<tr>
+<td>UNSW-NB15，最高吞吐</td>
+<td>91.63%，65 ns，4,298 LUT，设计用时 10 小时以上</td>
+<td>实测（HGQ 前端）：90.60–91.25%，12.2–17.0 ns，329–608 LUT；到 517–650 MHz 是 353–635 LUT</td>
+<td>延迟 0.19–0.27 倍，LUT 0.08–0.15 倍，精度低 0.4–1.0 个点</td>
+</tr>
+<tr>
+<td>LeNet-5</td>
+<td>97.82%，13,649 LUT，9.2 万 FPS</td>
+<td>7–10 千 LUT 加 4–8 个 RAMB18；其中两个卷积核是实测（98.0–98.3% 时 2.7–3.8 千 LUT）</td>
+<td>LUT 0.5–0.75 倍</td>
+</tr>
+<tr>
+<td>MobileNet-V1</td>
+<td>380,477 LUT，2,245 FPS</td>
+<td>同吞吐下相对稠密 LUT 少 11–15%，块 RAM 少 30–54%，DSP 少 94–96%（1:4）</td>
+<td>LUT 持平到少 20%，没有把握</td>
+</tr>
+<tr>
+<td>ResNet-18（代替 ResNet-50）</td>
+<td>没有</td>
+<td>约 500 FPS：RAMB18 从 1,893 降到 1,074–1,505（1:4）或 709（1:8）</td>
+<td>没有可比</td>
+</tr>
+<tr>
+<td>Transformer（新加，3 个）</td>
+<td>没有</td>
+<td>DSP 少 91–99%，RAMB18 少 6–57%，LUT 少 8–34%</td>
+<td>没有可比</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>JSC 和 UNSW-NB15 是实测；LeNet-5 的卷积核是实测，其余是手估；MobileNet-V1、ResNet-18 和 transformer 是流程的估计加单层 N:M 实验的比例换算，没有构建，没有精度。</li>
+<li>JSC（2026-12-04，自己训练并实现了 5 个网络）：比经典的 hls4ml（QKeras、Fahim 等）少 10 倍以上的 LUT、延迟短 2–3 倍；比 HGQ 训练的模型（hls4ml 或 da4ml 生成）多 1.4–2.0 倍的 LUT。生成器与 da4ml 用的是同一个求解器，差距在训练方法。脚本和网络在 <code>/mnt/data6/finn_plus_work/jsc</code>。</li>
+<li>HGQ 集成原型（2026-12-04，<code>/mnt/data6/finn_plus_work/hgq</code>）：HGQ 训练的模型能精确导出并生成硬件；同一个模型上与 da4ml 的代价逐位相同，即打平；三次想超出的尝试（综合器化简、逐输出求解、按数字精修）都没有成功。</li>
+<li>HGQ 作其他小网络的前端（2026-12-04，你提出）：UNSW-NB15 和 LeNet-5 的结果见上面“2026-12-04 的进展”一节。</li>
+<li>你在 2026-12-04 定了：小网络与 HGQ 基本持平就够。本机同流程的实测已经达到，这套做法（定点训练、整网融合、激活写成移位加饱和、按位宽选 DA 或综合器）定为全展开层的策略，见 research_plan.md 2.1。</li>
+<li>稀疏不是对每个网络都有用（experiment_plan.md 2.11）：1 bit 的 ResNet-50 上基本无效。你在 2026-12-03 定了换成 ResNet-18 并加入稀疏的 transformer（2.6、2.7）。</li>
+<li>大网络的收益依赖两样还没做的东西：短索引（没有它，1:4 在深折叠的层上只省 20–30% 的块 RAM）和 2:4 的专用通路（2:4 在现有内核上比稠密还贵）。</li>
+<li>各网络的帕累托图在 <code>export/fig/</code>，已嵌入导出的 PDF 和 Word；画图和估计的脚本在 <code>/mnt/data6/finn_plus_work/pareto</code>。</li>
+<li>同日你定了：ResNet-18 的 CIFAR-100 版和 ImageNet 版都做，transformer 的视觉和 RadioML 都做，短索引必做。</li>
+<li>训练交接包在 nm_handoff/：掩码工具、四个模型的逐层配置、导出后的检查脚本。</li>
+<li>短索引已经实现（分支 <code>feature/sparse-mvau-short-index</code>，本地 2 个提交，细节见计划文档第 14 步）。流程在不重训的 1:4 ResNet-18 上估计：RAMB18 从稠密的 1,893 降到 779，完整编号是 1,342。</li>
+</ul>
+<h2>中途发现并修掉的问题</h2>
+<ul>
+<li>稀疏引擎在并行度高时综合出来比稠密还大（存储没有被识别成 RAM）——已修。</li>
+<li>原先只按乘法器数量决定是否切换，会让某些层资源反而变多——已改成按估计资源决定。</li>
+<li>引擎本身的打包效率偏低（很多运算槽在空转）——行重分组解决了大部分。</li>
+</ul>
+<h2>已知局限</h2>
+<ul>
+<li>网络级的综合消融只在 cybsec 上做了；ResNet-18 在本机可用的器件上放不下，只有估计数据。单层的阈值扫描用的是合成矩阵（64×64 到 4608×512），综合验证只做了 256×64。</li>
+<li>吞吐低时，DA 自动展开没有实际收益（个别小层的选择属于估计误差范围内的误判）。</li>
+<li>稀疏折叠基本不缩短编译时间，缩短编译时间的是 DA。</li>
+</ul>
+<h2>关于论文</h2>
+<p>FINN+ 集成 da4ml 是上游维护者做的（2026-11-26 合入），不是我们的工作。没有查到专门讲这件事的论文，但不能排除对方正在写。
+我们这边不同的部分是：折叠稀疏引擎、行重分组，以及在“稠密 / 折叠稀疏 / 全展开 DA”之间逐层自动选择。</p>
+<h2>需要你决定</h2>
+<p>论文实验这条线：</p>
+<ol>
+<li><strong>UNSW-NB15 的精度够不够。</strong> HGQ 前端是 90.4–91.3%（中位 90.7%），比雏形低 0.4–1.2 个点，LUT 是它的 0.08–0.15 倍。四次训练结果一致。如果要求不低于 91.63%，需要你的训练配方。</li>
+<li><strong>LeNet-5 的混合训练谁来做。</strong> 卷积层用 HGQ、全连接层用 N:M，要合在一个模型里训练。放进你的训练流程，还是我先做原型。</li>
+<li><strong>是否现在开始在 FINN+ 里实现融合节点（E1）。</strong> 小网络这条线上，它是唯一还没进仓库的东西。</li>
+<li>雏形的 LeNet-5 的位宽，ImageNet 版 ResNet-18 的主干写法，2:4 专用通路做不做（见 experiment_plan.md 第 6 节）。</li>
+</ol>
+<p>仓库和上游这条线：</p>
+<ol start="5">
+<li><strong>是否把最新三个分支推到 fork</strong>（第 8、9、11 项；都是新分支，不需要强推）。</li>
+<li><strong>块 RAM 与 LUT 的折算率。</strong> 流程在比较资源时把一个 RAMB18 算作 288 个 LUT，这是我定的默认值，它直接影响哪些层会被切换。</li>
+<li><strong>何时向上游提案。</strong> 目前材料已经足够写提案 issue。提 PR 之前需要把分支栈 rebase 到最新的上游 <code>dev</code> 并重跑测试。</li>
+</ol>
+<h2>建议的下一步</h2>
+<ol>
+<li>你定上面第 1–3 项。</li>
+<li>我实现融合节点（E1），把 JSC 和 UNSW-NB15 的原型数字变成 FINN+ 流程里的数字。</li>
+<li>LeNet-5：混合训练出模型后做整网构建，把“预期”换成实测。</li>
+<li>大网络按 E8、E9 进行：你训练，我构建。</li>
+</ol>
+</body></html>

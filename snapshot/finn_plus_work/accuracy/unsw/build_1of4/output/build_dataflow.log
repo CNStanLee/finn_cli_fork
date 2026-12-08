@@ -1,0 +1,1570 @@
+[2026-12-07 14:35:25,313]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP
+[2026-12-07 14:35:25,313]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output
+[2026-12-07 14:35:25,313]INFO:Build log is at /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/build_dataflow.log
+[2026-12-07 14:35:25,313]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/accuracy/unsw/unsw_1of4_ft.onnx
+[2026-12-07 14:35:25,314]INFO:Running step: step_qonnx_to_finn [1/17]
+[2026-12-07 14:35:25,333]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 17. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-07 14:35:25,388]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-07 14:35:25,405]INFO:Running step: step_tidy_up [2/17]
+[2026-12-07 14:35:25,417]INFO:Running verification for initial_python
+[2026-12-07 14:35:27,259]INFO:Verification for initial_python : SUCCESS
+[2026-12-07 14:35:27,260]INFO:Running step: step_streamline [3/17]
+[2026-12-07 14:35:27,853]INFO:Running verification for streamlined_python
+[2026-12-07 14:35:28,291]INFO:Verification for streamlined_python : SUCCESS
+[2026-12-07 14:35:28,292]INFO:Running step: step_convert_to_hw [4/17]
+[2026-12-07 14:35:28,292]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-07 14:35:28,292]INFO:Converting threshold layers (standalone)...
+[2026-12-07 14:35:28,293]INFO:Converting quantized matmul layers...
+[2026-12-07 14:35:28,296]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-07 14:35:28,301]INFO:Running step: step_minimize_bit_width_initial [5/17]
+[2026-12-07 14:35:28,303]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT8
+[2026-12-07 14:35:28,304]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT7
+[2026-12-07 14:35:28,306]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT6
+[2026-12-07 14:35:28,307]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-07 14:35:28,320]INFO:Running step: step_create_dataflow_partition [6/17]
+[2026-12-07 14:35:28,323]INFO:Running step: step_specialize_layers [7/17]
+[2026-12-07 14:35:28,326]INFO:Running step: step_target_fps_parallelization [8/17]
+[2026-12-07 14:35:28,327]WARNING:MVAU_hls_0: Width of weights per PE grew wider than max width 80. Reverting SIMD value 50 -> 40. Estimated: 960 (cyc/frame), Target: 200 (cyc/frame). 
+[2026-12-07 14:35:28,329]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-07 14:35:28,329]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-07 14:35:28,434]INFO:MVAU_hls_0: using the sparse RTL MVU (PE=4, SIMD=10 with 120 SF-CSR beats of regrouped rows and 60 input words per input vector) instead of the MVAU_hls (PE=8, SIMD=40 with 120 dense steps per input vector), a gain of 8.00x in multiplier time.
+[2026-12-07 14:35:28,492]INFO:MVAU_hls_1: using the sparse RTL MVU (PE=1, SIMD=8 with 96 SF-CSR beats and 8 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=32 with 128 dense steps per input vector), a gain of 5.33x in multiplier time.
+[2026-12-07 14:35:28,559]INFO:MVAU_hls_2: using the sparse RTL MVU (PE=1, SIMD=2 with 103 SF-CSR beats and 32 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=32 with 128 dense steps per input vector), a gain of 19.88x in multiplier time.
+[2026-12-07 14:35:28,563]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 64 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-07 14:35:28,567]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 64 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-07 14:35:28,570]INFO:Running step: step_apply_folding_config [9/17]
+[2026-12-07 14:35:28,570]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-07 14:35:28,571]INFO:Running step: step_minimize_bit_width [10/17]
+[2026-12-07 14:35:28,587]INFO:Running step: step_transpose_decomposition [11/17]
+[2026-12-07 14:35:28,587]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-07 14:35:28,587]INFO:Running step: step_generate_estimate_reports [12/17]
+[2026-12-07 14:35:28,634]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-07 14:35:28,635]INFO:Running step: step_assign_ddr_weight_offsets [13/17]
+[2026-12-07 14:35:28,636]INFO:Running step: step_generate_hardware [14/17]
+[2026-12-07 14:35:28,670]INFO:Codegen for the current model done, starting IP generation...
+[2026-12-07 14:36:17,880]INFO:Running verification for node_by_node_rtlsim
+[2026-12-07 14:36:18,334]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_0_nodewise.txt)
+[2026-12-07 14:36:18,773]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_1_nodewise.txt)
+[2026-12-07 14:36:19,214]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_2_nodewise.txt)
+[2026-12-07 14:36:19,660]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_3_nodewise.txt)
+[2026-12-07 14:36:20,101]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_4_nodewise.txt)
+[2026-12-07 14:36:20,547]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_5_nodewise.txt)
+[2026-12-07 14:36:21,000]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_6_nodewise.txt)
+[2026-12-07 14:36:21,457]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_7_nodewise.txt)
+[2026-12-07 14:36:21,914]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_8_nodewise.txt)
+[2026-12-07 14:36:22,374]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_9_nodewise.txt)
+[2026-12-07 14:36:22,832]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_10_nodewise.txt)
+[2026-12-07 14:36:23,292]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_11_nodewise.txt)
+[2026-12-07 14:36:23,750]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_12_nodewise.txt)
+[2026-12-07 14:36:24,209]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_13_nodewise.txt)
+[2026-12-07 14:36:24,668]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_14_nodewise.txt)
+[2026-12-07 14:36:25,127]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_15_nodewise.txt)
+[2026-12-07 14:36:25,127]INFO:Verification for node_by_node_rtlsim : SUCCESS
+[2026-12-07 14:36:25,127]INFO:IP generation for the current model done, starting FIFO sizing...
+[2026-12-07 14:36:25,128]INFO:[BuildSimulation] No simulation binaries found, building now.
+[2026-12-07 14:36:25,128]INFO:[BuildSimulation] Starting model preparation.
+[2026-12-07 14:36:25,128]INFO:[BuildSimulation] Inserting DataWidthConverters...
+[2026-12-07 14:36:25,130]INFO:[BuildSimulation] Specializing layers...
+[2026-12-07 14:36:25,130]INFO:[BuildSimulation] Assigning unique and readable node and tensor names...
+[2026-12-07 14:36:25,132]INFO:[BuildSimulation] Preparing IPs...
+[2026-12-07 14:36:25,134]INFO:[BuildSimulation] Synthesizing IPs...
+[2026-12-07 14:36:26,639]INFO:[BuildSimulation] Model preparation done.
+[2026-12-07 14:36:26,639]INFO:Building simulation binaries for 11 layers.
+[2026-12-07 14:36:26,639]INFO:[BuildSimulation] Preparing to build 11 nodes for the simulation.
+[2026-12-07 14:36:26,639]INFO:[BuildSimulation] Using 1 workers (11 GiB of memory available).
+[2026-12-07 14:36:26,639]INFO:[BuildSimulation] Starting the build process.
+[2026-12-07 14:39:46,559]INFO:[ [bold green]9%[/bold green] ] MVAU_rtl_0
+[2026-12-07 14:42:55,296]INFO:[ [bold green]18%[/bold green] ] StreamingDataWidthConverter_rtl_0
+[2026-12-07 14:45:34,912]INFO:[ [bold green]27%[/bold green] ] Thresholding_rtl_0
+[2026-12-07 14:48:16,066]INFO:[ [bold green]36%[/bold green] ] StreamingDataWidthConverter_rtl_1
+[2026-12-07 14:51:26,816]INFO:[ [bold green]45%[/bold green] ] MVAU_rtl_1
+[2026-12-07 14:54:06,479]INFO:[ [bold green]54%[/bold green] ] Thresholding_rtl_1
+[2026-12-07 14:56:50,564]INFO:[ [bold green]63%[/bold green] ] StreamingDataWidthConverter_rtl_2
+[2026-12-07 15:00:03,479]INFO:[ [bold green]72%[/bold green] ] MVAU_rtl_2
+[2026-12-07 15:02:45,184]INFO:[ [bold green]81%[/bold green] ] Thresholding_rtl_2
+[2026-12-07 15:05:57,228]INFO:[ [bold green]90%[/bold green] ] MVAU_hls_0
+[2026-12-07 15:08:36,814]INFO:[ [bold green]100%[/bold green] ] Thresholding_rtl_3
+[2026-12-07 15:08:36,817]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-07 15:08:37,223]INFO:[ [bold green]9%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_epyrmkfj[/green italic] built.
+[2026-12-07 15:08:37,225]INFO:[ [bold green]18%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_0_wupl_50q[/green italic] built.
+[2026-12-07 15:08:37,623]INFO:[ [bold green]27%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_m4wmg0_r[/green italic] built.
+[2026-12-07 15:08:37,628]INFO:[ [bold green]36%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_lj69gtju[/green italic] built.
+[2026-12-07 15:08:38,013]INFO:[ [bold green]45%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_1_e1dnq710[/green italic] built.
+[2026-12-07 15:08:38,034]INFO:[ [bold green]54%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_1__wuiscex[/green italic] built.
+[2026-12-07 15:08:38,426]INFO:[ [bold green]63%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_8qjtf3r7[/green italic] built.
+[2026-12-07 15:08:38,428]INFO:[ [bold green]72%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_2_zx1myy4i[/green italic] built.
+[2026-12-07 15:08:38,848]INFO:[ [bold green]81%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_eha9s4jr[/green italic] built.
+[2026-12-07 15:08:38,886]INFO:[ [bold green]90%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_2_o5k54_fa[/green italic] built.
+[2026-12-07 15:08:39,197]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_3__azm2mht[/green italic] built.
+[2026-12-07 15:08:39,197]INFO:Compilation done. Took 2.3798067569732666 seconds
+[2026-12-07 15:08:39,198]INFO:Running initial node-connected simulation.
+[2026-12-07 15:08:39,198]INFO:[SimulationController] Core pinning enabled on 14 available CPU(s).
+[2026-12-07 15:08:39,940]INFO:Minimizing layers...
+[2026-12-07 15:08:39,940]INFO:Minimizing using order: NODE_ORDER. Index order is: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+[2026-12-07 15:08:39,940]INFO:[ 0.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 1.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 2.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 3.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 4.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 5.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 6.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 7.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 8.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 9.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 10.0 / 10 ] Skipping minimization for this stream.
+[2026-12-07 15:08:39,940]INFO:[ 100% ] -----  Minimization order NODE_ORDER completed -----
+[2026-12-07 15:08:39,953]INFO:Stored FIFO dataframe to /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/fifo_results_x4p62wsu/fifo_data.csv.
+[2026-12-07 15:08:39,953]INFO:Running final end-to-end validation simulation with the final FIFO depths...
+[2026-12-07 15:08:39,953]INFO:[SimulationController] Core pinning enabled on 14 available CPU(s).
+[2026-12-07 15:08:41,293]INFO:Final validation simulation passed - final depths are correct.
+[2026-12-07 15:08:41,293]INFO:Wrote results back to /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/fifo_results_x4p62wsu/fifo_config.json
+[2026-12-07 15:09:09,892]INFO:Running verification for node_by_node_rtlsim
+[2026-12-07 15:09:10,523]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_0_nodewise.txt)
+[2026-12-07 15:09:11,159]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_1_nodewise.txt)
+[2026-12-07 15:09:11,777]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_2_nodewise.txt)
+[2026-12-07 15:09:12,401]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_3_nodewise.txt)
+[2026-12-07 15:09:13,029]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_4_nodewise.txt)
+[2026-12-07 15:09:13,656]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_5_nodewise.txt)
+[2026-12-07 15:09:14,281]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_6_nodewise.txt)
+[2026-12-07 15:09:14,921]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_7_nodewise.txt)
+[2026-12-07 15:09:15,545]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_8_nodewise.txt)
+[2026-12-07 15:09:16,171]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_9_nodewise.txt)
+[2026-12-07 15:09:16,795]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_10_nodewise.txt)
+[2026-12-07 15:09:17,419]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_11_nodewise.txt)
+[2026-12-07 15:09:18,052]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_12_nodewise.txt)
+[2026-12-07 15:09:18,696]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_13_nodewise.txt)
+[2026-12-07 15:09:19,324]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_14_nodewise.txt)
+[2026-12-07 15:09:19,951]INFO:Node-wise verification: no deviation from Python reference (/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/verification_output/verify_node_by_node_rtlsim_15_nodewise.txt)
+[2026-12-07 15:09:19,951]INFO:Verification for node_by_node_rtlsim : SUCCESS
+[2026-12-07 15:09:19,951]INFO:FIFO sizing for the current model done.
+[2026-12-07 15:09:19,952]INFO:Running step: step_create_stitched_ip [15/17]
+[2026-12-07 15:10:52,734]INFO:Vivado stitched IP written into /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/stitched_ip
+[2026-12-07 15:10:52,737]INFO:Running verification for stitched_ip_rtlsim
+[2026-12-07 15:11:00,583]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:08,920]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:18,149]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:25,968]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:34,038]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:41,994]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:50,308]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:11:58,139]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:05,993]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:13,915]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:22,135]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:29,936]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:37,478]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:45,345]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:12:53,499]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:13:01,494]INFO:Node-wise verification report is not available for stitched-IP rtlsim
+[2026-12-07 15:13:01,494]INFO:Verification for stitched_ip_rtlsim : SUCCESS
+[2026-12-07 15:13:01,495]INFO:Running step: step_measure_rtlsim_performance [16/17]
+[2026-12-07 15:13:01,495]INFO:[BuildSimulation] Performance simulation mode enabled.
+[2026-12-07 15:13:01,495]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-07 15:13:01,972]INFO:[ [bold green]9%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_epyrmkfj[/green italic] built.
+[2026-12-07 15:13:01,994]INFO:[ [bold green]18%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_0_wupl_50q[/green italic] built.
+[2026-12-07 15:13:02,378]INFO:[ [bold green]27%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_lj69gtju[/green italic] built.
+[2026-12-07 15:13:02,410]INFO:[ [bold green]36%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_m4wmg0_r[/green italic] built.
+[2026-12-07 15:13:02,781]INFO:[ [bold green]45%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_1__wuiscex[/green italic] built.
+[2026-12-07 15:13:02,809]INFO:[ [bold green]54%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_1_e1dnq710[/green italic] built.
+[2026-12-07 15:13:03,158]INFO:[ [bold green]63%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_8qjtf3r7[/green italic] built.
+[2026-12-07 15:13:03,204]INFO:[ [bold green]72%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_2_zx1myy4i[/green italic] built.
+[2026-12-07 15:13:03,633]INFO:[ [bold green]81%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_2_o5k54_fa[/green italic] built.
+[2026-12-07 15:13:03,669]INFO:[ [bold green]90%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_eha9s4jr[/green italic] built.
+[2026-12-07 15:13:04,058]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_3__azm2mht[/green italic] built.
+[2026-12-07 15:13:04,060]INFO:Compilation done. Took 2.565089225769043 seconds
+[2026-12-07 15:13:04,062]INFO:[SimulationController] Core pinning enabled on 14 available CPU(s).
+[2026-12-07 15:13:05,809]INFO:RTLSim performance results written into /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/output/report/rtlsim_performance.json
+[2026-12-07 15:13:05,810]INFO:Running step: step_out_of_context_synthesis [17/17]
+[2026-12-07 15:22:59,108]INFO:****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+INFO: [Common 17-1239] XILINX_LOCAL_USER_DATA is set to 'no'.
+source /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/ooc_pnr.tcl
+# open_project /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.xpr
+Scanning sources...
+Finished scanning sources
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/worktrees/paper-run2/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_0_kzfsx6wa'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_rtl_0_nssud664'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_1_qne76a3p'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingDataWidthConverter_rtl_0_tdeew5xh'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_2_twe0v2ay'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_0_43l0jg9t'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_3_6c760ooe'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingDataWidthConverter_rtl_1_rmhbnrrf'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_4_72acpsnw'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_rtl_1__17t951e'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_5_2ndw2b43'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_1_94d3s774'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_6__usy6tj_'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingDataWidthConverter_rtl_2_orn9rh6c'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_7_yswcysz4'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_rtl_2_nxd70bkm'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_8_8vei8yr1'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_2_t9sn58zl'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_9_84qf63fm'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_hls_0_1t1i6507/project_MVAU_hls_0/sol1/impl/ip'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_10_vr1sk4gx'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_3_nlrsp6mo'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_11_uj_56at2'.
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2022.2/data/ip'.
+# if {[get_property PROGRESS [get_runs synth_1]] != "100%" || [get_property NEEDS_REFRESH [get_runs synth_1]]} {
+#     reset_run synth_1
+#     set_property -name {STEPS.SYNTH_DESIGN.ARGS.MORE OPTIONS} -value {-mode out_of_context} -objects [get_runs synth_1]
+#     launch_runs synth_1 -jobs 2
+#     wait_on_run [get_runs synth_1]
+# }
+INFO: [IP_Flow 19-6930] IPCACHE: runCacheChecks() number of threads = 8
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_hls_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_hls_0_wstrm_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_0_wstrm_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_1_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_1_wstrm_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_2_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_2_wstrm_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingDataWidthConverter_rtl_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingDataWidthConverter_rtl_1_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingDataWidthConverter_rtl_2_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_10_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_11_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_1_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_2_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_3_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_4_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_5_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_6_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_7_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_8_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_StreamingFIFO_rtl_9_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_Thresholding_rtl_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_Thresholding_rtl_1_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_Thresholding_rtl_2_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_Thresholding_rtl_3_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_sim_ctrl_0_0
+INFO: [IP_Flow 19-8020] IPCACHE: runCacheChecks() calling threadPool finishWork()
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_hls_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_0_wstrm_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_1_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_1_wstrm_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_2_wstrm_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_7_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_9_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_Thresholding_rtl_1_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_Thresholding_rtl_3_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_hls_0_wstrm_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingDataWidthConverter_rtl_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_2_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingDataWidthConverter_rtl_1_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingDataWidthConverter_rtl_2_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_10_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_11_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_1_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_2_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_3_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_4_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_5_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_6_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_StreamingFIFO_rtl_8_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_Thresholding_rtl_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_Thresholding_rtl_2_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_sim_ctrl_0_0
+WARNING: [Vivado 12-7122] Auto Incremental Compile:: No reference checkpoint was found in run synth_1. Auto-incremental flow will not be run, the standard flow will be run instead.
+[Mon Dec  7 15:13:56 2026] Launched finn_design_StreamingFIFO_rtl_1_0_synth_1, finn_design_MVAU_rtl_0_wstrm_0_synth_1, finn_design_MVAU_rtl_0_0_synth_1, finn_design_StreamingFIFO_rtl_0_0_synth_1, finn_design_StreamingDataWidthConverter_rtl_0_0_synth_1, finn_design_StreamingFIFO_rtl_2_0_synth_1, finn_design_Thresholding_rtl_0_0_synth_1, finn_design_StreamingFIFO_rtl_3_0_synth_1, finn_design_StreamingDataWidthConverter_rtl_1_0_synth_1, finn_design_StreamingFIFO_rtl_4_0_synth_1, finn_design_MVAU_rtl_1_0_synth_1, finn_design_MVAU_rtl_1_wstrm_0_synth_1, finn_design_StreamingFIFO_rtl_5_0_synth_1, finn_design_Thresholding_rtl_1_0_synth_1, finn_design_StreamingFIFO_rtl_6_0_synth_1, finn_design_StreamingDataWidthConverter_rtl_2_0_synth_1, finn_design_StreamingFIFO_rtl_7_0_synth_1, finn_design_MVAU_rtl_2_0_synth_1, finn_design_MVAU_rtl_2_wstrm_0_synth_1, finn_design_StreamingFIFO_rtl_8_0_synth_1, finn_design_Thresholding_rtl_2_0_synth_1, finn_design_StreamingFIFO_rtl_9_0_synth_1, finn_design_MVAU_hls_0_0_synth_1, finn_design_MVAU_hls_0_wstrm_0_synth_1, finn_design_StreamingFIFO_rtl_10_0_synth_1, finn_design_Thresholding_rtl_3_0_synth_1, finn_design_StreamingFIFO_rtl_11_0_synth_1, finn_design_sim_ctrl_0_0_synth_1...
+Run output will be captured here:
+finn_design_StreamingFIFO_rtl_1_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_1_0_synth_1/runme.log
+finn_design_MVAU_rtl_0_wstrm_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_0_wstrm_0_synth_1/runme.log
+finn_design_MVAU_rtl_0_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_0_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_0_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_0_0_synth_1/runme.log
+finn_design_StreamingDataWidthConverter_rtl_0_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingDataWidthConverter_rtl_0_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_2_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_2_0_synth_1/runme.log
+finn_design_Thresholding_rtl_0_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_Thresholding_rtl_0_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_3_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_3_0_synth_1/runme.log
+finn_design_StreamingDataWidthConverter_rtl_1_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingDataWidthConverter_rtl_1_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_4_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_4_0_synth_1/runme.log
+finn_design_MVAU_rtl_1_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_1_0_synth_1/runme.log
+finn_design_MVAU_rtl_1_wstrm_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_1_wstrm_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_5_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_5_0_synth_1/runme.log
+finn_design_Thresholding_rtl_1_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_Thresholding_rtl_1_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_6_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_6_0_synth_1/runme.log
+finn_design_StreamingDataWidthConverter_rtl_2_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingDataWidthConverter_rtl_2_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_7_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_7_0_synth_1/runme.log
+finn_design_MVAU_rtl_2_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_2_0_synth_1/runme.log
+finn_design_MVAU_rtl_2_wstrm_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_2_wstrm_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_8_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_8_0_synth_1/runme.log
+finn_design_Thresholding_rtl_2_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_Thresholding_rtl_2_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_9_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_9_0_synth_1/runme.log
+finn_design_MVAU_hls_0_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_hls_0_0_synth_1/runme.log
+finn_design_MVAU_hls_0_wstrm_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_MVAU_hls_0_wstrm_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_10_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_10_0_synth_1/runme.log
+finn_design_Thresholding_rtl_3_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_Thresholding_rtl_3_0_synth_1/runme.log
+finn_design_StreamingFIFO_rtl_11_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_StreamingFIFO_rtl_11_0_synth_1/runme.log
+finn_design_sim_ctrl_0_0_synth_1: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/finn_design_sim_ctrl_0_0_synth_1/runme.log
+[Mon Dec  7 15:13:56 2026] Launched synth_1...
+Run output will be captured here: /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/runme.log
+launch_runs: Time (s): cpu = 00:01:15 ; elapsed = 00:00:45 . Memory (MB): peak = 1761.148 ; gain = 432.227 ; free physical = 5486 ; free virtual = 16788
+[Mon Dec  7 15:13:56 2026] Waiting for synth_1 to finish...
+
+*** Running vivado
+    with args -log finn_design_wrapper.vds -m64 -product Vivado -mode batch -messageDb vivado.pb -notrace -source finn_design_wrapper.tcl
+
+
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+INFO: [Common 17-1239] XILINX_LOCAL_USER_DATA is set to 'no'.
+source finn_design_wrapper.tcl -notrace
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/worktrees/paper-run2/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_0_kzfsx6wa'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_rtl_0_nssud664'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_1_qne76a3p'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingDataWidthConverter_rtl_0_tdeew5xh'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_2_twe0v2ay'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_0_43l0jg9t'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_3_6c760ooe'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingDataWidthConverter_rtl_1_rmhbnrrf'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_4_72acpsnw'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_rtl_1__17t951e'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_5_2ndw2b43'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_1_94d3s774'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_6__usy6tj_'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingDataWidthConverter_rtl_2_orn9rh6c'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_7_yswcysz4'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_rtl_2_nxd70bkm'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_8_8vei8yr1'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_2_t9sn58zl'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_9_84qf63fm'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_MVAU_hls_0_1t1i6507/project_MVAU_hls_0/sol1/impl/ip'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_10_vr1sk4gx'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_Thresholding_rtl_3_nlrsp6mo'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/code_gen_ipgen_StreamingFIFO_rtl_11_uj_56at2'.
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2022.2/data/ip'.
+add_files: Time (s): cpu = 00:00:19 ; elapsed = 00:00:05 . Memory (MB): peak = 1647.230 ; gain = 320.164 ; free physical = 12475 ; free virtual = 24252
+Command: synth_design -top finn_design_wrapper -part xczu7ev-ffvc1156-2-e -mode out_of_context
+Starting synth_design
+Attempting to get a license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 4 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 2640962
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 2614.809 ; gain = 230.828 ; free physical = 9697 ; free virtual = 21474
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3583.141; parent = 2617.781; children = 965.359
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'finn_design_wrapper' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v:12]
+INFO: [Synth 8-6157] synthesizing module 'finn_design' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:300]
+INFO: [Synth 8-6157] synthesizing module 'MVAU_hls_0_imp_7OH4JA' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:12]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_hls_0_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_hls_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_hls_0_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_hls_0_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_hls_0_wstrm_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_hls_0_wstrm_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_hls_0_wstrm_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_hls_0_wstrm_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7071] port 's_axis_0_tready' of module 'finn_design_MVAU_hls_0_wstrm_0' is unconnected for instance 'MVAU_hls_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+WARNING: [Synth 8-7023] instance 'MVAU_hls_0_wstrm' of module 'finn_design_MVAU_hls_0_wstrm_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:62]
+INFO: [Synth 8-6155] done synthesizing module 'MVAU_hls_0_imp_7OH4JA' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:12]
+INFO: [Synth 8-6157] synthesizing module 'MVAU_rtl_0_imp_1DNJB9Y' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:84]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_0_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_0_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_0_wstrm_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_wstrm_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_0_wstrm_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_wstrm_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7071] port 's_axis_0_tready' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+WARNING: [Synth 8-7023] instance 'MVAU_rtl_0_wstrm' of module 'finn_design_MVAU_rtl_0_wstrm_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:134]
+INFO: [Synth 8-6155] done synthesizing module 'MVAU_rtl_0_imp_1DNJB9Y' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:84]
+INFO: [Synth 8-6157] synthesizing module 'MVAU_rtl_1_imp_BGQB3T' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:156]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_1_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_1_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_1_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_1_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_1_wstrm_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_1_wstrm_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_1_wstrm_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_1_wstrm_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7071] port 's_axis_0_tready' of module 'finn_design_MVAU_rtl_1_wstrm_0' is unconnected for instance 'MVAU_rtl_1_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+WARNING: [Synth 8-7023] instance 'MVAU_rtl_1_wstrm' of module 'finn_design_MVAU_rtl_1_wstrm_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:206]
+INFO: [Synth 8-6155] done synthesizing module 'MVAU_rtl_1_imp_BGQB3T' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:156]
+INFO: [Synth 8-6157] synthesizing module 'MVAU_rtl_2_imp_QB0MDL' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:228]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_2_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_2_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_2_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_2_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_2_wstrm_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_2_wstrm_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_2_wstrm_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_2_wstrm_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7071] port 's_axis_0_tready' of module 'finn_design_MVAU_rtl_2_wstrm_0' is unconnected for instance 'MVAU_rtl_2_wstrm' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+WARNING: [Synth 8-7023] instance 'MVAU_rtl_2_wstrm' of module 'finn_design_MVAU_rtl_2_wstrm_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:278]
+INFO: [Synth 8-6155] done synthesizing module 'MVAU_rtl_2_imp_QB0MDL' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:228]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingDataWidthConverter_rtl_0_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingDataWidthConverter_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingDataWidthConverter_rtl_0_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingDataWidthConverter_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingDataWidthConverter_rtl_1_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingDataWidthConverter_rtl_1_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingDataWidthConverter_rtl_1_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingDataWidthConverter_rtl_1_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingDataWidthConverter_rtl_2_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingDataWidthConverter_rtl_2_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingDataWidthConverter_rtl_2_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingDataWidthConverter_rtl_2_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_0_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_0_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_0_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_0_0' is unconnected for instance 'StreamingFIFO_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:469]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_0_0' is unconnected for instance 'StreamingFIFO_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:469]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_0' of module 'finn_design_StreamingFIFO_rtl_0_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:469]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_1_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_1_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_1_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_1_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_1_0' is unconnected for instance 'StreamingFIFO_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:478]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_1_0' is unconnected for instance 'StreamingFIFO_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:478]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_1' of module 'finn_design_StreamingFIFO_rtl_1_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:478]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_10_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_10_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_10_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_10_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_10_0' is unconnected for instance 'StreamingFIFO_rtl_10' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:487]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_10_0' is unconnected for instance 'StreamingFIFO_rtl_10' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:487]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_10' of module 'finn_design_StreamingFIFO_rtl_10_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:487]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_11_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_11_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_11_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_11_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_11_0' is unconnected for instance 'StreamingFIFO_rtl_11' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:496]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_11_0' is unconnected for instance 'StreamingFIFO_rtl_11' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:496]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_11' of module 'finn_design_StreamingFIFO_rtl_11_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:496]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_2_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_2_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_2_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_2_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_2_0' is unconnected for instance 'StreamingFIFO_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:505]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_2_0' is unconnected for instance 'StreamingFIFO_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:505]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_2' of module 'finn_design_StreamingFIFO_rtl_2_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:505]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_3_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_3_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_3_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_3_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_3_0' is unconnected for instance 'StreamingFIFO_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:514]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_3_0' is unconnected for instance 'StreamingFIFO_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:514]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_3' of module 'finn_design_StreamingFIFO_rtl_3_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:514]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_4_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_4_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_4_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_4_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_4_0' is unconnected for instance 'StreamingFIFO_rtl_4' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:523]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_4_0' is unconnected for instance 'StreamingFIFO_rtl_4' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:523]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_4' of module 'finn_design_StreamingFIFO_rtl_4_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:523]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_5_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_5_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_5_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_5_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_5_0' is unconnected for instance 'StreamingFIFO_rtl_5' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:532]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_5_0' is unconnected for instance 'StreamingFIFO_rtl_5' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:532]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_5' of module 'finn_design_StreamingFIFO_rtl_5_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:532]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_6_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_6_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_6_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_6_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_6_0' is unconnected for instance 'StreamingFIFO_rtl_6' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:541]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_6_0' is unconnected for instance 'StreamingFIFO_rtl_6' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:541]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_6' of module 'finn_design_StreamingFIFO_rtl_6_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:541]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_7_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_7_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_7_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_7_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_7_0' is unconnected for instance 'StreamingFIFO_rtl_7' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:550]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_7_0' is unconnected for instance 'StreamingFIFO_rtl_7' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:550]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_7' of module 'finn_design_StreamingFIFO_rtl_7_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:550]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_8_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_8_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_8_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_8_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_8_0' is unconnected for instance 'StreamingFIFO_rtl_8' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:559]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_8_0' is unconnected for instance 'StreamingFIFO_rtl_8' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:559]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_8' of module 'finn_design_StreamingFIFO_rtl_8_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:559]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_StreamingFIFO_rtl_9_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_9_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_StreamingFIFO_rtl_9_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_StreamingFIFO_rtl_9_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'count' of module 'finn_design_StreamingFIFO_rtl_9_0' is unconnected for instance 'StreamingFIFO_rtl_9' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:568]
+WARNING: [Synth 8-7071] port 'maxcount' of module 'finn_design_StreamingFIFO_rtl_9_0' is unconnected for instance 'StreamingFIFO_rtl_9' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:568]
+WARNING: [Synth 8-7023] instance 'StreamingFIFO_rtl_9' of module 'finn_design_StreamingFIFO_rtl_9_0' has 10 connections declared, but only 8 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:568]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_Thresholding_rtl_0_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_Thresholding_rtl_0_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_0_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7071] port 'in1_V_TREADY' of module 'finn_design_Thresholding_rtl_0_0' is unconnected for instance 'Thresholding_rtl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+WARNING: [Synth 8-7023] instance 'Thresholding_rtl_0' of module 'finn_design_Thresholding_rtl_0_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:577]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_Thresholding_rtl_1_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_1_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_Thresholding_rtl_1_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_1_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7071] port 'in1_V_TREADY' of module 'finn_design_Thresholding_rtl_1_0' is unconnected for instance 'Thresholding_rtl_1' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+WARNING: [Synth 8-7023] instance 'Thresholding_rtl_1' of module 'finn_design_Thresholding_rtl_1_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:597]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_Thresholding_rtl_2_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_2_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_Thresholding_rtl_2_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_2_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7071] port 'in1_V_TREADY' of module 'finn_design_Thresholding_rtl_2_0' is unconnected for instance 'Thresholding_rtl_2' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+WARNING: [Synth 8-7023] instance 'Thresholding_rtl_2' of module 'finn_design_Thresholding_rtl_2_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:617]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_Thresholding_rtl_3_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_3_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_Thresholding_rtl_3_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_Thresholding_rtl_3_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7071] port 'in1_V_TREADY' of module 'finn_design_Thresholding_rtl_3_0' is unconnected for instance 'Thresholding_rtl_3' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-7023] instance 'Thresholding_rtl_3' of module 'finn_design_Thresholding_rtl_3_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:637]
+WARNING: [Synth 8-4446] all outputs are unconnected for this instance and logic may be removed [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:657]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_sim_ctrl_0_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_sim_ctrl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_sim_ctrl_0_0' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-2639460-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_sim_ctrl_0_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'sim_ctrl_out' of module 'finn_design_sim_ctrl_0_0' is unconnected for instance 'sim_ctrl_0' [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:657]
+WARNING: [Synth 8-7023] instance 'sim_ctrl_0' of module 'finn_design_sim_ctrl_0_0' has 3 connections declared, but only 2 given [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:657]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:300]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_wrapper' (0#1) [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v:12]
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:02 ; elapsed = 00:00:03 . Memory (MB): peak = 2692.746 ; gain = 308.766 ; free physical = 9688 ; free virtual = 21471
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3658.109; parent = 2692.750; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:02 ; elapsed = 00:00:03 . Memory (MB): peak = 2710.559 ; gain = 326.578 ; free physical = 9684 ; free virtual = 21466
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3675.922; parent = 2710.562; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:02 ; elapsed = 00:00:03 . Memory (MB): peak = 2710.559 ; gain = 326.578 ; free physical = 9676 ; free virtual = 21458
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3675.922; parent = 2710.562; children = 965.359
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2710.559 ; gain = 0.000 ; free physical = 9652 ; free virtual = 21435
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_0_0/finn_design_StreamingFIFO_rtl_0_0/finn_design_StreamingFIFO_rtl_0_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_0_0/finn_design_StreamingFIFO_rtl_0_0/finn_design_StreamingFIFO_rtl_0_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_1_0/finn_design_StreamingFIFO_rtl_1_0/finn_design_StreamingFIFO_rtl_1_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_1'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_1_0/finn_design_StreamingFIFO_rtl_1_0/finn_design_StreamingFIFO_rtl_1_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_1'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_0_0/finn_design_StreamingDataWidthConverter_rtl_0_0/finn_design_StreamingDataWidthConverter_rtl_0_0_in_context.xdc] for cell 'finn_design_i/StreamingDataWidthConverter_rtl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_0_0/finn_design_StreamingDataWidthConverter_rtl_0_0/finn_design_StreamingDataWidthConverter_rtl_0_0_in_context.xdc] for cell 'finn_design_i/StreamingDataWidthConverter_rtl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_2_0/finn_design_StreamingFIFO_rtl_2_0/finn_design_StreamingFIFO_rtl_2_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_2'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_2_0/finn_design_StreamingFIFO_rtl_2_0/finn_design_StreamingFIFO_rtl_2_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_2'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_0_0/finn_design_Thresholding_rtl_0_0/finn_design_Thresholding_rtl_0_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_0_0/finn_design_Thresholding_rtl_0_0/finn_design_Thresholding_rtl_0_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_3_0/finn_design_StreamingFIFO_rtl_3_0/finn_design_StreamingFIFO_rtl_3_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_3'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_3_0/finn_design_StreamingFIFO_rtl_3_0/finn_design_StreamingFIFO_rtl_3_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_3'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_1_0/finn_design_StreamingDataWidthConverter_rtl_1_0/finn_design_StreamingDataWidthConverter_rtl_1_0_in_context.xdc] for cell 'finn_design_i/StreamingDataWidthConverter_rtl_1'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_1_0/finn_design_StreamingDataWidthConverter_rtl_1_0/finn_design_StreamingDataWidthConverter_rtl_1_0_in_context.xdc] for cell 'finn_design_i/StreamingDataWidthConverter_rtl_1'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_4_0/finn_design_StreamingFIFO_rtl_4_0/finn_design_StreamingFIFO_rtl_4_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_4'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_4_0/finn_design_StreamingFIFO_rtl_4_0/finn_design_StreamingFIFO_rtl_4_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_4'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_1_0/finn_design_MVAU_rtl_1_0/finn_design_MVAU_rtl_1_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_1/MVAU_rtl_1'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_1_0/finn_design_MVAU_rtl_1_0/finn_design_MVAU_rtl_1_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_1/MVAU_rtl_1'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_1_wstrm_0/finn_design_MVAU_rtl_1_wstrm_0/finn_design_MVAU_rtl_1_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_1/MVAU_rtl_1_wstrm'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_1_wstrm_0/finn_design_MVAU_rtl_1_wstrm_0/finn_design_MVAU_rtl_1_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_1/MVAU_rtl_1_wstrm'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_5_0/finn_design_StreamingFIFO_rtl_5_0/finn_design_StreamingFIFO_rtl_5_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_5'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_5_0/finn_design_StreamingFIFO_rtl_5_0/finn_design_StreamingFIFO_rtl_5_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_5'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_1_0/finn_design_Thresholding_rtl_1_0/finn_design_Thresholding_rtl_1_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_1'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_1_0/finn_design_Thresholding_rtl_1_0/finn_design_Thresholding_rtl_1_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_1'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_6_0/finn_design_StreamingFIFO_rtl_6_0/finn_design_StreamingFIFO_rtl_6_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_6'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_6_0/finn_design_StreamingFIFO_rtl_6_0/finn_design_StreamingFIFO_rtl_6_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_6'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_2_0/finn_design_StreamingDataWidthConverter_rtl_2_0/finn_design_StreamingDataWidthConverter_rtl_2_0_in_context.xdc] for cell 'finn_design_i/StreamingDataWidthConverter_rtl_2'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_2_0/finn_design_StreamingDataWidthConverter_rtl_2_0/finn_design_StreamingDataWidthConverter_rtl_2_0_in_context.xdc] for cell 'finn_design_i/StreamingDataWidthConverter_rtl_2'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_7_0/finn_design_StreamingFIFO_rtl_7_0/finn_design_StreamingFIFO_rtl_7_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_7'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_7_0/finn_design_StreamingFIFO_rtl_7_0/finn_design_StreamingFIFO_rtl_7_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_7'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_2_0/finn_design_MVAU_rtl_2_0/finn_design_MVAU_rtl_2_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_2/MVAU_rtl_2'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_2_0/finn_design_MVAU_rtl_2_0/finn_design_MVAU_rtl_2_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_2/MVAU_rtl_2'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_2_wstrm_0/finn_design_MVAU_rtl_2_wstrm_0/finn_design_MVAU_rtl_2_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_2/MVAU_rtl_2_wstrm'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_2_wstrm_0/finn_design_MVAU_rtl_2_wstrm_0/finn_design_MVAU_rtl_2_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_2/MVAU_rtl_2_wstrm'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_8_0/finn_design_StreamingFIFO_rtl_8_0/finn_design_StreamingFIFO_rtl_8_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_8'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_8_0/finn_design_StreamingFIFO_rtl_8_0/finn_design_StreamingFIFO_rtl_8_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_8'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_2_0/finn_design_Thresholding_rtl_2_0/finn_design_Thresholding_rtl_2_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_2'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_2_0/finn_design_Thresholding_rtl_2_0/finn_design_Thresholding_rtl_2_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_2'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_9_0/finn_design_StreamingFIFO_rtl_9_0/finn_design_StreamingFIFO_rtl_9_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_9'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_9_0/finn_design_StreamingFIFO_rtl_9_0/finn_design_StreamingFIFO_rtl_9_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_9'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_hls_0_0/finn_design_MVAU_hls_0_0/finn_design_MVAU_hls_0_0_in_context.xdc] for cell 'finn_design_i/MVAU_hls_0/MVAU_hls_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_hls_0_0/finn_design_MVAU_hls_0_0/finn_design_MVAU_hls_0_0_in_context.xdc] for cell 'finn_design_i/MVAU_hls_0/MVAU_hls_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_hls_0_wstrm_0/finn_design_MVAU_hls_0_wstrm_0/finn_design_MVAU_hls_0_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_hls_0/MVAU_hls_0_wstrm'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_hls_0_wstrm_0/finn_design_MVAU_hls_0_wstrm_0/finn_design_MVAU_hls_0_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_hls_0/MVAU_hls_0_wstrm'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_10_0/finn_design_StreamingFIFO_rtl_10_0/finn_design_StreamingFIFO_rtl_10_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_10'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_10_0/finn_design_StreamingFIFO_rtl_10_0/finn_design_StreamingFIFO_rtl_10_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_10'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_3_0/finn_design_Thresholding_rtl_3_0/finn_design_Thresholding_rtl_3_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_3'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_3_0/finn_design_Thresholding_rtl_3_0/finn_design_Thresholding_rtl_3_0_in_context.xdc] for cell 'finn_design_i/Thresholding_rtl_3'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_11_0/finn_design_StreamingFIFO_rtl_11_0/finn_design_StreamingFIFO_rtl_11_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_11'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_11_0/finn_design_StreamingFIFO_rtl_11_0/finn_design_StreamingFIFO_rtl_11_0_in_context.xdc] for cell 'finn_design_i/StreamingFIFO_rtl_11'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0_in_context.xdc] for cell 'finn_design_i/sim_ctrl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0_in_context.xdc] for cell 'finn_design_i/sim_ctrl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/dont_touch.xdc]
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/dont_touch.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2774.328 ; gain = 0.000 ; free physical = 9649 ; free virtual = 21436
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Constraint Validation Runtime : Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.01 . Memory (MB): peak = 2774.328 ; gain = 0.000 ; free physical = 9656 ; free virtual = 21443
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 2774.328 ; gain = 390.348 ; free physical = 9755 ; free virtual = 21544
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3707.676; parent = 2742.316; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-6742] Reading net delay rules and data
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 2774.328 ; gain = 390.348 ; free physical = 9732 ; free virtual = 21520
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3707.676; parent = 2742.316; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_0/MVAU_rtl_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_1. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingDataWidthConverter_rtl_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_2. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/Thresholding_rtl_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_3. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingDataWidthConverter_rtl_1. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_4. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_1/MVAU_rtl_1. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_1/MVAU_rtl_1_wstrm. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_5. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/Thresholding_rtl_1. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_6. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingDataWidthConverter_rtl_2. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_7. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_2/MVAU_rtl_2. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_2/MVAU_rtl_2_wstrm. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_8. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/Thresholding_rtl_2. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_9. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_hls_0/MVAU_hls_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_hls_0/MVAU_hls_0_wstrm. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_10. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/Thresholding_rtl_3. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/StreamingFIFO_rtl_11. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/sim_ctrl_0. (constraint file  auto generated constraint).
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 2774.328 ; gain = 390.348 ; free physical = 9697 ; free virtual = 21485
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3707.676; parent = 2742.316; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 2774.328 ; gain = 390.348 ; free physical = 9660 ; free virtual = 21450
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3707.676; parent = 2742.316; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1728 (col length:144)
+BRAMs: 624 (col length: RAMB18 144 RAMB36 72)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-7080] Parallel synthesis criteria is not met
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 2774.328 ; gain = 390.348 ; free physical = 9942 ; free virtual = 21735
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1923.350; parent = 1672.899; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3707.676; parent = 2742.316; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:00:12 ; elapsed = 00:00:14 . Memory (MB): peak = 3232.594 ; gain = 848.613 ; free physical = 13138 ; free virtual = 24938
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2342.472; parent = 2215.247; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4197.957; parent = 3232.598; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:12 ; elapsed = 00:00:14 . Memory (MB): peak = 3232.594 ; gain = 848.613 ; free physical = 13012 ; free virtual = 24813
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2342.472; parent = 2215.247; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4197.957; parent = 3232.598; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:12 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.625 ; gain = 867.645 ; free physical = 12813 ; free virtual = 24613
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2342.472; parent = 2215.247; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4216.988; parent = 3251.629; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:14 ; elapsed = 00:00:15 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13409 ; free virtual = 25210
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2344.102; parent = 2217.739; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:14 ; elapsed = 00:00:15 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13392 ; free virtual = 25193
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2345.242; parent = 2218.198; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:00:14 ; elapsed = 00:00:15 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13381 ; free virtual = 25183
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2345.410; parent = 2218.396; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:00:14 ; elapsed = 00:00:15 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13361 ; free virtual = 25162
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2345.410; parent = 2218.396; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13351 ; free virtual = 25153
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2345.410; parent = 2218.396; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13339 ; free virtual = 25140
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2345.410; parent = 2218.396; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++------+------------------------------------------------+----------+
+|      |BlackBox name                                   |Instances |
++------+------------------------------------------------+----------+
+|1     |finn_design_StreamingDataWidthConverter_rtl_0_0 |         1|
+|2     |finn_design_StreamingDataWidthConverter_rtl_1_0 |         1|
+|3     |finn_design_StreamingDataWidthConverter_rtl_2_0 |         1|
+|4     |finn_design_StreamingFIFO_rtl_0_0               |         1|
+|5     |finn_design_StreamingFIFO_rtl_1_0               |         1|
+|6     |finn_design_StreamingFIFO_rtl_10_0              |         1|
+|7     |finn_design_StreamingFIFO_rtl_11_0              |         1|
+|8     |finn_design_StreamingFIFO_rtl_2_0               |         1|
+|9     |finn_design_StreamingFIFO_rtl_3_0               |         1|
+|10    |finn_design_StreamingFIFO_rtl_4_0               |         1|
+|11    |finn_design_StreamingFIFO_rtl_5_0               |         1|
+|12    |finn_design_StreamingFIFO_rtl_6_0               |         1|
+|13    |finn_design_StreamingFIFO_rtl_7_0               |         1|
+|14    |finn_design_StreamingFIFO_rtl_8_0               |         1|
+|15    |finn_design_StreamingFIFO_rtl_9_0               |         1|
+|16    |finn_design_Thresholding_rtl_0_0                |         1|
+|17    |finn_design_Thresholding_rtl_1_0                |         1|
+|18    |finn_design_Thresholding_rtl_2_0                |         1|
+|19    |finn_design_Thresholding_rtl_3_0                |         1|
+|20    |finn_design_sim_ctrl_0_0                        |         1|
+|21    |finn_design_MVAU_hls_0_0                        |         1|
+|22    |finn_design_MVAU_hls_0_wstrm_0                  |         1|
+|23    |finn_design_MVAU_rtl_0_0                        |         1|
+|24    |finn_design_MVAU_rtl_0_wstrm_0                  |         1|
+|25    |finn_design_MVAU_rtl_1_0                        |         1|
+|26    |finn_design_MVAU_rtl_1_wstrm_0                  |         1|
+|27    |finn_design_MVAU_rtl_2_0                        |         1|
+|28    |finn_design_MVAU_rtl_2_wstrm_0                  |         1|
++------+------------------------------------------------+----------+
+
+Report Cell Usage: 
++------+----------------------------------------------+------+
+|      |Cell                                          |Count |
++------+----------------------------------------------+------+
+|1     |finn_design_MVAU_hls_0                        |     1|
+|2     |finn_design_MVAU_hls_0_wstrm                  |     1|
+|3     |finn_design_MVAU_rtl_0                        |     1|
+|4     |finn_design_MVAU_rtl_0_wstrm                  |     1|
+|5     |finn_design_MVAU_rtl_1                        |     1|
+|6     |finn_design_MVAU_rtl_1_wstrm                  |     1|
+|7     |finn_design_MVAU_rtl_2                        |     1|
+|8     |finn_design_MVAU_rtl_2_wstrm                  |     1|
+|9     |finn_design_StreamingDataWidthConverter_rtl_0 |     1|
+|10    |finn_design_StreamingDataWidthConverter_rtl_1 |     1|
+|11    |finn_design_StreamingDataWidthConverter_rtl_2 |     1|
+|12    |finn_design_StreamingFIFO_rtl_0               |     1|
+|13    |finn_design_StreamingFIFO_rtl_10              |     1|
+|14    |finn_design_StreamingFIFO_rtl_11              |     1|
+|15    |finn_design_StreamingFIFO_rtl_1               |     1|
+|16    |finn_design_StreamingFIFO_rtl_2               |     1|
+|17    |finn_design_StreamingFIFO_rtl_3               |     1|
+|18    |finn_design_StreamingFIFO_rtl_4               |     1|
+|19    |finn_design_StreamingFIFO_rtl_5               |     1|
+|20    |finn_design_StreamingFIFO_rtl_6               |     1|
+|21    |finn_design_StreamingFIFO_rtl_7               |     1|
+|22    |finn_design_StreamingFIFO_rtl_8               |     1|
+|23    |finn_design_StreamingFIFO_rtl_9               |     1|
+|24    |finn_design_Thresholding_rtl_0                |     1|
+|25    |finn_design_Thresholding_rtl_1                |     1|
+|26    |finn_design_Thresholding_rtl_2                |     1|
+|27    |finn_design_Thresholding_rtl_3                |     1|
+|28    |finn_design_sim_ctrl_0                        |     1|
++------+----------------------------------------------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 3257.562 ; gain = 873.582 ; free physical = 13327 ; free virtual = 25130
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2345.410; parent = 2218.396; children = 250.450
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4222.926; parent = 3257.566; children = 965.359
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 1 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:13 ; elapsed = 00:00:15 . Memory (MB): peak = 3257.562 ; gain = 809.812 ; free physical = 13315 ; free virtual = 25118
+Synthesis Optimization Complete : Time (s): cpu = 00:00:14 ; elapsed = 00:00:16 . Memory (MB): peak = 3257.570 ; gain = 873.582 ; free physical = 13297 ; free virtual = 25100
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 3257.570 ; gain = 0.000 ; free physical = 13295 ; free virtual = 25100
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3296.219 ; gain = 0.000 ; free physical = 13231 ; free virtual = 25037
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete, checksum: b49d21cf
+INFO: [Common 17-83] Releasing license: Synthesis
+109 Infos, 120 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:18 ; elapsed = 00:00:19 . Memory (MB): peak = 3310.156 ; gain = 1662.926 ; free physical = 13269 ; free virtual = 25079
+INFO: [Common 17-1381] The checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.runs/synth_1/finn_design_wrapper.dcp' has been generated.
+INFO: [runtcl-4] Executing : report_utilization -file finn_design_wrapper_utilization_synth.rpt -pb finn_design_wrapper_utilization_synth.pb
+INFO: [Common 17-206] Exiting Vivado at Mon Dec  7 15:21:40 2026...
+[Mon Dec  7 15:21:51 2026] synth_1 finished
+wait_on_runs: Time (s): cpu = 00:09:46 ; elapsed = 00:07:55 . Memory (MB): peak = 1761.148 ; gain = 0.000 ; free physical = 9413 ; free virtual = 21211
+# open_run synth_1 -name synth_1
+Design is defaulting to impl run constrset: constrs_1
+Design is defaulting to synth run part: xczu7ev-ffvc1156-2-e
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_0_0/finn_design_StreamingDataWidthConverter_rtl_0_0.dcp' for cell 'finn_design_i/StreamingDataWidthConverter_rtl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_1_0/finn_design_StreamingDataWidthConverter_rtl_1_0.dcp' for cell 'finn_design_i/StreamingDataWidthConverter_rtl_1'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingDataWidthConverter_rtl_2_0/finn_design_StreamingDataWidthConverter_rtl_2_0.dcp' for cell 'finn_design_i/StreamingDataWidthConverter_rtl_2'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_0_0/finn_design_StreamingFIFO_rtl_0_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_1_0/finn_design_StreamingFIFO_rtl_1_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_1'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_10_0/finn_design_StreamingFIFO_rtl_10_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_10'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_11_0/finn_design_StreamingFIFO_rtl_11_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_11'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_2_0/finn_design_StreamingFIFO_rtl_2_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_2'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_3_0/finn_design_StreamingFIFO_rtl_3_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_3'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_4_0/finn_design_StreamingFIFO_rtl_4_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_4'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_5_0/finn_design_StreamingFIFO_rtl_5_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_5'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_6_0/finn_design_StreamingFIFO_rtl_6_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_6'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_7_0/finn_design_StreamingFIFO_rtl_7_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_7'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_8_0/finn_design_StreamingFIFO_rtl_8_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_8'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_StreamingFIFO_rtl_9_0/finn_design_StreamingFIFO_rtl_9_0.dcp' for cell 'finn_design_i/StreamingFIFO_rtl_9'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_0_0/finn_design_Thresholding_rtl_0_0.dcp' for cell 'finn_design_i/Thresholding_rtl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_1_0/finn_design_Thresholding_rtl_1_0.dcp' for cell 'finn_design_i/Thresholding_rtl_1'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_2_0/finn_design_Thresholding_rtl_2_0.dcp' for cell 'finn_design_i/Thresholding_rtl_2'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_Thresholding_rtl_3_0/finn_design_Thresholding_rtl_3_0.dcp' for cell 'finn_design_i/Thresholding_rtl_3'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0.dcp' for cell 'finn_design_i/sim_ctrl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_hls_0_0/finn_design_MVAU_hls_0_0.dcp' for cell 'finn_design_i/MVAU_hls_0/MVAU_hls_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_hls_0_wstrm_0/finn_design_MVAU_hls_0_wstrm_0.dcp' for cell 'finn_design_i/MVAU_hls_0/MVAU_hls_0_wstrm'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0.dcp' for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0.dcp' for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_1_0/finn_design_MVAU_rtl_1_0.dcp' for cell 'finn_design_i/MVAU_rtl_1/MVAU_rtl_1'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_1_wstrm_0/finn_design_MVAU_rtl_1_wstrm_0.dcp' for cell 'finn_design_i/MVAU_rtl_1/MVAU_rtl_1_wstrm'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_2_0/finn_design_MVAU_rtl_2_0.dcp' for cell 'finn_design_i/MVAU_rtl_2/MVAU_rtl_2'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_2_wstrm_0/finn_design_MVAU_rtl_2_wstrm_0.dcp' for cell 'finn_design_i/MVAU_rtl_2/MVAU_rtl_2_wstrm'
+Netlist sorting complete. Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.02 . Memory (MB): peak = 2427.250 ; gain = 0.000 ; free physical = 13389 ; free virtual = 25193
+INFO: [Netlist 29-17] Analyzing 274 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2022.2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00 . Memory (MB): peak = 2477.074 ; gain = 0.000 ; free physical = 13924 ; free virtual = 25731
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 214 instances were transformed.
+  RAM128X1D => RAM128X1D (MUXF7(x2), RAMD64E(x4)): 40 instances
+  RAM16X1D => RAM32X1D (RAMD32(x2)): 16 instances
+  RAM16X1S => RAM32X1S (RAMS32): 16 instances
+  RAM32M16 => RAM32M16 (RAMD32(x14), RAMS32(x2)): 4 instances
+  RAM32X1S => RAM32X1S (RAMS32): 64 instances
+  RAM64M => RAM64M (RAMD64E(x4)): 2 instances
+  RAM64X1S => RAM64X1S (RAMS64E): 72 instances
+
+# create_clock -period 5.0 [get_ports ap_clk]
+# opt_design
+Command: opt_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+Running DRC as a precondition to command opt_design
+
+Starting DRC Task
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Project 1-461] DRC finished with 0 Errors
+INFO: [Project 1-462] Please refer to the DRC report (report_drc) for more information.
+
+Time (s): cpu = 00:00:01 ; elapsed = 00:00:00.71 . Memory (MB): peak = 2595.574 ; gain = 93.750 ; free physical = 13215 ; free virtual = 25020
+
+Starting Cache Timing Information Task
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Ending Cache Timing Information Task | Checksum: 8ee3da06
+
+Time (s): cpu = 00:00:01 ; elapsed = 00:00:01 . Memory (MB): peak = 2926.355 ; gain = 330.781 ; free physical = 13900 ; free virtual = 25703
+
+Starting Logic Optimization Task
+
+Phase 1 Retarget
+INFO: [Opt 31-138] Pushed 38 inverter(s) to 662 load pin(s).
+INFO: [Opt 31-49] Retargeted 0 cell(s).
+Phase 1 Retarget | Checksum: ffc9230e
+
+Time (s): cpu = 00:00:00.27 ; elapsed = 00:00:00.25 . Memory (MB): peak = 3201.246 ; gain = 0.000 ; free physical = 13699 ; free virtual = 25506
+INFO: [Opt 31-389] Phase Retarget created 12 cells and removed 58 cells
+
+Phase 2 Constant propagation
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Phase 2 Constant propagation | Checksum: bd0ddb5f
+
+Time (s): cpu = 00:00:00.36 ; elapsed = 00:00:00.35 . Memory (MB): peak = 3201.246 ; gain = 0.000 ; free physical = 13610 ; free virtual = 25417
+INFO: [Opt 31-389] Phase Constant propagation created 29 cells and removed 954 cells
+
+Phase 3 Sweep
+Phase 3 Sweep | Checksum: 3ec498c0
+
+Time (s): cpu = 00:00:00.47 ; elapsed = 00:00:00.46 . Memory (MB): peak = 3201.246 ; gain = 0.000 ; free physical = 13532 ; free virtual = 25340
+INFO: [Opt 31-389] Phase Sweep created 0 cells and removed 937 cells
+
+Phase 4 BUFG optimization
+INFO: [Opt 31-1077] Phase BUFG optimization inserted 0 global clock buffer(s) for CLOCK_LOW_FANOUT.
+Phase 4 BUFG optimization | Checksum: 3ec498c0
+
+Time (s): cpu = 00:00:00.49 ; elapsed = 00:00:00.48 . Memory (MB): peak = 3233.262 ; gain = 32.016 ; free physical = 13513 ; free virtual = 25321
+INFO: [Opt 31-662] Phase BUFG optimization created 0 cells of which 0 are BUFGs and removed 0 cells.
+
+Phase 5 Shift Register Optimization
+INFO: [Opt 31-1064] SRL Remap converted 0 SRLs to 0 registers and converted 0 registers of register chains to 0 SRLs
+Phase 5 Shift Register Optimization | Checksum: 3ec498c0
+
+Time (s): cpu = 00:00:00.5 ; elapsed = 00:00:00.49 . Memory (MB): peak = 3233.262 ; gain = 32.016 ; free physical = 13511 ; free virtual = 25318
+INFO: [Opt 31-389] Phase Shift Register Optimization created 0 cells and removed 0 cells
+
+Phase 6 Post Processing Netlist
+Phase 6 Post Processing Netlist | Checksum: 3ec498c0
+
+Time (s): cpu = 00:00:00.51 ; elapsed = 00:00:00.5 . Memory (MB): peak = 3233.262 ; gain = 32.016 ; free physical = 13519 ; free virtual = 25327
+INFO: [Opt 31-389] Phase Post Processing Netlist created 0 cells and removed 0 cells
+Opt_design Change Summary
+=========================
+
+
+-------------------------------------------------------------------------------------------------------------------------
+|  Phase                        |  #Cells created  |  #Cells Removed  |  #Constrained objects preventing optimizations  |
+-------------------------------------------------------------------------------------------------------------------------
+|  Retarget                     |              12  |              58  |                                              0  |
+|  Constant propagation         |              29  |             954  |                                              0  |
+|  Sweep                        |               0  |             937  |                                              0  |
+|  BUFG optimization            |               0  |               0  |                                              0  |
+|  Shift Register Optimization  |               0  |               0  |                                              0  |
+|  Post Processing Netlist      |               0  |               0  |                                              0  |
+-------------------------------------------------------------------------------------------------------------------------
+
+
+
+Starting Connectivity Check Task
+
+Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00 . Memory (MB): peak = 3233.262 ; gain = 0.000 ; free physical = 13590 ; free virtual = 25399
+Ending Logic Optimization Task | Checksum: 121803683
+
+Time (s): cpu = 00:00:00.67 ; elapsed = 00:00:00.59 . Memory (MB): peak = 3233.262 ; gain = 32.016 ; free physical = 13590 ; free virtual = 25399
+
+Starting Power Optimization Task
+INFO: [Pwropt 34-132] Skipping clock gating for clocks with a period < 2.00 ns.
+INFO: [Pwropt 34-9] Applying IDT optimizations ...
+INFO: [Pwropt 34-10] Applying ODC optimizations ...
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+
+
+Starting PowerOpt Patch Enables Task
+INFO: [Pwropt 34-162] WRITE_MODE attribute of 0 BRAM(s) out of a total of 5 has been updated to save power. Run report_power_opt to get a complete listing of the BRAMs updated.
+INFO: [Pwropt 34-201] Structural ODC has moved 1 WE to EN ports
+Number of BRAM Ports augmented: 0 newly gated: 2 Total Ports: 10
+Ending PowerOpt Patch Enables Task | Checksum: a61140d6
+
+Time (s): cpu = 00:00:00.06 ; elapsed = 00:00:00.03 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 8343 ; free virtual = 20172
+Ending Power Optimization Task | Checksum: a61140d6
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:08 . Memory (MB): peak = 3803.934 ; gain = 570.672 ; free physical = 8327 ; free virtual = 20156
+
+Starting Final Cleanup Task
+Ending Final Cleanup Task | Checksum: a61140d6
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 8327 ; free virtual = 20156
+
+Starting Netlist Obfuscation Task
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 8327 ; free virtual = 20156
+Ending Netlist Obfuscation Task | Checksum: 10925499f
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 8327 ; free virtual = 20156
+INFO: [Common 17-83] Releasing license: Implementation
+23 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+opt_design completed successfully
+opt_design: Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 3803.934 ; gain = 1302.109 ; free physical = 8327 ; free virtual = 20156
+# place_design
+Command: place_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+Running DRC as a precondition to command place_design
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+
+Starting Placer Task
+INFO: [Place 30-611] Multithreading enabled for place_design using a maximum of 8 CPUs
+
+Phase 1 Placer Initialization
+
+Phase 1.1 Placer Initialization Netlist Sorting
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 7700 ; free virtual = 19533
+Phase 1.1 Placer Initialization Netlist Sorting | Checksum: 14a99f4e
+
+Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.01 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 7700 ; free virtual = 19533
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3803.934 ; gain = 0.000 ; free physical = 7692 ; free virtual = 19526
+
+Phase 1.2 IO Placement/ Clock Placement/ Build Placer Device
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Phase 1.2 IO Placement/ Clock Placement/ Build Placer Device | Checksum: 510cf323
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:11 . Memory (MB): peak = 4304.039 ; gain = 500.105 ; free physical = 4741 ; free virtual = 16693
+
+Phase 1.3 Build Placer Netlist Model
+Phase 1.3 Build Placer Netlist Model | Checksum: a6e80cb1
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 4336.055 ; gain = 532.121 ; free physical = 7379 ; free virtual = 19341
+
+Phase 1.4 Constrain Clocks/Macros
+Phase 1.4 Constrain Clocks/Macros | Checksum: a6e80cb1
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 4336.055 ; gain = 532.121 ; free physical = 7379 ; free virtual = 19341
+Phase 1 Placer Initialization | Checksum: a6e80cb1
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:12 . Memory (MB): peak = 4336.055 ; gain = 532.121 ; free physical = 7379 ; free virtual = 19341
+
+Phase 2 Global Placement
+
+Phase 2.1 Floorplanning
+
+Phase 2.1.1 Partition Driven Placement
+
+Phase 2.1.1.1 PBP: Partition Driven Placement
+Phase 2.1.1.1 PBP: Partition Driven Placement | Checksum: ee4f5543
+
+Time (s): cpu = 00:00:13 ; elapsed = 00:00:12 . Memory (MB): peak = 4344.059 ; gain = 540.125 ; free physical = 9050 ; free virtual = 21014
+
+Phase 2.1.1.2 PBP: Clock Region Placement
+Phase 2.1.1.2 PBP: Clock Region Placement | Checksum: ee4f5543
+
+Time (s): cpu = 00:00:13 ; elapsed = 00:00:12 . Memory (MB): peak = 4344.059 ; gain = 540.125 ; free physical = 9428 ; free virtual = 21392
+
+Phase 2.1.1.3 PBP: Compute Congestion
+Phase 2.1.1.3 PBP: Compute Congestion | Checksum: ee4f5543
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4382.418 ; gain = 578.484 ; free physical = 9164 ; free virtual = 21181
+
+Phase 2.1.1.4 PBP: UpdateTiming
+Phase 2.1.1.4 PBP: UpdateTiming | Checksum: 131cce1c2
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4412.434 ; gain = 608.500 ; free physical = 9153 ; free virtual = 21170
+
+Phase 2.1.1.5 PBP: Add part constraints
+Phase 2.1.1.5 PBP: Add part constraints | Checksum: 131cce1c2
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4412.434 ; gain = 608.500 ; free physical = 9152 ; free virtual = 21169
+Phase 2.1.1 Partition Driven Placement | Checksum: 131cce1c2
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4412.434 ; gain = 608.500 ; free physical = 9152 ; free virtual = 21169
+Phase 2.1 Floorplanning | Checksum: 10eeea5d2
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4412.434 ; gain = 608.500 ; free physical = 9152 ; free virtual = 21169
+
+Phase 2.2 Update Timing before SLR Path Opt
+Phase 2.2 Update Timing before SLR Path Opt | Checksum: 10eeea5d2
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4412.434 ; gain = 608.500 ; free physical = 9152 ; free virtual = 21169
+
+Phase 2.3 Post-Processing in Floorplanning
+Phase 2.3 Post-Processing in Floorplanning | Checksum: 10eeea5d2
+
+Time (s): cpu = 00:00:14 ; elapsed = 00:00:13 . Memory (MB): peak = 4412.434 ; gain = 608.500 ; free physical = 9152 ; free virtual = 21169
+
+Phase 2.4 Global Placement Core
+
+Phase 2.4.1 UpdateTiming Before Physical Synthesis
+Phase 2.4.1 UpdateTiming Before Physical Synthesis | Checksum: 17ba54cd9
+
+Time (s): cpu = 00:00:58 ; elapsed = 00:00:28 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 10587 ; free virtual = 22619
+
+Phase 2.4.2 Physical Synthesis In Placer
+INFO: [Physopt 32-1035] Found 0 LUTNM shape to break, 77 LUT instances to create LUTNM shape
+INFO: [Physopt 32-1044] Break lutnm for timing: one critical 0, two critical 0, total 0, new lutff created 0
+INFO: [Physopt 32-1138] End 1 Pass. Optimized 33 nets or LUTs. Breaked 0 LUT, combined 33 existing LUTs and moved 0 existing LUT
+INFO: [Physopt 32-1030] Pass 1. Identified 3 candidate driver sets for equivalent driver rewiring.
+INFO: [Physopt 32-661] Optimized 3 nets.  Re-placed 18 instances.
+INFO: [Physopt 32-775] End 1 Pass. Optimized 3 nets or cells. Created 0 new cell, deleted 3 existing cells and moved 18 existing cells
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4462.434 ; gain = 0.000 ; free physical = 10607 ; free virtual = 22644
+INFO: [Physopt 32-65] No nets found for high-fanout optimization.
+INFO: [Physopt 32-232] Optimized 0 net. Created 0 new instance.
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+INFO: [Physopt 32-670] No setup violation found.  DSP Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  Shift Register to Pipeline Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  Shift Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  BRAM Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  URAM Register Optimization was not performed.
+INFO: [Physopt 32-949] No candidate nets found for dynamic/static region interface net replication
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4462.434 ; gain = 0.000 ; free physical = 10549 ; free virtual = 22589
+
+Summary of Physical Synthesis Optimizations
+============================================
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+|  Optimization                                     |  Added Cells  |  Removed Cells  |  Optimized Cells/Nets  |  Dont Touch  |  Iterations  |  Elapsed   |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+|  LUT Combining                                    |            0  |             33  |                    33  |           0  |           1  |  00:00:00  |
+|  Retime                                           |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Equivalent Driver Rewiring                       |            0  |              3  |                     3  |           0  |           1  |  00:00:00  |
+|  Very High Fanout                                 |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  DSP Register                                     |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Shift Register to Pipeline                       |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Shift Register                                   |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  BRAM Register                                    |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  URAM Register                                    |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Dynamic/Static Region Interface Net Replication  |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Total                                            |            0  |             36  |                    36  |           0  |           5  |  00:00:00  |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Phase 2.4.2 Physical Synthesis In Placer | Checksum: 2131f23f9
+
+Time (s): cpu = 00:00:59 ; elapsed = 00:00:28 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 10530 ; free virtual = 22568
+Phase 2.4 Global Placement Core | Checksum: 1a9698670
+
+Time (s): cpu = 00:01:07 ; elapsed = 00:00:30 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 10451 ; free virtual = 22500
+Phase 2 Global Placement | Checksum: 1a9698670
+
+Time (s): cpu = 00:01:07 ; elapsed = 00:00:30 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 10451 ; free virtual = 22500
+
+Phase 3 Detail Placement
+
+Phase 3.1 Commit Multi Column Macros
+Phase 3.1 Commit Multi Column Macros | Checksum: 20b8c7c6f
+
+Time (s): cpu = 00:01:08 ; elapsed = 00:00:31 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 9697 ; free virtual = 21747
+
+Phase 3.2 Commit Most Macros & LUTRAMs
+Phase 3.2 Commit Most Macros & LUTRAMs | Checksum: 1c81a775b
+
+Time (s): cpu = 00:01:09 ; elapsed = 00:00:31 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 9211 ; free virtual = 21263
+
+Phase 3.3 Small Shape DP
+
+Phase 3.3.1 Small Shape Clustering
+Phase 3.3.1 Small Shape Clustering | Checksum: 18fac0451
+
+Time (s): cpu = 00:01:09 ; elapsed = 00:00:31 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 9113 ; free virtual = 21162
+
+Phase 3.3.2 Flow Legalize Slice Clusters
+Phase 3.3.2 Flow Legalize Slice Clusters | Checksum: 1a928b273
+
+Time (s): cpu = 00:01:09 ; elapsed = 00:00:31 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 9086 ; free virtual = 21134
+
+Phase 3.3.3 Slice Area Swap
+
+Phase 3.3.3.1 Slice Area Swap Initial
+Phase 3.3.3.1 Slice Area Swap Initial | Checksum: 1bd7e21e4
+
+Time (s): cpu = 00:01:09 ; elapsed = 00:00:31 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 8986 ; free virtual = 21035
+Phase 3.3.3 Slice Area Swap | Checksum: 1bd7e21e4
+
+Time (s): cpu = 00:01:09 ; elapsed = 00:00:31 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 8951 ; free virtual = 21000
+Phase 3.3 Small Shape DP | Checksum: 1dd33a3b5
+
+Time (s): cpu = 00:01:10 ; elapsed = 00:00:32 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 8658 ; free virtual = 20707
+
+Phase 3.4 Re-assign LUT pins
+Phase 3.4 Re-assign LUT pins | Checksum: 1ab4fff4d
+
+Time (s): cpu = 00:01:10 ; elapsed = 00:00:32 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 8524 ; free virtual = 20573
+
+Phase 3.5 Pipeline Register Optimization
+Phase 3.5 Pipeline Register Optimization | Checksum: 19f92352b
+
+Time (s): cpu = 00:01:10 ; elapsed = 00:00:32 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 8476 ; free virtual = 20526
+Phase 3 Detail Placement | Checksum: 19f92352b
+
+Time (s): cpu = 00:01:10 ; elapsed = 00:00:32 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 8468 ; free virtual = 20518
+
+Phase 4 Post Placement Optimization and Clean-Up
+
+Phase 4.1 Post Commit Optimization
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+
+Phase 4.1.1 Post Placement Optimization
+Post Placement Optimization Initialization | Checksum: 240c13b83
+
+Phase 4.1.1.1 BUFG Insertion
+
+Starting Physical Synthesis Task
+
+Phase 1 Physical Synthesis Initialization
+INFO: [Physopt 32-721] Multithreading enabled for phys_opt_design using a maximum of 8 CPUs
+INFO: [Physopt 32-619] Estimated Timing Summary | WNS=2.917 | TNS=0.000 |
+Phase 1 Physical Synthesis Initialization | Checksum: 29b823297
+
+Time (s): cpu = 00:00:00.1 ; elapsed = 00:00:00.05 . Memory (MB): peak = 4462.434 ; gain = 0.000 ; free physical = 7059 ; free virtual = 19113
+INFO: [Place 46-56] BUFG insertion identified 0 candidate nets. Inserted BUFG: 0, Replicated BUFG Driver: 0, Skipped due to Placement/Routing Conflicts: 0, Skipped due to Timing Degradation: 0, Skipped due to Illegal Netlist: 0.
+Ending Physical Synthesis Task | Checksum: 23d2f2c12
+
+Time (s): cpu = 00:00:00.13 ; elapsed = 00:00:00.08 . Memory (MB): peak = 4462.434 ; gain = 0.000 ; free physical = 7059 ; free virtual = 19107
+Phase 4.1.1.1 BUFG Insertion | Checksum: 240c13b83
+
+Time (s): cpu = 00:01:12 ; elapsed = 00:00:33 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 7051 ; free virtual = 19099
+
+Phase 4.1.1.2 Post Placement Timing Optimization
+INFO: [Place 30-746] Post Placement Timing Summary WNS=2.917. For the most accurate timing information please run report_timing.
+Phase 4.1.1.2 Post Placement Timing Optimization | Checksum: 23c807781
+
+Time (s): cpu = 00:01:12 ; elapsed = 00:00:33 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 7049 ; free virtual = 19097
+
+Time (s): cpu = 00:01:12 ; elapsed = 00:00:33 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 7049 ; free virtual = 19097
+Phase 4.1 Post Commit Optimization | Checksum: 23c807781
+
+Time (s): cpu = 00:01:12 ; elapsed = 00:00:33 . Memory (MB): peak = 4462.434 ; gain = 658.500 ; free physical = 7049 ; free virtual = 19096
+
+Phase 4.2 Post Placement Cleanup
+Phase 4.2 Post Placement Cleanup | Checksum: 23c807781
+
+Time (s): cpu = 00:01:16 ; elapsed = 00:00:36 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6039 ; free virtual = 18088
+
+Phase 4.3 Placer Reporting
+
+Phase 4.3.1 Print Estimated Congestion
+INFO: [Place 30-612] Post-Placement Estimated Congestion 
+ ________________________________________________________________________
+|           | Global Congestion | Long Congestion   | Short Congestion  |
+| Direction | Region Size       | Region Size       | Region Size       |
+|___________|___________________|___________________|___________________|
+|      North|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|      South|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|       East|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|       West|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+
+Phase 4.3.1 Print Estimated Congestion | Checksum: 23c807781
+
+Time (s): cpu = 00:01:16 ; elapsed = 00:00:36 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6020 ; free virtual = 18069
+Phase 4.3 Placer Reporting | Checksum: 23c807781
+
+Time (s): cpu = 00:01:16 ; elapsed = 00:00:36 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6020 ; free virtual = 18069
+
+Phase 4.4 Final Placement Cleanup
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4543.434 ; gain = 0.000 ; free physical = 6012 ; free virtual = 18061
+
+Time (s): cpu = 00:01:16 ; elapsed = 00:00:36 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6012 ; free virtual = 18061
+Phase 4 Post Placement Optimization and Clean-Up | Checksum: 227bcca52
+
+Time (s): cpu = 00:01:16 ; elapsed = 00:00:36 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6012 ; free virtual = 18061
+Ending Placer Task | Checksum: 148cc81f8
+
+Time (s): cpu = 00:01:16 ; elapsed = 00:00:36 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6012 ; free virtual = 18061
+INFO: [Common 17-83] Releasing license: Implementation
+32 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+place_design completed successfully
+place_design: Time (s): cpu = 00:01:18 ; elapsed = 00:00:37 . Memory (MB): peak = 4543.434 ; gain = 739.500 ; free physical = 6155 ; free virtual = 18204
+# route_design
+Command: route_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+Running DRC as a precondition to command route_design
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+
+
+Starting Routing Task
+INFO: [Route 35-254] Multithreading enabled for route_design using a maximum of 8 CPUs
+
+Phase 1 Build RT Design
+Checksum: PlaceDB: 84de05d7 ConstDB: 0 ShapeSum: c3ee7c21 RouteDB: 0
+Nodegraph reading from file.  Time (s): cpu = 00:00:00.51 ; elapsed = 00:00:00.58 . Memory (MB): peak = 4543.434 ; gain = 0.000 ; free physical = 7342 ; free virtual = 19399
+WARNING: [Route 35-197] Clock port "ap_clk" does not have an associated HD.CLK_SRC. Without this constraint, timing analysis may not be accurate and upstream checks cannot be done to ensure correct clock placement.
+WARNING: [Route 35-198] Port "ap_rst_n" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "ap_rst_n". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "m_axis_0_tready" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "m_axis_0_tready". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tvalid" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tvalid". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[0]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[0]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[1]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[1]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[2]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[2]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[3]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[3]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[4]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[4]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[5]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[5]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[6]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[6]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[7]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[7]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[8]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[8]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[9]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[9]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+Post Restoration Checksum: NetGraph: 247ab393 NumContArr: 7f01339f Constraints: 0 Timing: 0
+Phase 1 Build RT Design | Checksum: a37be732
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 4543.434 ; gain = 0.000 ; free physical = 6129 ; free virtual = 18195
+
+Phase 2 Router Initialization
+
+Phase 2.1 Fix Topology Constraints
+Phase 2.1 Fix Topology Constraints | Checksum: a37be732
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 4543.434 ; gain = 0.000 ; free physical = 6103 ; free virtual = 18169
+
+Phase 2.2 Pre Route Cleanup
+Phase 2.2 Pre Route Cleanup | Checksum: a37be732
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 4543.434 ; gain = 0.000 ; free physical = 6101 ; free virtual = 18166
+
+Phase 2.3 Global Clock Net Routing
+Phase 2.3 Global Clock Net Routing | Checksum: a37be732
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:04 . Memory (MB): peak = 4603.582 ; gain = 60.148 ; free physical = 5878 ; free virtual = 17946
+
+Phase 2.4 Update Timing
+Phase 2.4 Update Timing | Checksum: 153aa001a
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:04 . Memory (MB): peak = 4603.582 ; gain = 60.148 ; free physical = 5811 ; free virtual = 17877
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=3.050  | TNS=0.000  | WHS=-0.012 | THS=-0.289 |
+
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 0 %
+  Global Horizontal Routing Utilization  = 0 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 3935
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 3507
+  Number of Partially Routed Nets     = 428
+  Number of Node Overlaps             = 0
+
+Phase 2 Router Initialization | Checksum: dcf31bcd
+
+Time (s): cpu = 00:00:06 ; elapsed = 00:00:05 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 5643 ; free virtual = 17713
+
+Phase 3 Initial Routing
+
+Phase 3.1 Global Routing
+Phase 3.1 Global Routing | Checksum: dcf31bcd
+
+Time (s): cpu = 00:00:06 ; elapsed = 00:00:05 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 5643 ; free virtual = 17715
+Phase 3 Initial Routing | Checksum: 19da9c0ed
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 5574 ; free virtual = 17646
+
+Phase 4 Rip-up And Reroute
+
+Phase 4.1 Global Iteration 0
+ Number of Nodes with overlaps = 369
+ Number of Nodes with overlaps = 5
+ Number of Nodes with overlaps = 0
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=2.562  | TNS=0.000  | WHS=0.010  | THS=0.000  |
+
+Phase 4.1 Global Iteration 0 | Checksum: 18b1c0a24
+
+Time (s): cpu = 00:00:09 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6497 ; free virtual = 18572
+
+Phase 4.2 Additional Iteration for Hold
+Phase 4.2 Additional Iteration for Hold | Checksum: a3f560c9
+
+Time (s): cpu = 00:00:09 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6611 ; free virtual = 18686
+Phase 4 Rip-up And Reroute | Checksum: a3f560c9
+
+Time (s): cpu = 00:00:09 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6693 ; free virtual = 18768
+
+Phase 5 Delay and Skew Optimization
+
+Phase 5.1 Delay CleanUp
+Phase 5.1 Delay CleanUp | Checksum: a3f560c9
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6904 ; free virtual = 18979
+
+Phase 5.2 Clock Skew Optimization
+Phase 5.2 Clock Skew Optimization | Checksum: a3f560c9
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6989 ; free virtual = 19064
+Phase 5 Delay and Skew Optimization | Checksum: a3f560c9
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 7013 ; free virtual = 19088
+
+Phase 6 Post Hold Fix
+
+Phase 6.1 Hold Fix Iter
+
+Phase 6.1.1 Update Timing
+Phase 6.1.1 Update Timing | Checksum: 1202858ed
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:06 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6852 ; free virtual = 18925
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=2.562  | TNS=0.000  | WHS=0.010  | THS=0.000  |
+
+Phase 6.1 Hold Fix Iter | Checksum: 1202858ed
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6872 ; free virtual = 18945
+Phase 6 Post Hold Fix | Checksum: 1202858ed
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6880 ; free virtual = 18952
+
+Phase 7 Route finalize
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 0.109181 %
+  Global Horizontal Routing Utilization  = 0.150104 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 0
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 0
+  Number of Partially Routed Nets     = 0
+  Number of Node Overlaps             = 0
+
+Phase 7 Route finalize | Checksum: d7595f74
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6966 ; free virtual = 19038
+
+Phase 8 Verifying routed nets
+
+ Verification completed successfully
+Phase 8 Verifying routed nets | Checksum: d7595f74
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4607.379 ; gain = 63.945 ; free physical = 6990 ; free virtual = 19063
+
+Phase 9 Depositing Routes
+Phase 9 Depositing Routes | Checksum: d7595f74
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4623.387 ; gain = 79.953 ; free physical = 7225 ; free virtual = 19297
+
+Phase 10 Resolve XTalk
+Phase 10 Resolve XTalk | Checksum: d7595f74
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4623.387 ; gain = 79.953 ; free physical = 7266 ; free virtual = 19339
+
+Phase 11 Post Router Timing
+INFO: [Route 35-57] Estimated Timing Summary | WNS=2.562  | TNS=0.000  | WHS=0.010  | THS=0.000  |
+
+INFO: [Route 35-327] The final timing numbers are based on the router estimated timing analysis. For a complete and accurate timing signoff, please run report_timing_summary.
+Phase 11 Post Router Timing | Checksum: d7595f74
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4623.387 ; gain = 79.953 ; free physical = 7442 ; free virtual = 19515
+INFO: [Route 35-16] Router Completed Successfully
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:07 . Memory (MB): peak = 4623.387 ; gain = 79.953 ; free physical = 7570 ; free virtual = 19643
+
+Routing Is Done.
+INFO: [Common 17-83] Releasing license: Implementation
+12 Infos, 14 Warnings, 0 Critical Warnings and 0 Errors encountered.
+route_design completed successfully
+route_design: Time (s): cpu = 00:00:12 ; elapsed = 00:00:07 . Memory (MB): peak = 4623.387 ; gain = 79.953 ; free physical = 7583 ; free virtual = 19655
+# report_utilization -file "/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/ooc_utilization.rpt"
+# report_timing_summary -file "/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/ooc_timing.rpt"
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Temperature grade: E, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "ap_clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+# report_power -file "/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/ooc_power.rpt"
+Command: report_power -file /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/ooc_power.rpt
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+0 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+# set fp [open "/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/ooc_metadata.txt" w]
+# puts $fp "clk_period_ns=5.0"
+# puts $fp "vivado_version=[version -short]"
+# close $fp
+# write_checkpoint -force /mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_design_routed.dcp
+INFO: [Timing 38-480] Writing timing data to binary archive.
+Writing XDEF routing.
+Writing XDEF routing logical nets.
+Writing XDEF routing special nets.
+Write XDEF Complete: Time (s): cpu = 00:00:00.53 ; elapsed = 00:00:00.27 . Memory (MB): peak = 4655.402 ; gain = 0.000 ; free physical = 7359 ; free virtual = 19445
+INFO: [Common 17-1381] The checkpoint '/mnt/data6/finn_plus_work/accuracy/unsw/build_1of4/FINN_TMP/vivado_stitch_proj_r3rcskq1/finn_design_routed.dcp' has been generated.
+# close_project
+INFO: [Common 17-206] Exiting Vivado at Mon Dec  7 15:22:58 2026...

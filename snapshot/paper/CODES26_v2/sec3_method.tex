@@ -1,0 +1,246 @@
+\section{Methodology and Design}
+\label{sec:method}
+\subsection{Overall Methodology}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig2_flow.pdf}
+\caption{FlowSparse work flow: an end-to-end generation flow for sparse dataflow accelerators. Starting
+from mixed-precision quantised sparse models, it conducts multi-stage folding configuration and
+multi-granularity sparsity analysis to assign appropriate folding strategies and sparse implementation
+modes, thereby efficiently identifying and exploiting hardware-usable sparsity and producing
+synthesizable hardware implementations together with the corresponding driver software.
+\draftnote{Labels of panels (b), (e), (f) still show the SSR-MVAU and tile sparsity of the previous design;
+redraw with N:M-MVAU, lane-aligned N:M check and the fused LUTsp graph.}}
+\label{fig:flow}
+\end{figure*}
+
+A typical end-to-end deep learning neural network accelerator generation framework like FINN
+\cite{umuroglu2017finn,blott2018finnr} includes quantised model training, transformation into an IR,
+compilation and mapping to hardware, and deployment on the target platform. It only supports
+throughput-driven pipeline balancing, which often leads to resource violation and missed sparsity
+benefits. We enhance the conventional flow by introducing pruning-aware IR optimisation and
+multi-granularity sparsity analysis. The overall framework is illustrated in Fig.~\ref{fig:flow}. Given a
+QONNX model from Brevitas after quantisation-aware training and pruning, we first perform fine-grained
+sparsity analysis on MVAUs to characterise the distribution of nonzero weights and identify the
+exploitable sparsity patterns under the current parallelisation configuration.
+
+Resource and sparsity-aware folding optimisation first performs prefolding and second relaxation with
+targeted throughput to obtain an initial parallelisation configuration that satisfies the performance
+constraint. Sparsity not only changes the amount of effective computation but also affects resource
+utilisation, critical-path, timing behaviour, and the distribution of performance bottlenecks. Instead of
+FINN's throughput-oriented only strategy, FlowSparse incorporates both resource constraints and sparsity
+information into the optimisation process, jointly balancing throughput, resource budget, and the benefits
+of sparsity exploitation. The bottleneck elimination progressively removes performance bottlenecks by
+further adjusting layer-wise folding and sparsity exploitation modes.
+
+For hardware mapping, FlowSparse selects a different MVAU implementation for each layer according to its
+folding and its sparsity pattern. Specifically, it supports three implementation modes: LUTsp-MVAU,
+N:M-MVAU, and Dense-MVAU. LUTsp-MVAU embeds the weights of a fully unfolded layer into an adder graph, so
+that zero-valued weights, whatever their positions, are eliminated at the hardware level and the
+unstructured sparsity of the model turns into tangible logic resource savings; adjacent LUTsp layers are
+further fused into one pipelined graph, which removes the FIFOs between them. Folded layers cannot remove
+multipliers for irregular zeros, so they are pruned with a lane-aligned N:M pattern, and N:M-MVAU executes
+only the kept weights. Dense-MVAU is adopted to avoid unnecessary implementation complexity when sparsity
+cannot provide effective gains. By
+employing a heterogeneous pipelined architecture composed of multiple computing units, FlowSparse can
+better match the sparsity modes of each layer, thereby jointly improving performance and resource
+efficiency at the system level.
+
+As an end-to-end deployment framework, FlowSparse fully automates the integration of sparsity throughout
+the deployment pipeline. This automation encompasses not only the selection of folding and sparsity
+strategies at the IR level, but also the generation and assembly of the corresponding RTL/HLS
+implementations, ultimately producing deployable bitstreams together with the associated runtime drivers.
+Furthermore, folded dense and N:M layers keep their weights in decoupled memories, which keeps the
+deployment flexible. In the following sections, we will introduce the key components in our end-to-end
+tool: the pipeline-friendly sparse computing engine N:M-MVAU for folded layers, the resource-level pruning
+utilisation unit LUTsp-MVAU, the fusion of unrolled layers that eliminates their FIFOs together with its
+arithmetic optimisations, the sparsity-aware selection of implementation modes, and the training front
+end.
+
+\subsection{N:M-MVAU for Folded Layers}
+\label{sec:nm}
+Most computations in neural networks are general matrix-matrix multiply (GEMM). A GEMM can be decomposed
+into multiple matrix--vector (MV) products followed by a non-linear activation, forming a matrix--vector
+activation unit (MVAU). In dataflow accelerators, to increase the parallelism of such operations, it is
+common to combine pipelining with multiple processing elements (PEs) each supporting single-instruction
+multiple-data (SIMD) execution. In each clock cycle, the unit can process a tile of MAC operations of
+size $T = \mathrm{SIMD} \times \mathrm{PE}$, and the input vector arrives as a stream of words of SIMD
+elements. Input $c$ therefore always meets the multiplier of lane $c \bmod \mathrm{SIMD}$.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_nm.pdf}
+\caption{Lane-aligned N:M sparsity in N:M-MVAU. (a) Every output keeps $N$ of every $M$ inputs that share a
+SIMD lane. (b) With an unstructured mask of the same density the busiest (row, lane) slot sets the number of
+beats and the other slots idle; with the lane-aligned pattern every slot carries the same work. (c) Since
+all slots advance through the groups in step, a kept weight stores its position inside its group instead of
+the index of its input word.}
+\label{fig:nm}
+\end{figure*}
+
+A sparse folded unit stores, for every pair of PE and SIMD lane (a \textit{slot}), only the nonzero
+weights of that slot together with an index that tells which buffered input word the weight belongs to,
+and it consumes them in \textit{beats}, one weight per slot and cycle. The number of beats per vector is
+set by the busiest slot. Under unstructured pruning the zeros fall unevenly on the slots
+(Fig.~\ref{fig:nm}(b)), so the remaining slots idle and, in addition, every weight carries an index of
+$\log_2$ of the number of input words. On random masks the slots are filled only 30--80\%, and on our
+single-layer benchmarks the folded unit saves resources only above about 90\% sparsity. Unstructured
+sparsity is therefore not exploited in folded layers.
+
+Instead, folded layers are pruned with a \textit{lane-aligned N:M} pattern (Fig.~\ref{fig:nm}(a)): for every
+output, the inputs that share a lane, $l, l+S, l+2S, \ldots$, are grouped by $M$, and $N$ weights are kept
+in every group, where $S$ is the largest SIMD factor considered for the layer. Every slot then holds exactly
+the same number of weights, for every SIMD factor that divides $S$, so N:M-MVAU is fully occupied and the
+number of beats is $N/M$ of the dense cycle count. Unlike the conventional N:M pattern, which groups
+adjacent inputs and therefore leaves the per-lane load as uneven as an unstructured mask, the grouping
+follows the hardware, and $M$ can be as large as the number of input words of a lane, which leaves the
+training almost as free as unstructured pruning.
+
+The pattern also shortens the indices. Because all slots advance through the groups in step, the group
+number is a counter shared by the whole unit, and a weight stores only its position inside its group,
+$\log_2 M$ bits instead of $\log_2$ of the number of input words (Fig.~\ref{fig:nm}(c)). The input words of
+a group window are buffered and addressed by the concatenation of window and position, which needs neither
+adders nor wide index streams. The window, i.e.\ how many groups share one buffer, is chosen per layer as
+the one with the fewest weight-memory bits within the beat budget of the target throughput. As in the
+dense unit, the weights are kept in a decoupled memory and the activation is applied by the following
+threshold stage, so N:M-MVAU is a drop-in replacement of the dense MVAU in the pipeline.
+
+\subsection{LUT Sparse Unit}
+\label{sec:lutsp}
+In the weight-decoupled mode, the time-multiplexed use of PEs and SIMD lanes makes it difficult to exploit
+weight sparsity at the physical resource level. Although zero-valued weights reduce the number of
+effective arithmetic operations, the underlying hardware structure is still provisioned according to the
+scheduled parallelism, and thus, much of the computation fabric remains allocated regardless of the actual
+sparsity pattern.
+
+By contrast, for fully unfolded layers with weight embedding, weights are directly absorbed into the PE
+logic during synthesis. In this case, each multiplication--accumulation path is statically mapped to
+dedicated hardware resources. When a weight is zero, the corresponding arithmetic branch becomes redundant
+and can be removed entirely. Therefore, under a fully unrolled and embedded implementation, sparse MACs can
+translate weight sparsity, structured or not, into true hardware-level sparsity, where zero-weight
+operations do not consume LUTs, DSPs, or associated routing resources. This effect can substantially
+reduce area and power consumption, and may also shorten critical paths by simplifying the generated logic.
+
+LUTsp-MVAU realises such a layer as a constant-coefficient adder graph built by the distributed-arithmetic
+solver of da4ml \cite{sun2025da4ml}, which shares partial sums between outputs instead of instantiating one
+multiplier per weight. The number of adder bits of the solved graph is also the cost estimate of the
+layer: on six single-layer implementations it lies within 0.86--1.11$\times$ of the LUTs after place and
+route. However, aggressively combining full unrolling with pruning does not always improve implementation
+efficiency: full unrolling exposes all parallel computation paths, so the resource savings obtained from
+pruning may not be sufficient to compensate for it. LUT-sparse units are therefore enabled only when their
+estimated cost is lower than that of the folded alternatives at the required throughput
+(Section~\ref{sec:dse}).
+
+\subsection{Layer Fusion and Arithmetic Optimisation}
+\label{sec:fusion}
+In a dataflow accelerator every layer and every activation is a separate streaming node with its own input
+and output registers, elastic buffers, and a FIFO on every edge. For an unrolled network this structure
+dominates the latency: in a four-layer MLP of the JSC size, only 10 of the 52 cycles from input to output
+are arithmetic, 16 are spent in FIFOs, 8 in the output queues of the layers, and 18 in the three threshold
+nodes, which compare the accumulator with one threshold per output bit (Fig.~\ref{fig:fifo}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_fifo.pdf}
+\caption{Latency of two unrolled four-layer MLPs (A: 2-bit, B: 4-bit weights and activations) as a chain
+of dataflow nodes and after fusion into one adder graph (post-route, ZCU104, 5\,ns target).}
+\label{fig:fifo}
+\end{figure}
+
+FlowSparse therefore fuses every run of adjacent LUTsp layers, together with their activations, into one
+node. The layers are traced into a single combinational graph over fixed-point values, the graph is
+optimised as a whole, and it is pipelined by a given number of stages or a given delay per stage, with one
+stream interface around it. No FIFO, queue or handshake remains between the layers, and the fused design is
+bit-exact with the chain of layers. On top of the per-layer solver of da4ml, the whole-graph view allows
+four arithmetic optimisations:
+\begin{itemize}
+\item \textit{Activations as bit slices.} When the thresholds of an activation are equally spaced with a
+power-of-two step, which is the case for models trained with fixed-point or HGQ quantisers, the activation
+is a shift, a rounding and a saturation, i.e.\ wiring and a clamp, instead of a comparator per threshold.
+Arbitrary thresholds fall back to comparators whose thermometer code is encoded by logic.
+\item \textit{Constant and dead-neuron elimination.} Constants are propagated through the activations, and
+every neuron whose output is constant or not used by the next layer is removed together with its inputs.
+In the pretrained UNSW-NB15 MLP only 39, 27 and 25 of the 64 neurons of its three hidden layers contribute
+to the output; a chain of separate nodes builds all of them.
+\item \textit{Generator selection by precision.} For ternary and 2-bit weights, constant-weight logic left to
+the synthesis tool is smaller than the adder graph; for wider and per-weight-precision weights the adder
+graph is smaller (Section~\ref{sec:exp-fusion}). The fused node chooses the generator by the weight
+precision.
+\item \textit{Pipelining across layers.} Pipeline registers are placed on the critical path of the whole
+graph rather than at layer boundaries, so the number of stages follows the clock target instead of the
+number of layers.
+\end{itemize}
+\draftnote{Fusion and the four optimisations are implemented on top of the framework's adder-graph
+generator but are not yet a build step of the flow; the results of Section~\ref{sec:experiments} are
+obtained with that implementation.}
+
+\subsection{Sparsity-Aware Mode Selection}
+\label{sec:dse}
+Latency and throughput in parallel QNN accelerators are typically determined by the slowest layer in the
+pipeline. In conventional dense designs, this bottleneck is mitigated by adjusting inter-layer
+parallelism, usually through different PE and SIMD configurations, so as to balance latency against
+resource consumption. We follow the same principle, but extend the optimisation space to explicitly
+include sparsity-aware execution, such that folding decisions and sparse implementation modes are chosen
+together.
+
+\begin{algorithm}[!t]
+\caption{Sparsity-aware mode selection at a throughput target}
+\label{alg:select}
+\KwInput{Model $\mathcal{M}$, cycles per frame $T$, patterns $\mathbf{P} = [p_1, \ldots, p_L]$}
+\KwOutput{$\mathbf{F}$, $\mathbf{D}$, $\mathbf{R}$, $\mathbf{L}$, and $R_{\mathrm{tot}}$}
+$\mathbf{F} \leftarrow \mathrm{Auto\_Folding}(\mathcal{M}, T)$\;
+\For{$i \leftarrow 1$ \KwTo $L$}{
+  $d_i \leftarrow \mathrm{Dense}$, \quad $R_i \leftarrow E_r(i, f_i, \mathrm{Dense})$\;
+  \If{$p_i$ \textnormal{is lane-aligned N:M}}{
+    $(f'_i, w_i) \leftarrow \mathrm{FoldNM}(i, T)$ \tcp*{beats $\leq T$, cheapest window}
+    $\hat{R}_i \leftarrow E_r(i, f'_i, \mathrm{NM}, w_i)$\;
+    \lIf{$\hat{R}_i < R_i$}{$f_i \leftarrow f'_i$, $d_i \leftarrow \mathrm{NM}$, $R_i \leftarrow \hat{R}_i$}
+  }
+  \If{$\mathrm{nnz}_i \leq n_{\max}$ \textbf{and} $T < T_{\mathrm{DA}}$}{
+    $\tilde{R}_i \leftarrow E_r^{\mathrm{DA}}(i)$ \tcp*{adder bits of the solved graph}
+    \lIf{$\tilde{R}_i < R_i$}{$f_i \leftarrow 0$, $d_i \leftarrow \mathrm{LUTsp}$, $R_i \leftarrow \tilde{R}_i$}
+  }
+  $L_i \leftarrow E_l(i, f_i, d_i)$\;
+}
+$\mathrm{FuseRuns}(\mathbf{D})$ \tcp*{Section~\ref{sec:fusion}}
+$R_{\mathrm{tot}} \leftarrow \sum_{i=1}^{L} R_i$\;
+\Return{$\mathbf{F}, \mathbf{D}, \mathbf{R}, \mathbf{L}, R_{\mathrm{tot}}$}\;
+\end{algorithm}
+
+For every layer $i$, $f_i$ denotes the folding, $d_i \in \{\mathrm{Dense}, \mathrm{NM}, \mathrm{LUTsp}\}$
+the execution mode, and $R_i$ and $L_i$ the estimated resources and latency; $\mathbf{F}$, $\mathbf{D}$,
+$\mathbf{R}$ and $\mathbf{L}$ are the corresponding vectors. $\mathrm{Auto\_Folding}$ refers to the
+throughput-oriented pre-folding and relaxation of the original flow, and $E_r$ and $E_l$ are the resource
+and latency estimators of the layers, extended to N:M-MVAU and LUTsp-MVAU. Resources of different kinds are
+compared in LUT equivalents, with a block RAM and a DSP block converted at fixed rates.
+
+Algorithm~\ref{alg:select} starts from the dense folding of the original flow, which distributes
+parallelism across layers to avoid pipeline imbalance, and then examines each layer. A layer that carries a
+lane-aligned N:M pattern is refolded for N:M-MVAU: it needs only $N/M$ of the beats, so the same throughput
+is reached with fewer PEs and lanes, and the window of the short indices is chosen as described in
+Section~\ref{sec:nm}. The mode is kept only if its estimated cost is lower. A layer whose nonzeros stay
+within the limit of the solver and whose throughput target leaves little room for folding is then priced as
+an unrolled adder graph, again kept only if cheaper. Finally, runs of adjacent LUTsp layers are fused.
+Because each decision compares estimated costs at the same throughput, the final accelerator contains only
+hardware-usable sparsity: dense layers where sparsity would not pay off, N:M-MVAU where the pattern saves
+memory and multipliers, and fused adder graphs where the throughput calls for unrolling.
+\draftnote{The resource-budget-driven refinement of the previous draft (former Algorithm~2) is not part of
+the current flow and has been removed; decide whether to implement it.}
+
+\subsection{Training Front End}
+\label{sec:training}
+The two sparse modes ask different things of the model. Unrolled layers profit from a precision per
+weight, because every bit of every weight becomes adder logic and a weight of zero width disappears. Their
+models are trained with HGQ \cite{sun2024hgq}, which learns a bit width per weight and per activation, or
+with fixed-point quantisation-aware training and magnitude pruning. For a streaming implementation the
+cost term of the training has to follow the implementation of each layer: a convolution is counted as one
+kernel instance instead of once per output position, and unrolled layers are weighted against folded ones,
+whose cost is memory rather than adders. Folded layers keep one bit width per layer and the lane-aligned
+N:M pattern, which is applied as a mask during training. A model that is only available as an exported
+QONNX graph can be fine-tuned to the pattern as well: the graph is executed as a PyTorch module in which
+the quantisers keep their exported scales, zero points and bit widths and pass the gradient straight
+through the rounding, and only the float weights in front of the weight quantisers, the biases and the
+batch-norm parameters are trained, under the fixed mask and with distillation from the dense model. The
+trained values are written back into the same initialisers, so that the graph, and the accelerator the
+flow builds from it, keeps its structure.

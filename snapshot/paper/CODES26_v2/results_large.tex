@@ -1,0 +1,100 @@
+% Results of the large networks for Table V. Blue = estimate of the flow, red = not available yet.
+% ResNet-18, MobileNet-V1 and the transformer: post-place-and-route results of the U55C builds (2026-12-05 to 12-07),
+% /mnt/data6/finn_plus_work/paper_builds/{r18_dense,r18_dense_rtl,r18_1of4,mnv1_dense,mnv1_1of4}.
+% f = Fmax after place and route at a 5 ns target, 1/(5 ns - WNS).
+% FPS and latency = frame interval and first-frame latency in cycles from the RTL simulation of the whole
+% design (FIFO sizing, final run, 5 frames), divided by f. Power = Vivado total on-chip power, routed.
+% BRAM in RAMB18 (RAMB36 x 2 + RAMB18); URAMs (all in the deep FIFOs) are given in a footnote.
+%
+% ResNet-18 (CIFAR-100, W3A3), target 500 FPS, Alveo U55C
+% Accuracy: qonnx execution on the 10,000 test images (/mnt/data6/finn_plus_work/accuracy): dense 70.85,
+% 1:4 fine-tuned 30 epochs at graph level 73.44 (not fine-tuned 4.9), dense fine-tuned the same way 74.34; 1:8 fine-tuned 71.88
+% FINN+ default: HLS matrix unit (3-bit layers); interval 393,221, latency 1,299,807 cycles, 69 URAM
+\newcommand{\RhAcc}{70.85}
+\newcommand{\RhF}{212}
+\newcommand{\RhLat}{6.13\,ms}
+\newcommand{\RhFps}{540}
+\newcommand{\RhPow}{10.0}
+\newcommand{\RhLut}{84,376}
+\newcommand{\RhFf}{143,123}
+\newcommand{\RhBram}{2,808}
+\newcommand{\RhDsp}{15}
+% FINN+ with the RTL matrix unit forced (specialize_layers_config_file); interval 393,216, latency 1,299,951, 69 URAM
+\newcommand{\RdAcc}{70.85}
+\newcommand{\RdF}{242}
+\newcommand{\RdLat}{5.37\,ms}
+\newcommand{\RdFps}{615}
+\newcommand{\RdPow}{9.54}
+\newcommand{\RdLut}{50,223}
+\newcommand{\RdFf}{59,577}
+\newcommand{\RdBram}{2,815}
+\newcommand{\RdDsp}{387}
+% Lane-aligned 1:4 with short indices, built from the fine-tuned model whose accuracy is given (r18_1of4_ft, 2026-12-08;
+% OOC synthesis resumed from the stitched IP after 4 IP runs failed on a full disk): interval 393,216, latency 1,257,904
+% cycles, 68 URAM. Built from the pruned weights before fine-tuning (r18_1of4): 42,517 LUT, 31,304 FF, 1,120 BRAM18,
+% 15 DSP, 256 MHz, latency 1,262,328, 5.96 W.
+\newcommand{\RsAcc}{73.44$^{g}$}
+\newcommand{\RsF}{271}
+\newcommand{\RsLat}{4.63\,ms}
+\newcommand{\RsFps}{690}
+\newcommand{\RsPow}{6.00}
+\newcommand{\RsLut}{\textbf{42,800}}
+\newcommand{\RsFf}{\textbf{31,125}}
+\newcommand{\RsBram}{\textbf{1,151}}
+\newcommand{\RsDsp}{\textbf{15}}
+% Transformer encoder (RadioML), target 97.6k FPS, ZCU104 (xczu7ev), 2026-12-08, /mnt/data6/finn_plus_work/pareto/rml/build_{dense,1of4}
+% Complete FINN+ flow incl. FIFO sizing by simulation; OOC synthesis resumed from the stitched IP on run/paper-rml2 (fifo.sv fix).
+% Interval 2,304 cycles in both (estimate 2,048), latency 7,043 / 7,035 cycles; 1 URAM each (deep FIFO).
+% Node-by-node RTL verification: outputs within 1-2 LSB of the output quantizer, same argmax (mean abs 0.026 / 0.019).
+% Accuracy (/mnt/data6/finn_plus_work/accuracy/rml): evaluation split of finn-transformers (SNR >= -6 dB, 80/10/10 seed 12,
+% 186,778 frames, labels equal to its classes.csv), PyTorch fp32. Dense 71.31 (its accuracy.yaml says 70.76, from another
+% environment: only 92.65% of its predictions in classes.csv agree with this one; the QONNX export agrees 100% here).
+% 1:4 without retraining 10.72. Fine-tuned (ft3_1of4_lr5e-4, 2026-12-08): 40 epochs, Adam OneCycle peak lr 5e-4, wd 1e-5, KD 0.5
+% from the dense model, 16 activation scales frozen (trained scales hit exact rounding ties at Round_2, see
+% dev_notes/finn_plus_issue_drafts.md #15): 66.76 (valid 66.30); lr 2e-4: 66.05. Per SNR from 12 dB: 78.8-79.9 (dense 83.9-84.8).
+% Same recipe: dense control 70.37 (ft3_dense_lr5e-4, 82.7-83.7 from 12 dB); 2:4 69.29 (ft3_2of4_lr5e-4, 36.80 before
+% fine-tuning, 81.5-82.8 from 12 dB); 2:8 66.64 (ft3_2of8_lr5e-4, 13.04 before fine-tuning, 78.7-79.7 from 12 dB).
+% 1:4 hardware row built from the fine-tuned weights (pareto/rml/build_1of4_ft, 2026-12-08, export checked on 2000 frames:
+% 100% same class as PyTorch): WNS 0.409 ns at 5 ns, interval 2,304 and latency 7,035 cycles as before; 108,644 LUT,
+% 103,777 FF, 319 BRAM18, 156 DSP, 1 URAM, 4.671 W. The build from the weights before fine-tuning (build_1of4) gave
+% 109,381 LUT, 104,452 FF, WNS 0.732 (234.3 MHz), 4.711 W: same netlist structure, the Fmax differs by place and route.
+\newcommand{\TPlat}{ZCU-104$^{e}$}
+\newcommand{\TdAcc}{71.31}
+\newcommand{\TdF}{218}
+\newcommand{\TdLat}{32.3\,$\mu$s}
+\newcommand{\TdFps}{94.6\,k}
+\newcommand{\TdPow}{8.86}
+\newcommand{\TdLut}{138,430}
+\newcommand{\TdFf}{179,179}
+\newcommand{\TdBram}{553}
+\newcommand{\TdDsp}{1,212}
+\newcommand{\TsAcc}{66.76}
+\newcommand{\TsF}{218}
+\newcommand{\TsLat}{32.3\,$\mu$s}
+\newcommand{\TsFps}{94.5\,k}
+\newcommand{\TsPow}{\textbf{4.67}}
+\newcommand{\TsLut}{\textbf{108,644}}
+\newcommand{\TsFf}{\textbf{103,777}}
+\newcommand{\TsBram}{\textbf{319}}
+\newcommand{\TsDsp}{\textbf{156}}
+% MobileNet-V1 (ImageNet, W4A4), target 500 FPS, Alveo U55C
+% FINN+ default (RTL matrix unit for 4-bit layers); interval 394,914, latency 901,923 cycles, 30 URAM
+\newcommand{\MdAcc}{70.4}
+\newcommand{\MdF}{225}
+\newcommand{\MdLat}{4.01\,ms}
+\newcommand{\MdFps}{570}
+\newcommand{\MdPow}{9.42}
+\newcommand{\MdLut}{111,156}
+\newcommand{\MdFf}{111,197}
+\newcommand{\MdBram}{1,196}
+\newcommand{\MdDsp}{761}
+% Lane-aligned 1:4 with short indices; interval 394,914, latency 678,295, 30 URAM
+\newcommand{\MsAcc}{\tbd{--}}
+\newcommand{\MsF}{235}
+\newcommand{\MsLat}{2.89\,ms}
+\newcommand{\MsFps}{595}
+\newcommand{\MsPow}{6.31}
+\newcommand{\MsLut}{\textbf{90,505}}
+\newcommand{\MsFf}{\textbf{59,424}}
+\newcommand{\MsBram}{\textbf{573}}
+\newcommand{\MsDsp}{117}

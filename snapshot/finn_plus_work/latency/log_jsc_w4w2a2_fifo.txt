@@ -1,0 +1,50 @@
+STATUS: Starting FINN build with config build_jsc_w4w2a2_fifo.yaml and model 
+jsc_w4w2a2.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/latency/tmp_jsc_w4w2a2_fifo
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/prj/finn_cli_fork/src/finn/interface/external_dependencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+WARNING: Skipping dependency updates! (Outdated dependencies: )
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_fifo
+─ Running FINN with config build_jsc_w4w2a2_fifo.yaml on model jsc_w4w2a2.onnx ─
+[2026-12-03 17:33:57] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/latency/tmp_jsc_w4w2a2_fifo
+[2026-12-03 17:33:57] Final outputs will be generated in /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_fifo
+[2026-12-03 17:33:57] Build log is at /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_fifo/build_dataflow.log
+[2026-12-03 17:33:57] Building dataflow accelerator from /mnt/data6/finn_plus_work/latency/jsc_w4w2a2.onnx
+[2026-12-03 17:33:57] Running step: step_qonnx_to_finn [1/21]
+[2026-12-03 17:33:57] Running step: step_tidy_up [2/21]
+[2026-12-03 17:33:57] Running step: step_streamline [3/21]
+[2026-12-03 17:33:57] Running step: step_convert_to_hw [4/21]
+[2026-12-03 17:33:57] Converting high-bitwidth quantization as requant...
+[2026-12-03 17:33:57] Converting threshold layers (standalone)...
+[2026-12-03 17:33:57] Converting quantized matmul layers...
+[2026-12-03 17:33:57] Converting elementwise binary operations...
+[2026-12-03 17:33:57] Checking for graph forks (duplicate streams)...
+[2026-12-03 17:33:57] Running step: step_minimize_bit_width_initial [5/21]
+[2026-12-03 17:33:57] Running step: step_create_dataflow_partition [6/21]
+[2026-12-03 17:33:57] Running step: step_specialize_layers [7/21]
+[2026-12-03 17:33:57] Running step: step_target_fps_parallelization [8/21]
+[2026-12-03 17:33:58] Running step: step_apply_folding_config [9/21]
+[2026-12-03 17:33:58] Running step: step_minimize_bit_width [10/21]
+[2026-12-03 17:33:58] Running step: step_transpose_decomposition [11/21]
+[2026-12-03 17:33:58] Running step: step_generate_estimate_reports [12/21]
+[2026-12-03 17:33:58] Running step: step_assign_ddr_weight_offsets [13/21]
+[2026-12-03 17:33:58] Running step: step_generate_hardware [14/21]
+[2026-12-03 17:52:42] Running step: step_create_stitched_ip [15/21]
+[2026-12-03 17:54:06] Running step: step_measure_rtlsim_performance [16/21]
+[2026-12-03 17:54:06] Running step: step_out_of_context_synthesis [17/21]
+[2026-12-03 17:54:06] Running step: step_prepare_synthesis [18/21]
+[2026-12-03 17:54:06] Running step: step_synthesize_bitfile [19/21]
+[2026-12-03 17:54:06] Running step: step_make_driver [20/21]
+[2026-12-03 17:54:06] Running step: step_deployment_package [21/21]
+exit 0

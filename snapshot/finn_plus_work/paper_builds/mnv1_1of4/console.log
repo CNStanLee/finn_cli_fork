@@ -1,0 +1,40 @@
+STATUS: Starting FINN build with config build.yaml and model 
+mobilenetv1_1of4.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/paper_builds/mnv1_1of4/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/paper-run2/src/finn/interface/external_depen
+dencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/paper_builds/mnv1_1of4/output
+────── Running FINN with config build.yaml on model mobilenetv1_1of4.onnx ──────
+[2026-12-06 14:20:13] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/mnv1_1of4/FINN_TMP
+[2026-12-06 14:20:13] Final outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/mnv1_1of4/output
+[2026-12-06 14:20:13] Build log is at /mnt/data6/finn_plus_work/paper_builds/mnv1_1of4/output/build_dataflow.log
+[2026-12-06 14:20:13] Building dataflow accelerator from /mnt/data6/finn_plus_work/pareto/check/mobilenetv1_1of4.onnx
+[2026-12-06 14:20:13] Running step: step_mobilenet_streamline [1/13]
+[2026-12-06 14:20:24] Running step: step_mobilenet_lower_convs [2/13]
+[2026-12-06 14:20:25] Running step: step_mobilenet_convert_to_hw_layers_separate_th [3/13]
+[2026-12-06 14:20:27] Running step: step_minimize_bit_width_initial [4/13]
+[2026-12-06 14:20:28] Running step: step_create_dataflow_partition [5/13]
+[2026-12-06 14:20:28] Running step: step_specialize_layers [6/13]
+[2026-12-06 14:20:28] Running step: step_target_fps_parallelization [7/13]
+[2026-12-06 14:20:30] Running step: step_apply_folding_config [8/13]
+[2026-12-06 14:20:30] Running step: step_minimize_bit_width [9/13]
+[2026-12-06 14:20:31] Running step: step_generate_estimate_reports [10/13]
+[2026-12-06 14:20:31] Running step: step_generate_hardware [11/13]
+[2026-12-06 19:13:52] Running step: step_create_stitched_ip [12/13]
+[2026-12-06 20:45:06] Running step: step_out_of_context_synthesis [13/13]

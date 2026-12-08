@@ -1,0 +1,59 @@
+[2026-12-03 21:46:40,987]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/pareto/est/mobilenetv1@125/FINN_TMP
+[2026-12-03 21:46:40,987]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/pareto/est/mobilenetv1@125/output
+[2026-12-03 21:46:40,987]INFO:Build log is at /mnt/data6/finn_plus_work/pareto/est/mobilenetv1@125/output/build_dataflow.log
+[2026-12-03 21:46:40,987]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/mobilenetv1/mobilenetv1-w4a4_pre_post_tidy_opset-11.onnx
+[2026-12-03 21:46:41,059]INFO:Running step: step_mobilenet_streamline [1/10]
+[2026-12-03 21:46:52,293]INFO:Running step: step_mobilenet_lower_convs [2/10]
+[2026-12-03 21:46:53,218]INFO:Running step: step_mobilenet_convert_to_hw_layers_separate_th [3/10]
+[2026-12-03 21:46:54,568]INFO:Running step: step_minimize_bit_width_initial [4/10]
+[2026-12-03 21:46:54,828]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT20
+[2026-12-03 21:46:54,856]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT10
+[2026-12-03 21:46:54,884]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT11
+[2026-12-03 21:46:54,912]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT11
+[2026-12-03 21:46:54,940]WARNING:inputDataType changing for Thresholding_4: INT32 -> INT13
+[2026-12-03 21:46:54,967]WARNING:inputDataType changing for Thresholding_5: INT32 -> INT10
+[2026-12-03 21:46:54,995]WARNING:inputDataType changing for Thresholding_6: INT32 -> INT13
+[2026-12-03 21:46:55,022]WARNING:inputDataType changing for Thresholding_7: INT32 -> INT11
+[2026-12-03 21:46:55,051]WARNING:inputDataType changing for Thresholding_8: INT32 -> INT13
+[2026-12-03 21:46:55,079]WARNING:inputDataType changing for Thresholding_9: INT32 -> INT11
+[2026-12-03 21:46:55,107]WARNING:inputDataType changing for Thresholding_10: INT32 -> INT14
+[2026-12-03 21:46:55,134]WARNING:inputDataType changing for Thresholding_11: INT32 -> INT11
+[2026-12-03 21:46:55,162]WARNING:inputDataType changing for Thresholding_12: INT32 -> INT14
+[2026-12-03 21:46:55,189]WARNING:inputDataType changing for Thresholding_13: INT32 -> INT11
+[2026-12-03 21:46:55,219]WARNING:inputDataType changing for Thresholding_14: INT32 -> INT15
+[2026-12-03 21:46:55,246]WARNING:inputDataType changing for Thresholding_15: INT32 -> INT11
+[2026-12-03 21:46:55,275]WARNING:inputDataType changing for Thresholding_16: INT32 -> INT15
+[2026-12-03 21:46:55,302]WARNING:inputDataType changing for Thresholding_17: INT32 -> INT11
+[2026-12-03 21:46:55,331]WARNING:inputDataType changing for Thresholding_18: INT32 -> INT15
+[2026-12-03 21:46:55,357]WARNING:inputDataType changing for Thresholding_19: INT32 -> INT11
+[2026-12-03 21:46:55,388]WARNING:inputDataType changing for Thresholding_20: INT32 -> INT15
+[2026-12-03 21:46:55,415]WARNING:inputDataType changing for Thresholding_21: INT32 -> INT11
+[2026-12-03 21:46:55,445]WARNING:inputDataType changing for Thresholding_22: INT32 -> INT15
+[2026-12-03 21:46:55,472]WARNING:inputDataType changing for Thresholding_23: INT32 -> INT11
+[2026-12-03 21:46:55,503]WARNING:inputDataType changing for Thresholding_24: INT32 -> INT15
+[2026-12-03 21:46:55,531]WARNING:inputDataType changing for Thresholding_25: INT32 -> INT11
+[2026-12-03 21:46:55,569]WARNING:inputDataType changing for Thresholding_26: INT32 -> INT16
+[2026-12-03 21:46:55,623]WARNING:ElementwiseAdd_0: lhs_dtype changing from INT32 to INT14
+[2026-12-03 21:46:56,108]INFO:Running step: step_create_dataflow_partition [5/10]
+[2026-12-03 21:46:56,111]WARNING:The following nodes at the start/end of the graph will not be mapped to the accelerator, so they will need to be implemented manually (e.g., in software): Transpose_0, Flatten_0
+[2026-12-03 21:46:56,170]INFO:Running step: step_specialize_layers [6/10]
+[2026-12-03 21:46:56,245]INFO:Running step: step_target_fps_parallelization [7/10]
+[2026-12-03 21:46:56,249]WARNING:MVAU_rtl_2: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,250]WARNING:MVAU_rtl_3: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,251]WARNING:MVAU_rtl_4: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,252]WARNING:MVAU_rtl_5: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,254]WARNING:MVAU_rtl_6: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,263]WARNING:MVAU_rtl_7: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,264]WARNING:MVAU_rtl_8: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,265]WARNING:MVAU_rtl_9: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,266]WARNING:MVAU_rtl_10: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,267]WARNING:MVAU_rtl_11: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,268]WARNING:MVAU_rtl_12: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,269]WARNING:MVAU_rtl_13: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 1600000 (cyc/frame). 
+[2026-12-03 21:46:56,270]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 21:46:56,270]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 21:46:56,355]INFO:Running step: step_apply_folding_config [8/10]
+[2026-12-03 21:46:56,362]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 21:46:56,376]INFO:Running step: step_minimize_bit_width [9/10]
+[2026-12-03 21:46:57,529]INFO:Running step: step_generate_estimate_reports [10/10]
+[2026-12-03 21:46:57,696]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

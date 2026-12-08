@@ -1,0 +1,42 @@
+[
+ {
+  "id": "C1",
+  "claim": "折叠层的 N:M-MVAU（通道向 N:M、短索引）",
+  "experiments": "X1 X6 X7",
+  "criterion": "同吞吐下 1:4 的 LUT ≤ 0.6×、块 RAM ≤ 0.75× 稠密（各尺寸）；非结构 ≥ 85% 才持平；短索引再省 ≥ 30% 存储",
+  "status": "部分验证",
+  "evidence": "256×64：1:4 LUT 0.32–0.60×、块 RAM 0.59–0.73×；短索引再省块 RAM 27–35%。整网（同吞吐，对同一矩阵单元的稠密）：ResNet-18 LUT −15%、BRAM −59%、DSP 387 → 15；MobileNet-V1 −19%、−52%、761 → 117；transformer −22%、−42%、1,212 → 156。其余尺寸和图样待测"
+ },
+ {
+  "id": "C2",
+  "claim": "层融合与 FIFO 消除",
+  "experiments": "X2 X5",
+  "criterion": "去 FIFO 延迟 −20–30%；融合后 −80% 以上",
+  "status": "部分验证",
+  "evidence": "去 FIFO −24–31%；融合 −83–87%；逐级消融待做"
+ },
+ {
+  "id": "C3",
+  "claim": "在 da4ml 基础上的算术优化与训练前端",
+  "experiments": "X2 X3 X5",
+  "criterion": "每项消融有可测收益；JSC 同精度 LUT 之比 0.8–1.2；DA 流程构建时间 ≤ 0.6× HLS 流程",
+  "status": "部分验证",
+  "evidence": "JSC 0.82–1.11；500 万 FPS 构建时间 0.57×；JSC 规模到拼接 IP 39 秒对 1,209 秒；位切片激活、删神经元的单项待测"
+ },
+ {
+  "id": "C4",
+  "claim": "端到端流程里的稀疏感知模式选择",
+  "experiments": "X1 X3 X4",
+  "criterion": "每档吞吐 LUT ≤ 稠密；模式交叉点与 X1 一致",
+  "status": "部分验证",
+  "evidence": "表 II 全部实测：1 万、10 万、100 万 FPS 的 LUT 0.42×、0.48×、0.33×，500 万 0.54×；最高吞吐 0.27–0.35× FINN；各档设计用时待单独重测"
+ },
+ {
+  "id": "C5",
+  "claim": "跨规模验证（6 个网络）",
+  "experiments": "X5 X6 X7 X8",
+  "criterion": "每个网络至少一项资源或吞吐优于稠密，精度损失可接受",
+  "status": "部分验证",
+  "evidence": "JSC、UNSW-NB15 实测；LeNet-5 卷积核实测；ResNet-18、MobileNet-V1（U55C）和 RadioML transformer（ZCU104）布局布线实测：LUT −15/−19/−22%，BRAM −59/−52/−42%，DSP −96/−85/−87%，功耗 −37/−33/−47%。精度：ResNet-18 1:4 微调后 73.44%（同配方稠密 74.34%），硬件是同一个模型；transformer 1:4 微调后 66.76%（同配方稠密 70.37%，差 3.6 个点；2:4 69.29%）；MobileNet-V1 等 ImageNet"
+ }
+]

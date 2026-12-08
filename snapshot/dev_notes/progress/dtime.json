@@ -1,0 +1,146 @@
+[
+ {
+  "key": "T1",
+  "case": "UNSW-NB15，500 万 FPS",
+  "flow": "HLS 稠密流程",
+  "seconds": 2684,
+  "level": "实测",
+  "note": "到布局布线，不含验证；三个构建同时跑"
+ },
+ {
+  "key": "T2",
+  "case": "UNSW-NB15，500 万 FPS",
+  "flow": "稀疏折叠",
+  "seconds": 2620,
+  "level": "实测",
+  "note": "同上（非结构稀疏，作对照）"
+ },
+ {
+  "key": "T3",
+  "case": "UNSW-NB15，500 万 FPS",
+  "flow": "逐层 DA（显式加法图）",
+  "seconds": 1524,
+  "level": "实测",
+  "note": "同上"
+ },
+ {
+  "key": "T4",
+  "case": "UNSW-NB15，最高吞吐",
+  "flow": "FINN 全展开（原稿表 I）",
+  "seconds": 37249,
+  "level": "文献",
+  "note": "10 小时 20 分 49 秒"
+ },
+ {
+  "key": "T5",
+  "case": "UNSW-NB15，最高吞吐",
+  "flow": "融合的 DA 图",
+  "seconds": 112,
+  "level": "实测",
+  "note": "求解 0.9 秒加布局布线 96–111 秒"
+ },
+ {
+  "key": "T6",
+  "case": "JSC 规模全展开",
+  "flow": "FINN+ 默认流程",
+  "seconds": 1209,
+  "level": "实测",
+  "note": "其中 HLS 综合和 FIFO 定深 1,125 秒；到拼接 IP"
+ },
+ {
+  "key": "T7",
+  "case": "JSC 规模全展开",
+  "flow": "逐层 DA",
+  "seconds": 39,
+  "level": "实测",
+  "note": "到拼接 IP"
+ },
+ {
+  "key": "T8",
+  "case": "ResNet-18",
+  "flow": "HLS 稠密流程",
+  "seconds": 49157,
+  "level": "实测",
+  "note": "U55C，到 OOC 布局布线；第一次跑到 OOC 综合失败（fifo.sv 缺陷），只重跑综合，两段相加"
+ },
+ {
+  "key": "T9",
+  "case": "ResNet-18",
+  "flow": "本工作（1:4）",
+  "seconds": 48526,
+  "level": "实测",
+  "note": "同上；FIFO 定深 9.1 小时"
+ },
+ {
+  "key": "T10",
+  "case": "ResNet-18",
+  "flow": "FINN+ 稠密流程（RTL MVU 对照）",
+  "seconds": 26478,
+  "level": "实测",
+  "note": "逐层仿真程序用 2 个进程（前两个构建只有 1 个），14 个核；一次跑通"
+ },
+ {
+  "key": "T11",
+  "case": "MobileNet-V1",
+  "flow": "FINN+ 稠密流程（RTL MVU）",
+  "seconds": 29200,
+  "level": "实测",
+  "note": "U55C，到 OOC 布局布线；两个构建同时跑，18:40 起只用 14 个核"
+ },
+ {
+  "key": "T12",
+  "case": "MobileNet-V1",
+  "flow": "本工作（1:4）",
+  "seconds": 28892,
+  "level": "实测",
+  "note": "同上"
+ },
+ {
+  "key": "T13",
+  "case": "Transformer",
+  "flow": "HLS 稠密流程",
+  "seconds": null,
+  "level": "待测",
+  "note": ""
+ },
+ {
+  "key": "T14",
+  "case": "UNSW-NB15，1 万 FPS",
+  "flow": "FINN+ 稠密流程",
+  "seconds": 1192,
+  "level": "实测",
+  "note": "到布局布线，不含验证；12-08 单独跑，14 个核"
+ },
+ {
+  "key": "T15",
+  "case": "UNSW-NB15，10 万 FPS",
+  "flow": "FINN+ 稠密流程",
+  "seconds": null,
+  "level": "待测",
+  "note": "单独计时，排队中或在跑"
+ },
+ {
+  "key": "T16",
+  "case": "UNSW-NB15，1 万和 10 万 FPS",
+  "flow": "本工作（N:M ×3 + LUTsp）",
+  "seconds": null,
+  "level": "待测",
+  "note": "单独计时，排队中或在跑"
+ },
+ {
+  "key": "T17",
+  "case": "UNSW-NB15，100 万 FPS",
+  "flow": "FINN+ 稠密流程",
+  "seconds": null,
+  "level": "待测",
+  "note": "单独计时，排队中或在跑"
+ },
+ {
+  "key": "T18",
+  "case": "UNSW-NB15，100 万 FPS",
+  "flow": "本工作（N:M ×3 + LUTsp）",
+  "seconds": null,
+  "level": "待测",
+  "note": "单独计时，排队中或在跑"
+ }
+]

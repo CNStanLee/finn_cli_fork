@@ -1,0 +1,452 @@
+[
+ {
+  "key": "X1-1",
+  "exp": "X1",
+  "item": "256×64 W2，通道向 1:4 的 LUT",
+  "baseline": "稠密 MVAU，同吞吐",
+  "expected": "≤ 0.6×",
+  "measured": "0.32×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-2",
+  "exp": "X1",
+  "item": "256×64 W4，通道向 1:4 的 LUT",
+  "baseline": "稠密 MVAU，同吞吐",
+  "expected": "≤ 0.6×",
+  "measured": "0.60×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-3",
+  "exp": "X1",
+  "item": "256×64，通道向 1:4 的块 RAM",
+  "baseline": "稠密 MVAU，同吞吐",
+  "expected": "≤ 0.75×",
+  "measured": "0.73×（W2），0.59×（W4）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-4",
+  "exp": "X1",
+  "item": "256×64，非结构 80% 是否划算",
+  "baseline": "稠密 MVAU，同吞吐",
+  "expected": "不划算",
+  "measured": "块 RAM 1.47×（W2），LUT 1.19×（W4）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-5",
+  "exp": "X1",
+  "item": "256×64，非结构 90% 是否划算",
+  "baseline": "稠密 MVAU，同吞吐",
+  "expected": "划算",
+  "measured": "LUT 0.69×（W2）、0.61×（W4）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-6",
+  "exp": "X1",
+  "item": "LUTsp 在 64 周期处的盈亏点",
+  "baseline": "折叠稠密 MVAU",
+  "expected": "≥ 90–95%",
+  "measured": "90% 时 1.3–2.1×，95% 时 0.61–0.96×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-7",
+  "exp": "X1",
+  "item": "其余 5 种尺寸、常规 N:M、2:4、2:8、1:16",
+  "baseline": "稠密 MVAU，同吞吐",
+  "expected": "常规 N:M 和 2:4 不划算；1:8、1:16 更省",
+  "measured": "—",
+  "met": "待测",
+  "level": "—"
+ },
+ {
+  "key": "X1-8",
+  "exp": "X1",
+  "item": "短索引对完整索引的存储",
+  "baseline": "完整索引",
+  "expected": "再省 30–45%",
+  "measured": "256×64 实测：1:4 块 RAM 11 → 8（W2，−27%）、17 → 11（W4，−35%），FF −13% 和 −12%；1:8 W4 的权重进了分布式存储（9 → 0，LUT +14%）；W4 的 Fmax 降到 293–320 MHz（完整索引 373–441）。网络级 ResNet-18 −60%（含 1:4 本身）",
+  "met": "大致达到",
+  "level": "实测"
+ },
+ {
+  "key": "X1-9",
+  "exp": "X1",
+  "item": "资源估计的误差",
+  "baseline": "布局布线结果",
+  "expected": "±15%",
+  "measured": "−14% 到 +11%（3 个 LUTRAM 点除外）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X2-10",
+  "exp": "X2",
+  "item": "L2 去 FIFO 的延迟",
+  "baseline": "L1 带 FIFO 的 DA 链路",
+  "expected": "−20–30%",
+  "measured": "−31%（A），−24%（B）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X2-11",
+  "exp": "X2",
+  "item": "L3 融合后的延迟",
+  "baseline": "L1 带 FIFO 的 DA 链路",
+  "expected": "≥ −80%",
+  "measured": "−87%（A），−83%（B）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X2-12",
+  "exp": "X2",
+  "item": "融合后的 FF",
+  "baseline": "L1 带 FIFO 的 DA 链路",
+  "expected": "−80% 左右",
+  "measured": "−87%（A），−80%（B）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X2-13",
+  "exp": "X2",
+  "item": "L4 位切片激活",
+  "baseline": "L3 比较器激活",
+  "expected": "去掉阈值节点的 LUT 和 FF",
+  "measured": "—",
+  "met": "待测",
+  "level": "—"
+ },
+ {
+  "key": "X2-14",
+  "exp": "X2",
+  "item": "L5 删常数和无用神经元（UNSW-NB15）",
+  "baseline": "L4",
+  "expected": "LUT −30–40%",
+  "measured": "—",
+  "met": "待测",
+  "level": "—"
+ },
+ {
+  "key": "X2-15",
+  "exp": "X2",
+  "item": "L6 按精度选生成器（≤ 2 bit）",
+  "baseline": "DA 加法图",
+  "expected": "LUT −9–17%",
+  "measured": "−9%（A），−15%（B），−17%（UNSW-NB15）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X2-16",
+  "exp": "X2",
+  "item": "同一 HGQ 模型的加法图代价",
+  "baseline": "da4ml 的流程",
+  "expected": "相同",
+  "measured": "相同（8,947.75 对 8,947.75）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X3-17",
+  "exp": "X3",
+  "item": "500 万 FPS 的构建时间",
+  "baseline": "HLS 稠密流程",
+  "expected": "≤ 0.6×",
+  "measured": "0.57×（25 分 24 秒对 44 分 44 秒）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X3-18",
+  "exp": "X3",
+  "item": "最高吞吐的设计用时",
+  "baseline": "FINN 全展开（原稿）",
+  "expected": "分钟级对小时级",
+  "measured": "约 2 分钟对 10 小时 21 分",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X3-19",
+  "exp": "X3",
+  "item": "JSC 规模全展开的构建",
+  "baseline": "FINN+ 默认流程",
+  "expected": "≤ 0.6×",
+  "measured": "到拼接 IP 38–40 秒对 1,209 秒",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X3-20",
+  "exp": "X3",
+  "item": "ResNet-18、MobileNet-V1、transformer 的构建时间",
+  "baseline": "HLS 稠密流程",
+  "expected": "≤ 0.6×",
+  "measured": "ResNet-18 0.99×（13.5 对 13.7 小时），MobileNet-V1 0.99×（8.0 对 8.1 小时）：N:M 构建沿用 FINN+ 流程，时间由 FIFO 定深和综合决定",
+  "met": "未达到",
+  "level": "实测"
+ },
+ {
+  "key": "X4-21",
+  "exp": "X4",
+  "item": "1 万、10 万、100 万 FPS 的 LUT",
+  "baseline": "稠密流程",
+  "expected": "≤ 0.6×",
+  "measured": "0.42×（1 万）、0.48×（10 万）、0.33×（100 万）；N:M 模型掉 0.9 个点（对同配方稠密）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X4-22",
+  "exp": "X4",
+  "item": "500 万 FPS 的 LUT",
+  "baseline": "稠密流程",
+  "expected": "≤ 稠密",
+  "measured": "0.54×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X4-23",
+  "exp": "X4",
+  "item": "最高吞吐的 LUT",
+  "baseline": "FINN 全展开（原稿）",
+  "expected": "≤ 0.35×",
+  "measured": "0.27–0.35×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X5-24",
+  "exp": "X5",
+  "item": "JSC 同精度 LUT 之比",
+  "baseline": "同条件 HGQ+da4ml",
+  "expected": "0.8–1.2",
+  "measured": "0.82–1.11",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X5-25",
+  "exp": "X5",
+  "item": "JSC 的 LUT",
+  "baseline": "hls4ml（QKeras Q6）",
+  "expected": "少 10 倍以上",
+  "measured": "少 11 倍",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X5-26",
+  "exp": "X5",
+  "item": "UNSW-NB15 的 LUT",
+  "baseline": "原稿（4,298）",
+  "expected": "≤ 0.15×",
+  "measured": "0.08–0.14×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X5-27",
+  "exp": "X5",
+  "item": "UNSW-NB15 的延迟",
+  "baseline": "原稿（65 ns）",
+  "expected": "≤ 0.3×",
+  "measured": "0.19–0.26×",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X5-28",
+  "exp": "X5",
+  "item": "UNSW-NB15 的精度",
+  "baseline": "原稿（91.63%）",
+  "expected": "不低于原稿",
+  "measured": "90.4–91.3%",
+  "met": "未达到",
+  "level": "实测"
+ },
+ {
+  "key": "X5-29",
+  "exp": "X5",
+  "item": "LeNet-5 整网的 LUT",
+  "baseline": "原稿（13,649）",
+  "expected": "0.5–0.75×",
+  "measured": "卷积核 2.7–3.8k，整网未建",
+  "met": "待测",
+  "level": "估计"
+ },
+ {
+  "key": "X6-30",
+  "exp": "X6",
+  "item": "ResNet-18 1:4 的块 RAM",
+  "baseline": "稠密，同吞吐",
+  "expected": "−50–60%",
+  "measured": "微调后模型的构建 −59.1%（RTL 稠密 2,815 → 1,151 个 BRAM18；URAM 69 → 68）；剪枝未微调的构建 −60.2%；估计 −59%",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-31",
+  "exp": "X6",
+  "item": "ResNet-18 1:4 的 LUT",
+  "baseline": "稠密 RTL MVU，同吞吐（X6c 对照）",
+  "expected": "−10–15%",
+  "measured": "微调后模型的构建：−14.8%（50,223 → 42,800），DSP 387 → 15，FF −47.8%，Fmax 242 → 271 MHz；矩阵层 LUT −18.2%（剪枝未微调的构建 −15.3%、−18.8%）。相对 FINN+ 默认的 HLS 稠密版是 −49.6%，其中 34,153 个 LUT 来自 HLS 换 RTL，7,706 个来自稀疏",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-32",
+  "exp": "X6",
+  "item": "ResNet-18 在 U55C 上的最高 FPS",
+  "baseline": "稠密 RTL MVU",
+  "expected": "1.3–2×",
+  "measured": "按 RTL 稠密重估（mvau_wwidth_max 2048，按 500 FPS 实测校正）：稠密约 4.1k FPS（5.1k 要 125% 的 DSP）；1:4 和 1:8 都到 12.2k（3.0×），1:4 用 97% 块 RAM、8.1k 时 55%（2.0×）。再往上流程的选择保留 DSP 稠密层（不计稀疏省下的 DSP）",
+  "met": "达到",
+  "level": "估计（校正）"
+ },
+ {
+  "key": "X6-33",
+  "exp": "X6",
+  "item": "ResNet-18 的精度损失",
+  "baseline": "稠密模型",
+  "expected": "≤ 2 个点",
+  "measured": "1:4 微调 30 轮 73.44%，比同配方微调的稠密（74.34%）低 0.9 个点，比稠密原模型（70.85%）高；1:8 71.88%（低 2.5 个点）；不微调只有 4.85%",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-34",
+  "exp": "X6",
+  "item": "MobileNet-V1 1:4 的 LUT",
+  "baseline": "稠密，同吞吐（两版都是 RTL MVU）",
+  "expected": "−15%",
+  "measured": "−18.6%（111,156 → 90,505）；矩阵层 −26%（51,028 → 37,850），滑窗等其余模块不变；估计 −14%",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-35",
+  "exp": "X6",
+  "item": "MobileNet-V1 1:4 的块 RAM",
+  "baseline": "稠密，同吞吐",
+  "expected": "−50%",
+  "measured": "−52.1%（1,196 → 573 个 BRAM18；URAM 30 → 30）；矩阵层 −62%；估计 −59%",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-36",
+  "exp": "X6",
+  "item": "MobileNet-V1 1:4 的 DSP",
+  "baseline": "稠密，同吞吐",
+  "expected": "−90%",
+  "measured": "−84.6%（761 → 117）；矩阵层 −94%（684 → 40），剩下的 77 个在没剪枝的深度卷积 VVAU 里；估计漏算了 VVAU 的 DSP",
+  "met": "未达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-37",
+  "exp": "X6",
+  "item": "MobileNet-V1 的 LUT",
+  "baseline": "LUTMUL",
+  "expected": "≤ 0.35×",
+  "measured": "500 FPS 档实测：0.17×（90,505 对 529,242，LUTMUL 是 1,627 FPS）；按每 FPS 的 LUT 是 0.47×（152 对 325），在表 V 的 MobileNet-V1 设计里最低（既有 200–1,152）；同 FPS 没建",
+  "met": "待测",
+  "level": "实测（FPS 不同）"
+ },
+ {
+  "key": "X6-38",
+  "exp": "X6",
+  "item": "大网络 1:4 的首帧延迟",
+  "baseline": "稠密，同吞吐",
+  "expected": "不变或略降",
+  "measured": "整网 RTL 仿真：ResNet-18 5.37 → 4.63 ms（微调后模型的构建，周期 −3.2%，其余来自 Fmax 271 MHz）；MobileNet-V1 4.01 → 2.89 ms（−28%，分类层 256k → 32k 周期）。流程的延迟估计是仿真值的 9–23 倍，表 VI 的延迟列已删",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X6-39",
+  "exp": "X6",
+  "item": "MobileNet-V1 的精度损失",
+  "baseline": "稠密模型",
+  "expected": "按层混合后 ≤ 2 个点",
+  "measured": "等 ImageNet：要你在 Hugging Face 同意条款并在本机登录；评测和微调脚本已就绪",
+  "met": "待测",
+  "level": "—"
+ },
+ {
+  "key": "X7-40",
+  "exp": "X7",
+  "item": "RadioML 1:4 的 DSP、块 RAM、LUT",
+  "baseline": "稠密，同吞吐",
+  "expected": "−95%、−50%、−30%",
+  "measured": "实测 −87%（1,212 → 156）、−42%（553 → 319）、−22%（138,430 → 108,644，微调后权重的构建）；6 个稀疏层单看 DSP −100%、BRAM −61%、LUT −47%。差在 3 个 HLS 注意力节点（43.5k LUT、144 BRAM18、90 DSP，两版相同，估计里没有）和稠密的首层（64 DSP）",
+  "met": "未达到",
+  "level": "实测"
+ },
+ {
+  "key": "X7-41",
+  "exp": "X7",
+  "item": "RadioML 在 ZCU104 上的最高 FPS",
+  "baseline": "稠密",
+  "expected": "≥ 1.5×",
+  "measured": "受块 RAM 限制（624）：稠密 97.6k 实测已用 553，下一档 130k 估计要 132%，放不下。1:4 在 195k 目标下实测：621/624 块 RAM（估计 99%）、LUT 186,603（81%，估计 86%）、FF 181,490、DSP 279，Fmax 204 MHz，功耗 8.38 W；仿真帧间隔 1,280 周期（目标 1,024），首帧 4,005 周期。200 MHz 下 156k 对 86.8k FPS = 1.8×；按各自 Fmax 159k 对 94.6k = 1.7×；延迟 −43%（周期），每帧能耗 53 对 94 µJ。两版都比流程目标多 256 周期/帧，原因还没定位。这个构建用的是微调前的权重（97.6k 时两者 LUT 差 <1%，块 RAM、DSP、周期相同）",
+  "met": "达到",
+  "level": "实测"
+ },
+ {
+  "key": "X7-42",
+  "exp": "X7",
+  "item": "RadioML 的延迟",
+  "baseline": "稠密",
+  "expected": "−25–30%",
+  "measured": "实测 0%（32.33 → 32.30 µs）：周期数几乎相同（7,043 → 7,035），微调后权重的构建 Fmax 也相同（218 MHz）。之前的 −7% 来自微调前那次构建的 Fmax（234 MHz），是布局布线的波动。估计的 −29% 来自流程的延迟估计（是仿真值的 8 倍）",
+  "met": "未达到",
+  "level": "实测"
+ },
+ {
+  "key": "X7-43",
+  "exp": "X7",
+  "item": "RadioML 1:4 的精度损失",
+  "baseline": "稠密模型（71.31%，同一评测划分）",
+  "expected": "≤ 2 个点",
+  "measured": "冻结激活尺度、蒸馏、40 轮微调后 66.76%：比原稠密 −4.55 个点，比同配方稠密对照（70.37%）−3.61 个点；12 dB 起 78.8–79.9% 对 83.9–84.8%。2:4 同配方 69.29%（−1.08）。2:8（同稀疏度）66.64%，与 1:4 相同，所以损失来自稀疏度本身、不是通道对齐的 4 个一组。不重训 10.72%",
+  "met": "未达到",
+  "level": "实测"
+ },
+ {
+  "key": "X8-44",
+  "exp": "X8",
+  "item": "大网络每帧能耗",
+  "baseline": "稠密",
+  "expected": "−20–50%（假设）",
+  "measured": "同吞吐（周期数相同，每帧能耗比 = 功耗比）：ResNet-18 −37%（对 RTL 稠密 9.5 → 6.0 W），MobileNet-V1 −33%（9.4 → 6.3 W），RadioML −47%（8.86 → 4.67 W）。同器件 RadioML 1:4 在 195k：8.38 W、159k FPS，每帧 53 µJ，稠密 94 µJ（−44%）。都是 Vivado 布线后的功耗估计，不是板上实测",
+  "met": "达到",
+  "level": "实测（Vivado 估计）"
+ },
+ {
+  "key": "X9-45",
+  "exp": "X9",
+  "item": "流程内融合对原型",
+  "baseline": "原型",
+  "expected": "逐位一致，资源差 ≤ 5%",
+  "measured": "—",
+  "met": "待测",
+  "level": "—"
+ }
+]

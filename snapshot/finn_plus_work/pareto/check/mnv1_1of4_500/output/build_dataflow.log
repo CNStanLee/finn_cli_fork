@@ -1,0 +1,78 @@
+[2026-12-06 14:12:57,775]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/pareto/check/mnv1_1of4_500/FINN_TMP
+[2026-12-06 14:12:57,775]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/pareto/check/mnv1_1of4_500/output
+[2026-12-06 14:12:57,775]INFO:Build log is at /mnt/data6/finn_plus_work/pareto/check/mnv1_1of4_500/output/build_dataflow.log
+[2026-12-06 14:12:57,775]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/pareto/check/mobilenetv1_1of4.onnx
+[2026-12-06 14:12:57,811]INFO:Running step: step_mobilenet_streamline [1/10]
+[2026-12-06 14:13:09,916]INFO:Running step: step_mobilenet_lower_convs [2/10]
+[2026-12-06 14:13:10,885]INFO:Running step: step_mobilenet_convert_to_hw_layers_separate_th [3/10]
+[2026-12-06 14:13:12,258]INFO:Running step: step_minimize_bit_width_initial [4/10]
+[2026-12-06 14:13:12,533]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT20
+[2026-12-06 14:13:12,564]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT10
+[2026-12-06 14:13:12,594]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT11
+[2026-12-06 14:13:12,624]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT11
+[2026-12-06 14:13:12,654]WARNING:inputDataType changing for Thresholding_4: INT32 -> INT12
+[2026-12-06 14:13:12,685]WARNING:inputDataType changing for Thresholding_5: INT32 -> INT10
+[2026-12-06 14:13:12,715]WARNING:inputDataType changing for Thresholding_6: INT32 -> INT12
+[2026-12-06 14:13:12,745]WARNING:inputDataType changing for Thresholding_7: INT32 -> INT11
+[2026-12-06 14:13:12,776]WARNING:inputDataType changing for Thresholding_8: INT32 -> INT12
+[2026-12-06 14:13:12,806]WARNING:inputDataType changing for Thresholding_9: INT32 -> INT11
+[2026-12-06 14:13:12,837]WARNING:inputDataType changing for Thresholding_10: INT32 -> INT13
+[2026-12-06 14:13:12,867]WARNING:inputDataType changing for Thresholding_11: INT32 -> INT11
+[2026-12-06 14:13:12,897]WARNING:inputDataType changing for Thresholding_12: INT32 -> INT13
+[2026-12-06 14:13:12,927]WARNING:inputDataType changing for Thresholding_13: INT32 -> INT11
+[2026-12-06 14:13:12,958]WARNING:inputDataType changing for Thresholding_14: INT32 -> INT14
+[2026-12-06 14:13:12,988]WARNING:inputDataType changing for Thresholding_15: INT32 -> INT11
+[2026-12-06 14:13:13,019]WARNING:inputDataType changing for Thresholding_16: INT32 -> INT14
+[2026-12-06 14:13:13,049]WARNING:inputDataType changing for Thresholding_17: INT32 -> INT11
+[2026-12-06 14:13:13,080]WARNING:inputDataType changing for Thresholding_18: INT32 -> INT14
+[2026-12-06 14:13:13,111]WARNING:inputDataType changing for Thresholding_19: INT32 -> INT11
+[2026-12-06 14:13:13,142]WARNING:inputDataType changing for Thresholding_20: INT32 -> INT14
+[2026-12-06 14:13:13,172]WARNING:inputDataType changing for Thresholding_21: INT32 -> INT11
+[2026-12-06 14:13:13,204]WARNING:inputDataType changing for Thresholding_22: INT32 -> INT14
+[2026-12-06 14:13:13,234]WARNING:inputDataType changing for Thresholding_23: INT32 -> INT11
+[2026-12-06 14:13:13,267]WARNING:inputDataType changing for Thresholding_24: INT32 -> INT14
+[2026-12-06 14:13:13,298]WARNING:inputDataType changing for Thresholding_25: INT32 -> INT11
+[2026-12-06 14:13:13,336]WARNING:inputDataType changing for Thresholding_26: INT32 -> INT15
+[2026-12-06 14:13:13,392]WARNING:ElementwiseAdd_0: lhs_dtype changing from INT32 to INT14
+[2026-12-06 14:13:13,917]INFO:Running step: step_create_dataflow_partition [5/10]
+[2026-12-06 14:13:13,920]WARNING:The following nodes at the start/end of the graph will not be mapped to the accelerator, so they will need to be implemented manually (e.g., in software): Transpose_0, Flatten_0
+[2026-12-06 14:13:13,983]INFO:Running step: step_specialize_layers [6/10]
+[2026-12-06 14:13:14,067]INFO:Running step: step_target_fps_parallelization [7/10]
+[2026-12-06 14:13:14,070]WARNING:MVAU_rtl_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 9 -> 3. Estimated: 3548448 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,071]WARNING:MVAU_rtl_1: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3154176 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,073]WARNING:MVAU_rtl_2: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,074]WARNING:MVAU_rtl_3: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,076]WARNING:MVAU_rtl_4: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,077]WARNING:MVAU_rtl_5: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,078]WARNING:MVAU_rtl_6: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,086]WARNING:MVAU_rtl_7: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,087]WARNING:MVAU_rtl_8: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,089]WARNING:MVAU_rtl_9: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,090]WARNING:MVAU_rtl_10: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,092]WARNING:MVAU_rtl_11: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,093]WARNING:MVAU_rtl_12: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 3211264 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,094]WARNING:MVAU_rtl_13: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 6422528 (cyc/frame), Target: 400000 (cyc/frame). 
+[2026-12-06 14:13:14,096]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-06 14:13:14,096]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-06 14:13:14,144]INFO:MVAU_rtl_0: keeping the MVAU_rtl (PE=16, SIMD=3 with 18 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-06 14:13:14,148]INFO:MVAU_rtl_1: keeping the MVAU_rtl (PE=8, SIMD=8 with 32 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-06 14:13:14,171]INFO:MVAU_rtl_2: using the sparse RTL MVU (PE=4, SIMD=8 with 64 SF-CSR beats and 8 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=16, SIMD=8 with 64 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,187]INFO:MVAU_rtl_3: using the sparse RTL MVU (PE=8, SIMD=8 with 64 SF-CSR beats and 16 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 64 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,218]INFO:MVAU_rtl_4: using the sparse RTL MVU (PE=4, SIMD=8 with 256 SF-CSR beats and 16 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=16, SIMD=8 with 256 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,248]INFO:MVAU_rtl_5: using the sparse RTL MVU (PE=8, SIMD=8 with 256 SF-CSR beats and 32 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 256 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,303]INFO:MVAU_rtl_6: using the sparse RTL MVU (PE=4, SIMD=8 with 1024 SF-CSR beats and 32 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=16, SIMD=8 with 1024 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,376]INFO:MVAU_rtl_7: using the sparse RTL MVU (PE=8, SIMD=8 with 1024 SF-CSR beats and 64 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 1024 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,449]INFO:MVAU_rtl_8: using the sparse RTL MVU (PE=8, SIMD=8 with 1024 SF-CSR beats and 64 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 1024 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,522]INFO:MVAU_rtl_9: using the sparse RTL MVU (PE=8, SIMD=8 with 1024 SF-CSR beats and 64 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 1024 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,596]INFO:MVAU_rtl_10: using the sparse RTL MVU (PE=8, SIMD=8 with 1024 SF-CSR beats and 64 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 1024 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,669]INFO:MVAU_rtl_11: using the sparse RTL MVU (PE=8, SIMD=8 with 1024 SF-CSR beats and 64 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 1024 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:14,836]INFO:MVAU_rtl_12: using the sparse RTL MVU (PE=4, SIMD=8 with 4096 SF-CSR beats and 64 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=16, SIMD=8 with 4096 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:15,115]INFO:MVAU_rtl_13: using the sparse RTL MVU (PE=8, SIMD=8 with 4096 SF-CSR beats and 128 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=32, SIMD=8 with 4096 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:15,861]INFO:MVAU_rtl_14: using the sparse RTL MVU (PE=1, SIMD=8 with 32000 SF-CSR beats and 128 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=1, SIMD=4 with 256000 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-06 14:13:15,864]INFO:MVAU_rtl_0: keeping the MVAU_rtl (PE=16, SIMD=3 with 18 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-06 14:13:15,868]INFO:MVAU_rtl_1: keeping the MVAU_rtl (PE=8, SIMD=8 with 32 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-06 14:13:15,926]INFO:Running step: step_apply_folding_config [8/10]
+[2026-12-06 14:13:15,933]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-06 14:13:15,948]INFO:Running step: step_minimize_bit_width [9/10]
+[2026-12-06 14:13:17,128]INFO:Running step: step_generate_estimate_reports [10/10]
+[2026-12-06 14:13:17,355]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

@@ -1,0 +1,26 @@
+steps:
+- finn.builder.custom_step_library.mobilenet.step_mobilenet_streamline
+- finn.builder.custom_step_library.mobilenet.step_mobilenet_lower_convs
+- finn.builder.custom_step_library.mobilenet.step_mobilenet_convert_to_hw_layers_separate_th
+- step_minimize_bit_width_initial
+- step_create_dataflow_partition
+- step_specialize_layers
+- step_target_fps_parallelization
+- step_apply_folding_config
+- step_minimize_bit_width
+- step_generate_estimate_reports
+- step_generate_hardware
+- step_create_stitched_ip
+- step_prepare_synthesis
+- step_synthesize_bitfile
+- step_make_driver
+- step_deployment_package
+target_fps: 4000
+fpga_part: xcu55c-fsvh2892-2L-e
+stop_step: step_generate_estimate_reports
+generate_outputs:
+- estimate_reports
+save_intermediate_models: true
+output_dir: output
+standalone_thresholds: true
+synth_clk_period_ns: 5.0

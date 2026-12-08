@@ -1,0 +1,58 @@
+{
+ "model": "UNSW-NB15 MLP w2a2 (FINN+ models/cybsec/unsw_nb15-mlp-w2a2.onnx)",
+ "layers": [
+  {
+   "layer": "00_linear_600to64",
+   "weight_shape": [
+    64,
+    600
+   ],
+   "weight_bits": 2,
+   "inputs": 600,
+   "sparse": true,
+   "stride": {
+    "M=4": 15,
+    "M=8": 15
+   }
+  },
+  {
+   "layer": "01_linear_64to64",
+   "weight_shape": [
+    64,
+    64
+   ],
+   "weight_bits": 2,
+   "inputs": 64,
+   "sparse": true,
+   "stride": {
+    "M=4": 16,
+    "M=8": 8
+   }
+  },
+  {
+   "layer": "02_linear_64to64",
+   "weight_shape": [
+    64,
+    64
+   ],
+   "weight_bits": 2,
+   "inputs": 64,
+   "sparse": true,
+   "stride": {
+    "M=4": 16,
+    "M=8": 8
+   }
+  },
+  {
+   "layer": "03_linear_64to1",
+   "weight_shape": [
+    1,
+    64
+   ],
+   "weight_bits": 2,
+   "inputs": 64,
+   "sparse": false,
+   "note": "stays dense: output layer with a single neuron"
+  }
+ ]
+}

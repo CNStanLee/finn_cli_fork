@@ -1,0 +1,137 @@
+[2026-12-03 02:09:33,212]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/sparse_mlp_refold/FINN_TMP
+[2026-12-03 02:09:33,213]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/sparse_mlp_refold/output_sparse_mlp
+[2026-12-03 02:09:33,213]INFO:Build log is at /mnt/data6/finn_plus_work/sparse_mlp_refold/output_sparse_mlp/build_dataflow.log
+[2026-12-03 02:09:33,213]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/sparse_mlp_refold/sparse_mlp.onnx
+[2026-12-03 02:09:33,213]INFO:Running step: step_qonnx_to_finn [1/21]
+[2026-12-03 02:09:33,219]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 20. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-03 02:09:33,238]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-03 02:09:33,243]INFO:Running step: step_tidy_up [2/21]
+[2026-12-03 02:09:33,247]INFO:Running verification for initial_python
+[2026-12-03 02:09:33,292]INFO:Verification for initial_python : SUCCESS
+[2026-12-03 02:09:33,292]INFO:Running step: step_streamline [3/21]
+[2026-12-03 02:09:33,435]INFO:Running verification for streamlined_python
+[2026-12-03 02:09:33,454]INFO:Verification for streamlined_python : SUCCESS
+[2026-12-03 02:09:33,455]INFO:Running step: step_convert_to_hw [4/21]
+[2026-12-03 02:09:33,455]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 02:09:33,455]INFO:Converting threshold layers (standalone)...
+[2026-12-03 02:09:33,456]INFO:Converting quantized matmul layers...
+[2026-12-03 02:09:33,457]INFO:Converting label select layers...
+[2026-12-03 02:09:33,459]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 02:09:33,461]INFO:Running step: step_minimize_bit_width_initial [5/21]
+[2026-12-03 02:09:33,463]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT10
+[2026-12-03 02:09:33,463]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT11
+[2026-12-03 02:09:33,470]INFO:Running step: step_create_dataflow_partition [6/21]
+[2026-12-03 02:09:33,471]INFO:Running step: step_specialize_layers [7/21]
+[2026-12-03 02:09:33,473]INFO:Running step: step_target_fps_parallelization [8/21]
+[2026-12-03 02:09:33,474]WARNING:MVAU_rtl_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 256 (cyc/frame), Target: 100 (cyc/frame). 
+[2026-12-03 02:09:33,475]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 02:09:33,475]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 02:09:33,477]INFO:MVAU_rtl_0: using the sparse RTL MVU (PE=4, SIMD=1 with 61 SF-CSR beats and 64 input words per input vector) instead of the MVAU_rtl (PE=4, SIMD=8 with 64 dense steps per input vector), a gain of 8.00x in multiplier time.
+[2026-12-03 02:09:33,477]INFO:MVAU_rtl_1: keeping the MVAU_rtl (PE=1, SIMD=8 with 64 dense steps per input vector) since the sparse RTL MVU (PE=4, SIMD=1 with 72 SF-CSR beats and 32 input words per input vector) would only gain 1.78x in multiplier time, less than the required 2x.
+[2026-12-03 02:09:33,478]INFO:MVAU_rtl_2: keeping the MVAU_rtl (PE=1, SIMD=2 with 80 dense steps per input vector) since the sparse RTL MVU (PE=2, SIMD=1 with 76 SF-CSR beats and 16 input words per input vector) would only gain 1.05x in multiplier time, less than the required 2x.
+[2026-12-03 02:09:33,479]INFO:MVAU_rtl_1: keeping the MVAU_rtl (PE=1, SIMD=8 with 64 dense steps per input vector) since the sparse RTL MVU (PE=4, SIMD=1 with 72 SF-CSR beats and 32 input words per input vector) would only gain 1.78x in multiplier time, less than the required 2x.
+[2026-12-03 02:09:33,479]INFO:MVAU_rtl_2: keeping the MVAU_rtl (PE=1, SIMD=2 with 80 dense steps per input vector) since the sparse RTL MVU (PE=2, SIMD=1 with 76 SF-CSR beats and 16 input words per input vector) would only gain 1.05x in multiplier time, less than the required 2x.
+[2026-12-03 02:09:33,481]INFO:Running step: step_apply_folding_config [9/21]
+[2026-12-03 02:09:33,481]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 02:09:33,481]INFO:MVAU_rtl_1: keeping the MVAU_rtl (PE=1, SIMD=8 with 64 dense steps per input vector) since the sparse RTL MVU (PE=1, SIMD=8 with 52 SF-CSR beats and 4 input words per input vector) would only gain 1.23x in multiplier time, less than the required 2x.
+[2026-12-03 02:09:33,482]INFO:MVAU_rtl_2: keeping the MVAU_rtl (PE=1, SIMD=2 with 80 dense steps per input vector) since the sparse RTL MVU (PE=1, SIMD=2 with 76 SF-CSR beats and 8 input words per input vector) would only gain 1.05x in multiplier time, less than the required 2x.
+[2026-12-03 02:09:33,482]INFO:Running step: step_minimize_bit_width [10/21]
+[2026-12-03 02:09:33,491]INFO:Running step: step_transpose_decomposition [11/21]
+[2026-12-03 02:09:33,491]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-03 02:09:33,491]INFO:Running step: step_generate_estimate_reports [12/21]
+[2026-12-03 02:09:33,506]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-03 02:09:33,507]INFO:Running step: step_assign_ddr_weight_offsets [13/21]
+[2026-12-03 02:09:33,507]INFO:Running step: step_generate_hardware [14/21]
+[2026-12-03 02:09:33,516]INFO:Codegen for the current model done, starting IP generation...
+[2026-12-03 02:10:33,281]INFO:Running verification for node_by_node_rtlsim
+[2026-12-03 02:10:33,709]INFO:Verification for node_by_node_rtlsim : SUCCESS
+[2026-12-03 02:10:33,709]INFO:IP generation for the current model done, starting FIFO sizing...
+[2026-12-03 02:10:33,709]INFO:[BuildSimulation] No simulation binaries found, building now.
+[2026-12-03 02:10:33,709]INFO:[BuildSimulation] Starting model preparation.
+[2026-12-03 02:10:33,709]INFO:[BuildSimulation] Inserting DataWidthConverters...
+[2026-12-03 02:10:33,710]INFO:[BuildSimulation] Specializing layers...
+[2026-12-03 02:10:33,711]INFO:[BuildSimulation] Assigning unique and readable node and tensor names...
+[2026-12-03 02:10:33,720]INFO:[BuildSimulation] Preparing IPs...
+[2026-12-03 02:10:33,721]INFO:[BuildSimulation] Synthesizing IPs...
+[2026-12-03 02:10:36,269]INFO:[BuildSimulation] Model preparation done.
+[2026-12-03 02:10:36,269]INFO:Building simulation binaries for 9 layers.
+[2026-12-03 02:10:36,269]INFO:[BuildSimulation] Preparing to build 9 nodes for the simulation.
+[2026-12-03 02:10:36,269]INFO:[BuildSimulation] Starting the build process.
+[2026-12-03 02:13:57,823]INFO:[ [bold green]11%[/bold green] ] MVAU_rtl_0
+[2026-12-03 02:16:24,711]INFO:[ [bold green]22%[/bold green] ] StreamingDataWidthConverter_rtl_0
+[2026-12-03 02:18:48,335]INFO:[ [bold green]33%[/bold green] ] Thresholding_rtl_0
+[2026-12-03 02:21:12,698]INFO:[ [bold green]44%[/bold green] ] StreamingDataWidthConverter_rtl_1
+[2026-12-03 02:24:15,082]INFO:[ [bold green]55%[/bold green] ] MVAU_rtl_1
+[2026-12-03 02:26:38,944]INFO:[ [bold green]66%[/bold green] ] Thresholding_rtl_1
+[2026-12-03 02:29:01,545]INFO:[ [bold green]77%[/bold green] ] StreamingDataWidthConverter_rtl_2
+[2026-12-03 02:31:54,819]INFO:[ [bold green]88%[/bold green] ] MVAU_rtl_2
+[2026-12-03 02:34:26,819]INFO:[ [bold green]100%[/bold green] ] LabelSelect_hls_0
+[2026-12-03 02:34:26,820]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-03 02:34:27,123]INFO:[ [bold green]11%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_skcl5j0q[/green italic] built.
+[2026-12-03 02:34:27,125]INFO:[ [bold green]22%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_3ptk26us[/green italic] built.
+[2026-12-03 02:34:27,125]INFO:[ [bold green]33%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_0_2n7vmnv5[/green italic] built.
+[2026-12-03 02:34:27,127]INFO:[ [bold green]44%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0__4v9hp4c[/green italic] built.
+[2026-12-03 02:34:27,417]INFO:[ [bold green]55%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_2_uzt53yqa[/green italic] built.
+[2026-12-03 02:34:27,422]INFO:[ [bold green]66%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_1_08xt24qc[/green italic] built.
+[2026-12-03 02:34:27,424]INFO:[ [bold green]77%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_1_lr4eom1a[/green italic] built.
+[2026-12-03 02:34:27,424]INFO:[ [bold green]88%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_1vnp7uhx[/green italic] built.
+[2026-12-03 02:34:27,745]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_LabelSelect_hls_0_apwzgi34[/green italic] built.
+[2026-12-03 02:34:27,745]INFO:Compilation done. Took 0.9247303009033203 seconds
+[2026-12-03 02:34:27,746]INFO:Running initial node-connected simulation.
+[2026-12-03 02:34:27,746]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-03 02:34:28,167]INFO:Minimizing layers...
+[2026-12-03 02:34:28,167]INFO:Minimizing using order: NODE_ORDER. Index order is: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+[2026-12-03 02:34:28,167]INFO:[ 0.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 1.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 2.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 3.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 4.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 5.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 6.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 7.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 8.0 / 8 ] Skipping minimization for this stream.
+[2026-12-03 02:34:28,167]INFO:[ 100% ] -----  Minimization order NODE_ORDER completed -----
+[2026-12-03 02:34:28,170]INFO:Stored FIFO dataframe to /mnt/data6/finn_plus_work/sparse_mlp_refold/FINN_TMP/fifo_results_7bto2xru/fifo_data.csv.
+[2026-12-03 02:34:28,170]INFO:Running final end-to-end validation simulation with minimised FIFO depths...
+[2026-12-03 02:34:28,170]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-03 02:34:28,597]INFO:Final validation simulation passed - minimised depths are correct.
+[2026-12-03 02:34:28,597]INFO:Wrote results back to /mnt/data6/finn_plus_work/sparse_mlp_refold/FINN_TMP/fifo_results_7bto2xru/fifo_config.json
+[2026-12-03 02:34:42,201]INFO:Running verification for node_by_node_rtlsim
+[2026-12-03 02:34:42,700]INFO:Verification for node_by_node_rtlsim : SUCCESS
+[2026-12-03 02:34:42,700]INFO:FIFO sizing for the current model done.
+[2026-12-03 02:34:42,700]INFO:Running step: step_create_stitched_ip [15/21]
+[2026-12-03 02:35:46,332]INFO:Vivado stitched IP written into /mnt/data6/finn_plus_work/sparse_mlp_refold/output_sparse_mlp/stitched_ip
+[2026-12-03 02:35:46,333]INFO:Running verification for stitched_ip_rtlsim
+[2026-12-03 02:35:53,526]INFO:Verification for stitched_ip_rtlsim : SUCCESS
+[2026-12-03 02:35:53,527]INFO:Running step: step_measure_rtlsim_performance [16/21]
+[2026-12-03 02:35:53,527]INFO:[BuildSimulation] Performance simulation mode enabled.
+[2026-12-03 02:35:53,527]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-03 02:35:53,822]INFO:[ [bold green]11%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_skcl5j0q[/green italic] built.
+[2026-12-03 02:35:53,833]INFO:[ [bold green]22%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_0_2n7vmnv5[/green italic] built.
+[2026-12-03 02:35:53,834]INFO:[ [bold green]33%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_3ptk26us[/green italic] built.
+[2026-12-03 02:35:53,838]INFO:[ [bold green]44%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0__4v9hp4c[/green italic] built.
+[2026-12-03 02:35:54,121]INFO:[ [bold green]55%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_1vnp7uhx[/green italic] built.
+[2026-12-03 02:35:54,122]INFO:[ [bold green]66%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_2_uzt53yqa[/green italic] built.
+[2026-12-03 02:35:54,123]INFO:[ [bold green]77%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_1_08xt24qc[/green italic] built.
+[2026-12-03 02:35:54,127]INFO:[ [bold green]88%[/bold green] ] Simulation [green italic]rtlsim_MVAU_rtl_1_lr4eom1a[/green italic] built.
+[2026-12-03 02:35:54,430]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_LabelSelect_hls_0_apwzgi34[/green italic] built.
+[2026-12-03 02:35:54,430]INFO:Compilation done. Took 0.9028134346008301 seconds
+[2026-12-03 02:35:54,431]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-03 02:35:54,853]INFO:RTLSim performance results written into /mnt/data6/finn_plus_work/sparse_mlp_refold/output_sparse_mlp/report/rtlsim_performance.json
+[2026-12-03 02:35:54,853]INFO:Running step: step_out_of_context_synthesis [17/21]
+[2026-12-03 02:35:54,853]INFO:DataflowOutputType.OOC_SYNTH not in requested outputs,
+            skipping step_out_of_context_synthesis.
+[2026-12-03 02:35:54,853]INFO:Running step: step_prepare_synthesis [18/21]
+[2026-12-03 02:35:54,853]WARNING:DataflowOutputType.BITFILE not in requested outputs, skipping step_prepare_synthesis.
+[2026-12-03 02:35:54,854]INFO:Running step: step_synthesize_bitfile [19/21]
+[2026-12-03 02:35:54,854]WARNING:DataflowOutputType.BITFILE not in requested outputs, skipping step_synthesize_bitfile.
+[2026-12-03 02:35:54,854]INFO:Running step: step_make_driver [20/21]
+[2026-12-03 02:35:54,854]WARNING:Neither DataflowOutputType.PYNQ_DRIVER nor DataflowOutputType.CPP_DRIVER
+            in requested outputs, skipping step_make_driver.
+[2026-12-03 02:35:54,854]INFO:Running step: step_deployment_package [21/21]
+[2026-12-03 02:35:54,854]INFO:DataflowOutputType.DEPLOYMENT_PACKAGE not in requested outputs,
+            skipping step_deployment_package.

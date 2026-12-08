@@ -1,0 +1,48 @@
+[2026-12-07 14:46:21,999]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/est/hybrid@10000/FINN_TMP
+[2026-12-07 14:46:21,999]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/est/hybrid@10000/output
+[2026-12-07 14:46:21,999]INFO:Build log is at /mnt/data6/finn_plus_work/accuracy/unsw/est/hybrid@10000/output/build_dataflow.log
+[2026-12-07 14:46:21,999]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/accuracy/unsw/unsw_1of4_ft.onnx
+[2026-12-07 14:46:22,000]INFO:Running step: step_qonnx_to_finn [1/12]
+[2026-12-07 14:46:22,022]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 17. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-07 14:46:22,090]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-07 14:46:22,112]INFO:Running step: step_tidy_up [2/12]
+[2026-12-07 14:46:22,128]INFO:Running step: step_streamline [3/12]
+[2026-12-07 14:46:22,641]INFO:Running step: step_convert_to_hw [4/12]
+[2026-12-07 14:46:22,641]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-07 14:46:22,641]INFO:Converting threshold layers (standalone)...
+[2026-12-07 14:46:22,642]INFO:Converting quantized matmul layers...
+[2026-12-07 14:46:22,644]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-07 14:46:22,648]INFO:Running step: step_minimize_bit_width_initial [5/12]
+[2026-12-07 14:46:22,649]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT8
+[2026-12-07 14:46:22,650]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT7
+[2026-12-07 14:46:22,651]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT6
+[2026-12-07 14:46:22,652]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-07 14:46:22,662]INFO:Running step: step_create_dataflow_partition [6/12]
+[2026-12-07 14:46:22,664]INFO:Running step: step_specialize_layers [7/12]
+[2026-12-07 14:46:22,666]INFO:Running step: step_target_fps_parallelization [8/12]
+[2026-12-07 14:46:22,829]INFO:MVAU_hls_0: using the sparse RTL MVU (PE=1, SIMD=3 with 978 SF-CSR beats and 200 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=2 with 19200 dense steps per input vector), a gain of 13.09x in multiplier time.
+[2026-12-07 14:46:22,882]INFO:MVAU_hls_1: using the sparse RTL MVU (PE=1, SIMD=1 with 477 SF-CSR beats and 64 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=1 with 4096 dense steps per input vector), a gain of 8.59x in multiplier time.
+[2026-12-07 14:46:22,933]INFO:MVAU_hls_2: using the sparse RTL MVU (PE=1, SIMD=1 with 133 SF-CSR beats and 64 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=1 with 4096 dense steps per input vector), a gain of 30.80x in multiplier time.
+[2026-12-07 14:46:22,936]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 64 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-07 14:46:22,939]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 64 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-07 14:46:24,016]INFO:MVAU_hls_0: keeping the folded MVAU_rtl: an adder graph of its 2586 nonzero weights takes an estimated 6035 LUTs, the layer with PE=1, SIMD=3 301 LUTs, 2 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,160]INFO:MVAU_hls_1: keeping the folded MVAU_rtl: an adder graph of its 449 nonzero weights takes an estimated 808 LUTs, the layer with PE=1, SIMD=1 233 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,246]INFO:MVAU_hls_2: keeping the folded MVAU_rtl: an adder graph of its 80 nonzero weights takes an estimated 458 LUTs, the layer with PE=1, SIMD=1 231 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,272]INFO:MVAU_hls_3: unrolling the MVAU_hls into the DA core: an adder graph of its 22 nonzero weights takes an estimated 63 LUTs, the layer with PE=1, SIMD=1 316 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,584]INFO:MVAU_hls_0: keeping the folded MVAU_rtl: an adder graph of its 2586 nonzero weights takes an estimated 6035 LUTs, the layer with PE=1, SIMD=3 301 LUTs, 2 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,597]INFO:MVAU_hls_1: keeping the folded MVAU_rtl: an adder graph of its 449 nonzero weights takes an estimated 808 LUTs, the layer with PE=1, SIMD=1 233 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,609]INFO:MVAU_hls_2: keeping the folded MVAU_rtl: an adder graph of its 80 nonzero weights takes an estimated 458 LUTs, the layer with PE=1, SIMD=1 231 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-07 14:46:24,611]INFO:Running step: step_apply_folding_config [9/12]
+[2026-12-07 14:46:24,611]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-07 14:46:24,611]INFO:MVAU_rtl_0: keeping the MVAU_rtl since the folding (SIMD=3, PE=1) does not unroll the weight matrix fully.
+[2026-12-07 14:46:24,611]INFO:MVAU_rtl_1: keeping the MVAU_rtl since the folding (SIMD=1, PE=1) does not unroll the weight matrix fully.
+[2026-12-07 14:46:24,611]INFO:MVAU_rtl_2: keeping the MVAU_rtl since the folding (SIMD=1, PE=1) does not unroll the weight matrix fully.
+[2026-12-07 14:46:24,612]INFO:Running step: step_minimize_bit_width [10/12]
+[2026-12-07 14:46:24,624]INFO:Running step: step_transpose_decomposition [11/12]
+[2026-12-07 14:46:24,624]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-07 14:46:24,624]INFO:Running step: step_generate_estimate_reports [12/12]
+[2026-12-07 14:46:24,658]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

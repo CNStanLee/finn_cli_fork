@@ -1,0 +1,41 @@
+STATUS: Starting FINN build with config build.yaml and model streamlined.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/pareto/rml/build_1of4_ft/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/paper-rml2/src/finn/interface/external_depen
+dencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/pareto/rml/build_1of4_ft/output
+──────── Running FINN with config build.yaml on model streamlined.onnx ─────────
+[2026-12-08 07:18:55] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/pareto/rml/build_1of4_ft/FINN_TMP
+[2026-12-08 07:18:55] Final outputs will be generated in /mnt/data6/finn_plus_work/pareto/rml/build_1of4_ft/output
+[2026-12-08 07:18:55] Build log is at /mnt/data6/finn_plus_work/pareto/rml/build_1of4_ft/output/build_dataflow.log
+[2026-12-08 07:18:55] Building dataflow accelerator from /mnt/data6/finn_plus_work/accuracy/rml/export_ft3/outputs/radioml/streamlined.onnx
+[2026-12-08 07:18:55] Running step: export [1/15]
+[2026-12-08 07:18:55] Running step: step_qonnx_to_finn [2/15]
+[2026-12-08 07:18:55] Running step: step_tidy_up [3/15]
+[2026-12-08 07:18:56] Running step: step_streamline [4/15]
+[2026-12-08 07:18:58] Running step: step_convert_to_hw [5/15]
+[2026-12-08 07:18:59] Running step: step_minimize_bit_width_initial [6/15]
+[2026-12-08 07:18:59] Running step: step_create_dataflow_partition [7/15]
+[2026-12-08 07:18:59] Running step: step_specialize_layers [8/15]
+[2026-12-08 07:18:59] Running step: step_set_folding [9/15]
+[2026-12-08 07:19:00] Running step: step_minimize_bit_width [10/15]
+[2026-12-08 07:19:00] Running step: step_generate_estimate_reports [11/15]
+[2026-12-08 07:19:00] Running step: step_generate_hardware [12/15]
+[2026-12-08 10:50:23] Running step: step_create_stitched_ip [13/15]
+[2026-12-08 11:10:06] Running step: step_measure_rtlsim_performance [14/15]
+[2026-12-08 11:10:31] Running step: step_out_of_context_synthesis [15/15]

@@ -1,0 +1,26 @@
+DeprecationWarning: The command 'run' is deprecated.
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/nm/sizes/w4_256x256_1of8_short/tmp
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/prj/finn_cli_fork/src/finn/interface/external_dependencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+WARNING: Skipping dependency updates! (Outdated dependencies: )
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+──────────────────────── Starting script synth_lane.py ─────────────────────────
+/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12080). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return torch._C._cuda_getDeviceCount() > 0
+W1207 13:53:06.424000 1636656 .venv/lib/python3.12/site-packages/torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda-12.5'
+MVAU_rtl_0: Width of weights per PE grew wider than max width 36. Reverting SIMD value 16 -> 8. Estimated: 8192 (cyc/frame), Target: 256 (cyc/frame). 
+One or more nodes did not reach the target throughput. 
+SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+First node is not StreamingFIFO or IODMA.
+                You may experience incorrect stitched-IP rtlsim or hardware
+                behavior. It is strongly recommended to insert FIFOs prior to
+                calling CreateStitchedIP.
+RESULT {"mw": 256, "mh": 256, "wbits": 4, "n": 1, "m": 8, "mask": "lane", "budget": 256, "variant": "sparse", "impl": "auto", "name": "w4_256x256_1of8_short", "out": "/mnt/data6/finn_plus_work/nm/sizes/w4_256x256_1of8_short.json", "short_index": 1, "op": "MVAU_rtl", "pe": 4, "simd": 8, "cycles": 256, "nonzeros": 8192, "est": {"BRAM_18K": 7.0, "BRAM_efficiency": 2.0317460317460316, "LUT": 1472.0, "URAM": 0.0, "URAM_efficiency": 1.0, "DSP": 0.0}, "est_eq": 3488.0, "streams": 96, "beats": 256, "regroup": 0, "synth": {"LUT": 1465, "FF": 1544, "DSP": 0, "BRAM_36K": 3, "BRAM_18K": 1, "URAM": 0, "SRL": 157, "LUTRAM": 413, "BRAM": 3, "WNS": 2.667, "total_power_W": 0.653, "clk_period_ns": 5.0, "vivado_version": "2022.2", "fmax_mhz": 428.6326618088298, "vivado_proj_folder": "/mnt/data6/finn_plus_work/nm/sizes/w4_256x256_1of8_short/tmp/vivado_stitch_proj_MVAU_rtl_0_jwv15w1a", "routed_dcp": "/mnt/data6/finn_plus_work/nm/sizes/w4_256x256_1of8_short/tmp/vivado_stitch_proj_MVAU_rtl_0_jwv15w1a/finn_design_routed.dcp"}, "seconds": 193}

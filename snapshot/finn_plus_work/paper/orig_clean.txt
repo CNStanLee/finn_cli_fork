@@ -1,0 +1,2017 @@
+
+FlowSparse: Hybrid Unstructured Sparsity for Dataflow Quantised
+Deep Learning Accelerators
+Anonymous Author(s)
+
+
+
+
+Index Terms—Accelerator, Unstructured Sparsity, Model Compression, Machine Learning, Field Programmable Gate Arrays,
+Quantised Neural Nets
+
+I. I NTRODUCTION
+Deep Learning (DL) has found applications in many domains, from edge computing to protein synthesis and largescale scientific experiments [1]–[3]. For many embedded and
+edge applications, quantised DL models can be deployed as
+dataflow-style accelerators on resource-constrained FPGAs to
+provide real-time performance and energy efficiency. Quantisation maps full-precision parameters and activations to
+low-bit representations, reducing memory and arithmetic cost
+while maintaining accuracy, and has been widely adopted on
+GPUs and FPGAs. However, for highly complex DL models,
+the dataflow configuration can still exceed the compute and
+memory budgets of a single device, even with aggressive
+quantisation. This gap between algorithmic demand and hardware capacity motivates the use of model compression and
+architecture co-design to sustain performance within strict
+resource and power envelopes.
+Pruning is a widely used model compression strategy that
+removes redundant channels and weights to reduce the number
+of operations and memory requirements. Early work, such as
+
+(b) SSR MVAU
+mul-level skip SF0
+PE0
+Skip
+Skip
+PE1
+
+SF1
+Skip
+-2
+
+SF0
+-4
+Skip
+
+SF1
+Skip
+Skip
+
+SIMD
+...
+
+Heuristic sparse DSE
+
+...
+
+LUT
+
+
+(a) Sparse NN
+
+LUT
+
+
+Abstract—Field-programmable gate arrays (FPGAs) are an
+attractive platform for deploying quantised neural networks
+(QNNs) at the edge, particularly for low-latency applications
+with tight energy budgets. However, as the complexity of models
+rises, highly quantised dataflow designs continue to exceed the
+compute and memory budgets on low to medium-scale FPGAs.
+Fine-grained pruning can substantially reduce model size while
+preserving accuracy, but the resulting unstructured sparsity
+remains difficult to exploit efficiently in hardware. In particular,
+end-to-end accelerator toolflows for folded, pipelined dataflow
+architectures still lack native support for such sparsity. In
+this work, we present FlowSparse to bridge this gap, an endto-end framework that exposes hardware-usable unstructured
+sparsity for quantised dataflow accelerators. Starting from a
+pruned QONNX model, the proposed toolchain performs sparsity
+analysis at the intermediate representation (IR) level, jointly
+explores folding factors and sparsity modes, and automatically
+generates synthesizable accelerators under resource constraints.
+At its core, FlowSparse introduces a scale-factor sparse-row matrix–vector activation unit (SSR-MVAU) that supports hardwareaware sparse encoding and multi-level compute skipping in a
+decoupled-weights regime, and complements it with LUT-sparse
+units that realise resource-level sparsity for highly unrolled
+layers. Across various generations of MobileNet-V1 and ResNet50 accelerators, FlowSparse offers 4.59× better energy efficiency
+than previous MobileNet-V1 and 1.8× better energy efficiency
+than its denser counterpart for ResNet-50, with limited accuracy
+loss, while retaining the inherent pipelined advantages of dataflow
+architectures.
+
+res pruning
+
+(c) LUT sparse
+
+PE
+
+
+res reuse
+-2 02 +2 0 -1 0 0 +2
+0 +1
+2 0 -1 0 -2 +2 0
++2 0 0 -2 +1 0 +2 0
+0 +2 -2 0 +2 0 +2 0
+
+(d) MVAU
+
+Fig. 1. FlowSparse overview: exploring folding and sparse patterns from IR
+using heuristic sparse design space search.
+
+Deep Compression [4], showed that combining pruning with
+quantisation can yield substantial savings with limited accuracy loss. Structured pruning follows a fixed pattern, allowing
+it to be exploited in fixed hardware accelerators (including
+GPUs). However, it limits the theoretical compression ratio
+and can lead to higher accuracy degradation after compression.
+In contrast, unstructured pruning offers substantially higher
+sparsity at the individual-weight level, offering greater potential for compression and acceleration. However, its inherent
+irregular memory access and workload imbalance severely
+constrain the achievable speedup in practice, motivating the
+need for mechanisms that can effectively overcome these
+limitations. To exploit unstructured sparsity on FPGAs, prior
+work has proposed specialised sparse matrix operators and
+dedicated sparsity engines [5]–[9]. These designs usually introduce additional controls and buffers, and are seldom able to
+provide a resource advantage. LUT-defined networks, whether
+constructed directly or indirectly, can effectively exploit the
+structural characteristics of FPGAs to map sparsity, thereby
+significantly improving the performance and resource efficiency of small-scale accelerators [10]–[14]. However, these
+heterogeneously defined networks are usually difficult to train
+when extended to larger-scale models.
+More recent approaches combine fine-grained pruning with
+mixed-precision quantisation by embedding sparse weights
+in logic [15], [16], but only supported in fully unrolled
+layers/networks. In practice, many real-world designs adopt
+folded layers when the resource is limited without leveraging
+sparsity, leaving much of the available fine-grained sparsity
+unexploited. To the best of our knowledge, every existing
+FPGA toolflow that exploits unstructured sparsity does so only
+for fully unrolled, weight-embedded architectures, a regime
+that is impractical for medium- and large-scale models due to
+resource saturation. In folded designs, where PEs are timemultiplexed across many weights, the tile-structured access
+pattern fundamentally conflicts with the irregular zero distribution of unstructured pruning: sparse engines introduce control
+
+
+
+
+
+
+and FIFO overhead that disrupts pipeline balance, while the
+decoupled-weight regime prevents zero weights from being
+physically eliminated. We propose FlowSparse, as illustrated
+in Fig. 1, which addresses this at the toolchain level by
+building sparsity awareness directly into the IR optimisation,
+folding DSE, and HLS backend.
+The main contributions of this paper are as follows:
+We design a pipeline-friendly SSR-MVAU that combines
+hardware-aware sparse encoding with on-chip sparse
+weight reloading, enabling efficient execution of irregularly pruned layers in folded FPGA dataflow accelerators.
+• We introduce a LUT-level pruning unit that realises finegrained resource savings in highly unrolled regions of the
+design, yielding improvements in performance, resource
+utilisation and energy efficiency under sufficient sparsity.
+• We develop a resource and sparsity-aware DSE that
+operates on the IR, using measured sparsity statistics
+to drive pruning, encoding and architectural choices for
+efficiently exploiting hardware-usable sparsity.
+• We integrate sparsity-aware hardware–software co-design
+into an end-to-end FPGA accelerator toolflow, enabling
+automatic generation of synthesizable sparse accelerators
+and corresponding drivers.
+• We validate FlowSparse from operator-level ablation to
+end-to-end performance assessments on multiple scales of
+accelerators. Through our algorithm, the MobileNet-V1
+implementation achieves 4.59× higher energy efficiency
+compared to existing implementations. Under the same
+design settings, the ResNet-50 accelerator attains 1.8×
+higher energy efficiency than its dense counterpart.
+•
+
+The remainder of this paper is organised as follows. Section II presents background and related work. Section III
+details the proposed algorithms and implementation. Section IV reports experimental results of ablation and end-to-end
+accelerator design. Finally, Section V concludes the paper.
+II. BACKGROUND AND R ELATED W ORK
+A. Model Compression
+Model compression continues to be an active research area
+within deep learning, with multiple studies demonstrating the
+effectiveness of model pruning in reducing model complexity
+and avoiding overfitting [4], [17], [18]. Han et al. further
+exploited the pruning advantage [18] and proposed a deep
+compression method based on it [4], creating a new paradigm
+of quantisation, pruning, and encoding for model compression.
+Encoding methods such as Huffman coding, Lempel-ZivWelch (LZW) coding, Compressed Sparse Row (CSR) coding,
+and Compressed Sparse Column (CSC) coding demonstrated
+large-scale or even extreme compression of the model [19].
+Quantisation is widely used for its hardware friendliness,
+and in many cases, research has shown that models can be
+quantised to 8-bit or even 1-bit with no significant loss in
+inference accuracy [20]. Prior research has shown that model
+pruning can further compress the model on top of quantisation,
+and that the degradation of model accuracy by chaining the
+two methods does not have a superimposed effect [4].
+
+Structural sparsity is a widely used pruning strategy due
+to its ability to map efficiently to regularised and tiled architectures by directly modifying the architecture of the neural
+network. Its structural nature ensures that it is better recognised
+and utilised by the hardware [21]. Insufficient granularity in
+structured pruning can lead to difficulties in achieving the
+desired compression with minimal loss of accuracy. Although
+unstructured sparsity offers fine-grained weight-level pruning
+that enables higher sparsity and improved model performance,
+it is often difficult to exploit efficiently in hardware due to
+memory access irregularities. This challenge significantly hinders the practical benefits of unstructured sparsity on FPGAbased accelerators.
+B. Accelerators Sparsity Exploitation
+The primary challenge in designing sparse accelerators
+stems from the irregular memory access patterns induced by
+sparsity. While such accelerators are commonly implemented
+as dedicated sparse matrix multiplication engines [5]–[9],
+various optimisation strategies have been proposed to mitigate
+this challenge. For instance, SCNN [22] employs specialised
+data encoding to reduce memory footprint and streamline the
+scheduling of non-zero values to processing elements (PEs).
+Research has also focused on exploiting specific types of
+sparsity. Lu et al. [23] targeted weight sparsity, whereas Zhu
+et al. [24] leveraged activation sparsity, using activation values
+to enable clock gating for PEs. Mao et al. [25], [26] further
+explored optimisations using mixed-granularity sparsity. Despite these diverse approaches aimed at improving efficiency
+and managing irregular accesses, addressing the fundamental
+irregularity remains a persistent challenge.
+LogicNets [14] achieved hardware-software co-design by
+leveraging LUT-level primitives and fixed fan-in sparsity for
+neurons. A series of neural networks directly defined by LUTs
+has been derived from LogicNets [14], such as PolyLUT [27],
+NeuraLUT [28], PolyLUT-Add [13], and AmigoLUT [10],
+which allow neural networks to be trained directly from
+the LUT level, greatly improving deployment performance
+and resource utilisation. While these approaches demonstrate
+impressive model compression capabilities within specific
+architectures, their proprietary designs hinder adoption by
+conventional or general-purpose neural network models. The
+gradient problem in heterogeneously defined networks further
+hinders the application of this type of network in medium
+and large-scale network scenarios. Furthermore, they lack
+effective reasoning or deployment strategies for advanced
+FPGA resources such as DSP blocks. Kratos [15] explored
+fine-grained pruning and mixed-precision quantisation on fully
+unrolled general-purpose DNNs using the Quartus and VTR
+frameworks, demonstrating the significant potential of finegrained pruning in unrolled networks. For models with limited
+redundancy, a fully expanded design that exploits sparsity still
+results in impractically high resource usage.
+Existing mainstream FPGA accelerator design toolchains,
+such as Vitis-AI, primarily support fixed-point quantisation
+and structured N: M patterns. Frameworks such as FINN [29],
+[30] and hls4ml [3] extend this capability to mixed-precision
+
+
+
+
+(c) Folding and bottleneck optimization with sparsity analysis
+
+
+
+
+
+1x32
+MVAU
+Sp = 89.9%
+
+(a) QAP
+
+SSR-MVAU
+PE = 32
+SIMD =32
+TileSp = 82%
+
+PE = 3, SIMD = 3, Tile = 9
+(f) Tile sparsity analysis to enable SSR-MVAU
+Control driver
+Weight update driver
+
+PYNQ
+PYNQ Python driver
+TM
+
+Dense-MVAU
+PE = 5
+SIMD =32
+TileSp = 26%
+
+ꞏꞏꞏ
+
+1x5
+(b) Sparsity analysis
+
+Fmax
+LUTs
+Power
+Sparsity
+
+(d) LUTsp: Efficiently maps sparsity to hardware-level elimination
+
+Sparse encoding weights
+
+FIFO
+
+MVAU
+PE = 5
+SIMD = 32
+
+FIFO
+
+MVAU
+PE = 32
+SIMD = 32
+
+PE = 2, SIMD = 2, Tile = 4
+
+LUTsp-MVAU
+PE = 32
+SIMD =64
+Sp = 82%
+
+Dense
+MVAU
+
+ꞏꞏꞏ
+
+MVAU
+PE = 32
+SIMD = 64
+
+Bottleneck
+elimination
+
+FIFO
+
+MVAU
+Sp = 86.9%
+
+MVAU
+PE = 64
+SIMD = 16
+
+Second
+relaxation
+
+SSR
+MVAU
+
+1x32
+
+Throughput
+prefolding
+
+FIFO
+
+MVAU
+Sp = 92.7%
+
+ꞏꞏꞏ
+
+FIFO
+
+1x64
+
+LUTsp-MVAU
+PE = 64
+SIMD =16
+Sp = 89.5%
+
+LUTsp
+MVAU
+
+FINN
+ꞏꞏꞏ
+
+LUTsp
+MVAU
+
+1x16
+MVAU
+Sp = 89.5%
+
+Bitfile
+
+(e) Optimised pipeline (g) End-to-end weight reloadable Sparse deployment
+
+Fig. 2. FlowSparse work flow: an end-to-end generation flow for sparse dataflow accelerators. Starting from mixed-precision quantised sparse models, it
+conducts multi-stage folding configuration and multi-granularity sparsity analysis to assign appropriate folding strategies and sparse implementation modes,
+thereby efficiently identifying and exploiting hardware-usable unstructured sparsity and producing synthesizable hardware implementations together with the
+corresponding driver software.
+
+
+quantisation. However, they do not natively support the automatic introduction of unstructured sparsity within the design
+flow. Instead, they rely on manually specified fully unrolled
+architectures, where sparsity can only be indirectly exploited
+through operator-level optimisations. The da4ml [16] framework further improves efficiency via more aggressive operatorlevel optimisations, yet it still fundamentally depends on the
+assumption of fully unrolled implementations. Moreover, none
+of these toolchains provides support for the systematic derivation of dataflow-friendly, foldable sparse execution engines
+within the compilation process.
+Hardware-software co-design is also considered to address
+the inefficiency in hardware utilisation due to irregular sparsity
+patterns. Kong et al. [31] proposed a latency-aware pruning
+algorithm that jointly optimises accuracy and latency. Qu et
+al. [32] modelled energy consumption and processing cycles,
+incorporating both into the loss function. Ramhorst et al. [33]
+introduced a resource-aware pruning method for hls4ml [3],
+formulating it as a knapsack problem with resource-aware
+tensor structures. However, this approach only supports structured sparsity. Recent work like LUTMUL [34] designs a reconfigurable dataflow architecture with an algorithm-hardware
+co-design that exploits scalability and LUT potential to save
+computational resources.
+Given the significant advantages brought by unstructured
+sparsity in FPGA-based neural network accelerators, while
+also accounting for the overhead of sparse execution engines,
+the scalability limitations of LUT-defined networks, and the
+redundancy constraints inherent in fully unrolled sparse accelerators, it is necessary to systematically explore hardwareexploitable unstructured sparsity through a co-design of algorithms and hardware to realise its potential. FlowSparse is
+an end-to-end toolchain that incorporates hardware-exploitable
+unstructured sparsity into design space exploration for FPGA
+accelerator generation.
+III. M ETHODOLOGY AND D ESIGN
+A. Overall Methodology
+A typical end-to-end deep learning neural network accelerator generation framework like FINN [29], [30] includes
+
+quantised model training, transformation into an IR, compilation and mapping to hardware, and deployment on the
+target platform. It only supports throughput-driven pipeline
+balancing, which often leads to resource violation and missed
+sparsity benefits. We enhance the conventional flow by introducing pruning-aware IR optimisation and multi-granularity
+sparsity analysis. The overall framework is illustrated in Fig. 2.
+Given a QONNX model from Brevitas after quantisationaware training and pruning, we first perform fine-grained
+sparsity analysis on MVAUs to characterise the distribution of
+nonzero weights and identify the exploitable sparsity patterns
+under the current parallelisation configuration.
+Resource and sparsity-aware folding optimisation first performs prefolding and second relaxation with targeted throughput to obtain an initial parallelisation configuration that satisfies the performance constraint. Sparsity not only changes
+the amount of effective computation but also affects resource
+utilisation, critical-path, timing behaviour, and the distribution
+of performance bottlenecks. Instead of FINN’s throughputoriented only strategy, FlowSparse incorporates both resource
+constraints and sparsity information into the optimisation
+process, jointly balancing throughput, resource budget, and the
+benefits of sparsity exploitation. The bottleneck elimination
+progressively removes performance bottlenecks by further
+adjusting layer-wise folding and sparsity exploitation modes.
+For hardware mapping, FlowSparse selects different MVAU
+implementations for each layer according to both layer-wise
+sparsity and tile-level sparsity characteristics. Specifically, it
+supports three implementation modes: LUTsp-MVAU, SSRMVAU, and Dense-MVAU. LUTsp-MVAU can eliminate redundant operations associated with zero-valued weights at the
+hardware level in fully unfolded layers, thereby converting the
+unstructured sparsity of the model into tangible logic resource
+savings. Tile-level sparsity analysis evaluates the extent to
+which unstructured sparsity can be effectively exploited under the current parallelisation granularity, and enables SSRMVAU when the expected benefit is sufficient. Dense-MVAU
+is adopted to avoid unnecessary implementation complexity
+when sparsity cannot provide effective gains. By employing
+a heterogeneous pipelined architecture composed of multiple
+
+
+
+
+
+computing units, FlowSparse can better match the sparsity
+modes of each layer, thereby jointly improving performance
+and resource efficiency at the system level.
+As an end-to-end deployment framework, FlowSparse fully
+automates the integration of sparsity throughout the deployment pipeline. This automation encompasses not only the
+selection of folding and sparsity strategies at the IR level,
+but also the generation and assembly of the corresponding
+RTL/HLS implementations, ultimately producing deployable
+bitstreams together with the associated runtime drivers. Furthermore, FlowSparse supports both dense and sparse weight
+reloading with decoupled weights and efficient SSR masks,
+enhancing deployment flexibility and DSE efficiency. In the
+following sections, we will introduce the key components in
+our end-to-end tool: pipeline-friendly sparse computing engine
+SSR-MVAU, resource-level pruning utilisation unit LUTspMVAU, together with resource and sparsity-aware folding
+search strategies.
+B. SSR-MVAU Design
+Most computations in neural networks are general matrixmatrix multiply (GEMM). A GEMM can be decomposed
+into multiple matrix–vector (MV) products followed by a
+non-linear activation, forming a matrix–vector activation unit
+(MVAU). In dataflow accelerators, to increase the parallelism
+of such operations, it is common to combine pipelining with
+multiple processing elements (PEs) each supporting singleinstruction multiple-data (SIMD) execution. In each clock
+cycle, the unit can process a tile of MAC operations of size
+T = SIMD × PE. While tile-level data access significantly
+improves hardware efficiency, the regularised structure makes
+it more challenging to exploit unstructured sparsity. This
+typically leads to memory misses and idle PE cycles. Although
+unstructured sparse acceleration engines can partially alleviate
+this problem, to the best of our knowledge, there has not been
+prior work proposing sparsity-aware MVAU operators tailored
+for dataflow accelerators to keep their pipelining nature. To
+address this gap, we explore two sparse MVAU designs,
+namely SSR-MVAU and CSR-MVAU.
+As shown in Figure 3(a), sparse weights are typically
+produced in the form of dense weights together with a sparsity
+mask. To better exploit sparsity, in the classical CSR format,
+the weight matrix is encoded into the triplet val, rowlen,
+and colidx, as illustrated in Figure 3(b). This sparse encoding accelerates matrix computations by guiding the compute
+units to skip operations involving zero-valued entries at run
+time. However, the bitwidth of colidx scales as log2 (N )
+with the number of columns N . For large matrices, colidx
+must therefore be implemented as a wide stream, which
+in turn incurs substantial resource overhead. In our design,
+we transform the CSR-style encoding into an sfidx+mask
+representation, so that the index width becomes log2 (SF) + 1,
+where SF denotes the sparsity-folding factor. This effectively
+avoids excessive FIFO width. Meanwhile, we parameterise
+the encoding by the PE and SIMD factors during the IR
+transformation, and load the resulting sparse weights into the
+sparse compute units in a weight-decoupled manner, which
+enables dynamic updates of sparse weights.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+0 0 0 0
+Sparse mask
+
+
+
+Offline pre-encoding
+
+Online sparse updating
+
+SSR manner sparse
+
+CSR manner sparse
+
+val (PE x SIMD x BW)
+···
+rowlen (PE x c)
+···
+sfidx (PExSIMDxSF)
+···
+
+val (PE x SIMD x BW)
+···
+rowlen (PE x c)
+···
+colidx (PExSIMDxCW)
+···
+
+mask (PE x SIMD)
+···
+
+Activations
+
+-2 -1 +2 +2 -1 +2 -1 +2
+-1 +1 +2 -1 +2 -2 +2 -1
++2 -1 +2 -2 +1 -1 +2 -2
+-1 +2 -2 +2 +2 +2 +2 -1
+Weight matrix
+(a) Pre-trained and pruned models
+
+Input vector
+actBuf [0]
+actBuf [1]
+
+
+-1
++2
+-1
+-2
++1
+-2
+
+(c) Pre-loader
+
+SF1
+Skip
+-2
+
+Accumulator
+-2
+>=
+
+>=
++1
+
+-1
+
+SF1
+Skip
+Skip
+
+Accumulator
+>=
+
+-4
+>=
+-2
+
+-1
+Concat
++1
+
+SF0
+-4
+Skip
+Accumulator
+
+Accumulator
+
++1
++2
+
+(b) Sparse weights & threshold BRAMs
+
+SF0
+Skip
+Skip
+
+PE0
+PE1
+
+···
+
+PE skip
+
++1
+Concat
+-2
+
+NF0
+
+Tile skip
+
++1
+
+MACs
+(lane skip)
+NF1
+>=
+
++1 -1
+
+-2 +1
+
+···
+
+MultiThreshold
+
+Output vector FIFO
+
+(d) MVAU with a SSR manner to skip tiles, PEs and lanes
+
+Fig. 3. An example showing CSR-MVAU and SSR-MVAU sparse data
+encoding, design flow steps and the run-time multi-level compute skipping.
+
+Once the input data vector x is streamed in, it is first
+buffered by the preloader in Figure 3(c) to support random
+access. Figure 3(d) illustrates the principle of multi-level
+computation skipping in the SSR-MVAU unit. Guided by
+the sparse encoding, during the NF0 phase, both PE0 and
+PE1 jointly skip SF0 time steps, corresponding to tile-level
+skipping. During SF1 , since only PE1 has nonzero workload, PE0 remains idle, which realizes PE-level skipping.
+At the MAC level, operations involving zero operands are
+also detected and skipped by dedicated hardware logic. In
+contrast, for a dense MVAU, even if an entire tile contains
+only zeros, all SIMD lanes and PEs still execute useless MAC
+operations. With the proposed multi-level skipping support,
+tile-level skipping is the most effective mechanism, providing
+simultaneous improvements in latency and energy efficiency,
+while the lower-level (PE- and MAC-level) skipping primarily
+contributes additional energy savings.
+In Figure 4, we characterise the number of weight tiles that
+can be skipped under different sparsity levels and tile sizes.
+We define tile sparsity, stile , as the proportion of tiles whose
+weights are entirely zero under the current unrolling configuration and tile size (PE × SIMD). This metric determines how
+many compute tiles can be skipped and therefore governs the
+potential runtime speedup of the accelerator. Similar to block
+sparsity, tile sparsity also operates on contiguous regions of
+weights, but its granularity can be aligned with the configured
+hardware parallelism to minimise load imbalance. However,
+enabling the sparse engine introduces a non-negligible control
+and scheduling overhead tctr . The latency under dense and
+sparse units can be approximated by Eq. 1 and Eq. 2, where
+N × M and P × W are the dimensions of the entire matrix
+and a single tile, respectively.
+tdense =
+
+N ×M
+tr
+P ×W
+
+(1)
+
+
+
+(a) PE = 1, SIMD = 1, Tile = 1, Sp = 86%, TileSp = 86%
+
+(b) PE = 2, SIMD = 2, Tile = 4, Sp = 86%, TileSp = 61%
+
+(c) PE = 3, SIMD = 3, Tile = 9, Sp = 86%, TileSp = 25%
+
+Fig. 4. An example showing how tiles and clock cycles SSR-MVAU can skip under different weight sparsity and tile sizes.
+
+tsparse = (1 − stile )
+
+sth
+tile =
+
+N ×M
+(tr + tctr )
+P ×W
+
+tctr
+=C
+tr + tctr
+
+(2)
+(3)
+
+
+Considering that the sparse engine will be activated only
+when any latency benefit arises, the threshold for stile can be
+simplified to Eq.3. It is determined solely by the computation
+time and control time of a single tile, and can therefore
+be regarded as a constant in the decision criterion for activating the sparse engine. The introduction of SSR-MVAU
+enables the dataflow accelerator, under a decoupled weights
+mode, to effectively exploit unstructured sparsity in folded
+implementations. However, in highly unfolded networks, the
+benefit becomes limited with reduced tile-level sparsity. We
+then introduce LUTsp units to address this scenario.
+
+
+C. LUT Sparse Unit
+
+
+
+In the weight-decoupled mode, the time-multiplexed use
+of PEs and SIMD lanes makes it difficult to exploit weight
+sparsity at the physical resource level. Although zero-valued
+weights reduce the number of effective arithmetic opera= 2, SIMD = 2, Tile = 4
+tions,PEthe
+underlying hardware structure is still provisioned
+according to the scheduled parallelism, and thus, much of
+the computation fabric remains allocated regardless of the
+actual sparsity pattern. As a result, the benefit of sparsity
+in decoupled implementations is often limited to operation
+skipping or memory reduction, rather than a direct reduction
+in instantiated logic resources.
+By contrast, for fully unfolded layers with weight embedding, weights are directly absorbed into the PE logic during
+synthesis. In this case, each multiplication–accumulation path
+is statically mapped to dedicated hardware resources, allowing
+the synthesis tool to optimise the datapath at compile time.
+When a weight is zero, the corresponding arithmetic branch
+becomes redundant and can be removed entirely during logic
+optimisation. Therefore, under a fully unrolled and embedded
+implementation, sparse MACs can translate weight sparsity
+into true hardware-level sparsity, where zero-weight operations
+do not consume LUTs, DSPs, or associated routing resources.
+This effect can substantially reduce area and power consumption, and may also shorten critical paths by simplifying the
+generated logic.
+However, aggressively combining full unrolling with pruning does not always improve implementation efficiency. On the
+one hand, excessive sparsity may lead to a significant loss in
+model accuracy, especially for compact networks with limited
+redundancy. On the other hand, full unrolling itself introduces
+considerable hardware overhead, such that the resource savings
+obtained from pruning may not be sufficient to compensate for
+the cost of exposing all parallel computation paths. In other
+
+Algorithm 1: Dense baseline initialisation and conservative LUTsp screening
+Input : Model M, sparsity S = [s1 , . . . , sL ]
+Output: Initial F, D, W, R, L, and Rtot
+1 αlut ← 1.95,
+τw ← 0.6
+2 F ← Auto Folding(M)
+3 for i ← 1 to L do
+di ← 0, wi ← Std
+Ri ← Er (i, fi , di , si , wi )
+Li ← El (i, fi , di , si , wi )
+for i ← 1 to L do
+R̃i ← ErLUT (i, 0, Embed) · (1 − si )αlut
+if si ≥ τw and R̃i < Ri then
+fi ← 0, di ← 1, wi ← Embed
+Ri ← Er (i, fi , di , si , wi )
+Li ← El (i, fi , di , si , wi )
+PL
+13 Rtot ←
+i=1 Ri
+14 return F, D, W, R, L, Rtot
+
+
+words, high algorithmic sparsity does not necessarily imply
+high hardware efficiency, and only a subset of the sparsity can
+be considered hardware-usable.
+We explicitly characterise the relationship between weight
+sparsity and hardware resource usage, and introduce a resource
+gain coefficient αlut to estimate whether a LUT-sparse implementation is beneficial for a given layer. Intuitively, αlut
+models the gap between ideal resource scaling with sparsity
+and the actual savings observed after synthesis, including the
+overhead of logic realisation and sparse mapping. Based on
+this estimate, LUT-sparse units are enabled only when the
+expected resource reduction is sufficiently large to justify the
+use of a fully unfolded sparse realisation.
+D. Sparse Folding Optimisation DSE
+Latency and throughput in parallel QNN accelerators are
+typically determined by the slowest layer in the pipeline. In
+conventional dense designs, this bottleneck is mitigated by
+adjusting inter-layer parallelism, usually through different PE
+and SIMD configurations, so as to balance latency against
+resource consumption. We follow the same principle, but
+extend the optimisation space to explicitly include sparsityaware execution, such that folding decisions and sparse implementation modes can be co-optimised under the budget.
+To maintain consistency across all three stages, we define
+a common per-layer state (fi , di , wi , Ri , Li ), i = 1, . . . , L,,
+where fi denotes the folding factor, di ∈ {0, 1, 2} the execution mode (dense, LUTsp, or SSR), wi the implementation
+state, and Ri and Li the estimated LUT usage and latency
+
+
+
+
+Algorithm 2: Bottleneck-driven refinement under a
+resource budget
+Input : Budget Rtgt , model M, sparsity S, current
+F, D, W, R, and L
+Output: Updated F,
+W, R, L, Lb , and Rtot
+PD,
+L
+1 τw ← 0.6, Rtot ←
+i=1 Ri , Lb ← maxi Li
+2 updated ← 1
+3 while updated = 1 do
+updated ← 0
+j ← arg maxi Li
+if sj ≥ τw and dj ̸= 1 then
+fj′ ← 0, d′j ← 1, wj′ ← Embed
+Rj′ ← Er (j, fj′ , d′j , sj , wj′ )
+L′j ← El (j, fj′ , d′j , sj , wj′ )
+Rnew ← Rtot − Rj + Rj′
+
+Lnew ← max maxi̸=j Li , L′j
+if Rnew ≤ Rtgt and Lnew < Lb then
+fj ← fj′ , dj ← d′j , wj ← wj′
+Rj ← Rj′ , Lj ← L′j
+Rtot ← Rnew , Lb ← Lnew
+updated ← 1
+
+
+
+if updated = 0 then
+(fj′ , wj′ ) ← FurtherUnfold(j, fj , wj )
+if (fj′ , wj′ ) ̸= (fj , wj ) then
+Update(j, fj′ , dj , sj , wj′ )
+if Rtot ≤ Rtgt and maxi Li < Lb then
+AcceptUpdate(j, fj′ , wj′ )
+updated ← 1
+return F, D, W, R, L, Lb , Rtot
+
+of layer i, respectively. The corresponding vector forms are
+F = [f1 , . . . , fL ], D = [d1 , . . . , dL ], W = [w1 , . . . , wL ], R =
+[R1 , . . . , RL ], and L = [L1 , . . . , LL ]. Here, wi denotes the implementation state of layer i, where Std represents the standard
+dense realisation and Embed denotes the embedded-weight
+sparse realisation. Auto Folding refers to the throughputoriented pre-folding and second relaxation algorithm. Er and
+El are quantisation layer resource and latency estimators.
+Given a target resource budget Rtgt , a pretrained model
+M, and the per-layer sparsity profile S, the proposed method
+proceeds in three stages. First, Algorithm 1 constructs a dense
+baseline using the same automatic folding heuristic as the
+original flow, and then performs a conservative LUT-sparse
+screening. This stage serves as a high-throughput starting point
+because it preserves the original dense design philosophy,
+namely distributing parallelism across layers to avoid severe
+pipeline imbalance. For layers with sufficiently high weight
+sparsity, a LUT-sparse realisation is considered only when its
+predicted hardware cost is lower than that of the baseline dense
+implementation after accounting for sparse-mapping overhead.
+Algorithm 2 performs a bottleneck-driven refinement under
+the global resource constraint. In each iteration, the current
+latency-critical layer is identified, and two possible optimisation actions are examined: converting the layer to a LUT-sparse
+
+Algorithm 3: Tile-level SSR-MVAU mode assignment
+Input : Budget Rtgt , model M, sparsity S, current
+F, D, W, R, and L
+Output: Final F, D, W, R, L, Lb , and Rtot
+1 τt ← 0.41
+PL
+2 Rtot ←
+i=1 Ri
+3 Lb ← maxi Li
+4 for i ← 1 to L do
+if fi ̸= 0 and di = 0 then
+ti ← TileSparse(i)
+if ti ≥ τt then
+R̂i ← Er (i, fi , 2, si , wi )
+L̂i ← El (i, fi , 2, si , wi )
+Rnew ← Rtot − Ri + R̂i
+
+Lnew ← max maxk̸=i Lk , L̂i
+if Rnew ≤ Rtgt and Lnew ≤ Lb then
+di ← 2, Ri ← R̂i , Li ← L̂i
+Rtot ← Rnew , Lb ← Lnew
+
+return F, D, W, R, L, Lb , Rtot
+
+embedded implementation or further unfolding the layer to
+increase parallelism. A candidate update is committed only if it
+satisfies the resource budget and reduces the overall bottleneck
+latency. In this way, the refinement preserves the latencybalancing philosophy of conventional folding while extending
+it with sparsity-aware transformations.
+Finally, Algorithm 3 performs a tile-level sparsity analysis
+to identify layers suitable for SSR-style execution. This final
+stage is necessary because high global weight sparsity does
+not always translate into efficient hardware realisation. Only
+sparsity aligned with the tile or compute granularity can
+be effectively exploited by sparse datapaths. Therefore, the
+final accelerator supports a three-way per-layer choice among
+dense, LUT-sparse, and SSR modes. By combining these three
+algorithms, the proposed scheme targets only hardware-usable
+sparsity, leading to accelerators with improved throughput and
+energy efficiency under realistic resource budgets.
+IV. E XPERIMENTAL R ESULTS
+A. Experimental Setup
+All model training and accelerator compilation are carried
+out on a workstation equipped with an NVIDIA RTX A4000
+GPU and an Intel U7-265K CPU, using Python 3.9, PyTorch
+2.5.1, CUDA 12.8, and Vivado 2022.2. To evaluate scalability across different FPGA resource budgets, we target three
+deployment platforms spanning edge to data-centre FPGA
+platforms: PYNQ-Z2, ZCU104, and Alveo U250.
+The evaluation covers both micro-benchmarks and end-toend neural network accelerators. At the operator level, we
+study single-layer matrix computation units of different sizes
+in order to isolate the effect of the proposed sparse execution
+engines and to justify the design parameters used in the
+framework. This study evaluates five representative quantised
+neural networks: two MLPs (JSC-Cernbox and UNSW-NB15),
+
+
+
+
+
+
+B. Case Study 1: Sparse Unit Ablation
+In this case study, we consider a single fully connected layer
+at different dimensions, namely 16×16, 32×32, 64×64, and
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+LUTSP, s=0.1
+LUTSP, s=0.3
+LUTSP, s=0.5
+LUTSP, s=0.7
+
+
+LUTSP, s=0.9
+Dense
+
+
+
+
+
+
+Fig. 5. Ablation results of the latency, resource, performance and energy
+consumption for LUTsp-MVAU at different sparsity levels (indicated by s).
+
+
+
+SSR, s=0.9
+Dense
+
+SSR, s=0.1
+SSR, s=0.3
+SSR, s=0.5
+SSR, s=0.7
+
+
+
+
+
+
+
+
+
+
+
+
+
+10 4
+
+
+
+
+
+
+
+
+
+Fig. 6. Ablation results of the latency, resource, performance and energy
+consumption for SSR-MVAU at different sparsity levels (indicated by s).
+2.5
+
+2.5
+
+1.5
+
+Speed up = 1
+
+0.5
+
+Speed up
+
+
+LeNet-5 (MNIST), MobileNet-V1 (ImageNet), and ResNet50 (ImageNet). For the JSC-Cernbox task, the MLP adopts a
+four-layer fully connected architecture (16–64–32–32–5), with
+the first layer quantised to W4A4 and the remaining layers
+quantised to W2A2. For UNSW-NB15, the MLP employs
+a four-layer fully connected architecture (600–64–64–64–1)
+with W2A2 quantisation. LeNet-5 is quantised to W4A4.
+MobileNet-V1 uses W8A8 quantisation in the first layer and
+W4A4 quantisation in all remaining layers. ResNet-50 uses
+W8A8 quantisation in the first layer, W8A4 quantisation in
+the final layer, and W1A2 quantisation in all hidden layers.
+Since the main objective of this work is to investigate hardware-level sparsity exploitation rather than pruning
+methodology, relatively straightforward pruning schemes are
+employed. For sparse model deployment, the small MLP and
+CNN models are trained from scratch with quantisation-aware
+training and pruning, targeting 90% sparsity. To prevent excessive pruning in small layers, each layer is constrained to retain
+at least 32 weights to avoid the failure of automatic range
+determination during quantisation. The existing framework
+depends on the distribution of weight values. For MobileNetV1 and ResNet-50, progressive sparsity pruning is performed
+on pretrained quantised models following [35], with a target
+sparsity of 70%. The accuracy drop down of these models
+before and after pruning is MLP-JSC (0.29%↓), MLP-UNSW
+(0.26%↓), LeNet-5 (1.09%↓), MobileNet-V1 (0.98%↓), and
+ResNet-50 (2.14%↓).
+We conduct four case studies in the experimental section.
+(1) We perform an ablation study of SSR-MVAU and LUTspMVAU on single-layer neural networks of different sizes
+under varying sparsity levels, to compare their advantages
+over dense layers and, based on these observations, determine
+the hyperparameters used in the DSE. (2) For small MLP
+implementations, we generate designs under different target
+FPS constraints and compare them against the original FINN
+design flow, thereby analysing the improvements in the endto-end design brought by SSR-MVAU and LUTsp-MVAU, as
+well as the differences in toolflow runtime. (3) Under the fully
+unfolded setting for small networks, we analyse the designfrontier improvements enabled by sparsity and compare the
+resulting performance against state-of-the-art small-network
+implementations. (4) Under the hybrid execution mode for
+medium- and large-scale networks, we evaluate the overall performance gains enabled by sparsity and compare its comprehensive performance with other state-of-the-art accelerators.
+The experimental results show that SSR-MVAU and LUTspMVAU can effectively exploit available sparsity to deliver
+substantial hardware-performance improvements and advance
+the design frontier. For small networks, the automated FlowSparse could achieve performance comparable to specialised
+heterogeneous LUT-based networks. For medium- and largescale networks, where LUT-based networks are generally
+more difficult to realise, our framework also demonstrates
+competitive performance, particularly energy efficiency.
+
+Speed up
+
+
+fit th = 0.14
+
+Speed up = 1
+Implementation
+Fit
+
+0.5
+
+0.1
+
+0.2
+
+0.3
+
+0.4
+0.5
+0.6
+0.7
+(a) Speed up vs sparsity
+
+0.8
+
+0.9
+sparsity
+
+safe th: 0.41
+
+1.5
+
+
+0.1
+
+0.2
+
+0.3
+0.4
+0.5
+0.6
+0.7
+(b) Speed up vs tile sparsity
+
+0.8
+0.9
+tile_sparsity
+
+Fig. 7. Ablation results of the latency speed up for SSR-MVAU at different
+sparsity and tile size, which leads to different tile sparsity.
+
+128×128, followed by batch normalisation (BN) and ReLU
+activation. We compare the sparse SSR-MVAU and LUTspMVAU layers against the dense MVAU layer under both fully
+folded and fully unfolded configurations. For each configuration, we generate the corresponding accelerator and analyse
+its post-implementation performance reports. The results are
+summarized in Fig. 5 and Fig. 6.
+As shown in Fig. 5, for fully unfolded networks, when the
+sparsity level is sufficiently high, LUTsp not only delivers
+substantial improvements in latency, throughput, and energy
+efficiency, but also reduces LUT utilisation by several times
+relative to the dense baseline. The sparsity threshold at which
+the LUTsp mode becomes effective arises from two factors:
+the irregular layout introduced by unstructured sparsity, and
+the cascading elimination of multipliers and adder trees at
+sufficiently high sparsity levels. Although this threshold constrains the effective operating range of LUTsp, such a degree
+of sparsity can generally be achieved by most models with
+negligible or no accuracy loss. In practice, we therefore use
+this threshold as the activation criterion to ensure that sparsity
+is exploited beneficially in most evaluated settings, rather than
+causing adverse effects. The two hyperparameters of LUTMVAU, αlut and τw were determined in this experiment based
+on actual implementation results.
+As shown in Fig. 6, for fully folded networks, SSRMVAU can effectively exploit sparsity to improve throughput
+while reducing latency and energy per inference, with only a
+
+
+
+TABLE I
+C OMPARISON BETWEEN FINN AND THE PROPOSED STRATEGY UNDER DIFFERENT TARGETED THROUGHPUT CONSTRAINTS .
+Strategy
+
+Target FPS
+
+Latency (µs)
+
+LUTs
+
+Fmax (MHz)
+
+Throughput (FPS)
+
+Power (W)
+
+Design Time
+
+FINN [30]
+
+10,000
+100,000
+1,000,000
+100,000,000∗
+1,000,000,000∗
+
+117.34
+25.16
+1.98
+0.08
+0.06
+
+2,183
+1,529
+3,049
+13,265
+16,131
+
+396.20
+512.30
+462.96
+500.00
+518.40
+
+10,317.62
+106,728.00
+1,105,632.72
+132,013,857.42
+518,476,433.79
+
+0.12
+0.12
+0.35
+0.41
+0.32
+
+21min12s
+21min44s
+22min34s
+10h10min49s
+10h20min49s
+
+Prop.
+
+10,000
+100,000
+1,000,000
+100,000,000
+1,000,000,000
+
+16.68
+14.35
+2.73
+0.06
+0.06
+
+2,028
+1,577
+2,839
+4,183
+4,298
+
+570.45
+474.38
+434.78
+536.19
+521.38
+
+14,855.49
+98,829.85
+1,132,246.38
+134,048,257.37
+521,376,433.79
+
+0.09
+0.09
+0.31
+0.10
+0.09
+
+6min30s
+5min22s
+6min31s
+10h20min49s
+10h26min25s
+
+∗ For the last two FINN implementations, the original design exceeded the maximum FIFO width and was therefore manually
+
+modified to use an embedded-weight implementation. In FlowSparse, this transition is performed automatically as part of the
+sparsity-mode decision process.
+
+
+
+marginal increase in resource usage. This advantage mainly
+arises from its three-level computation-skipping mechanism
+and hardware-aware sparse encoding strategy. However, as
+discussed earlier, the acceleration efficiency of SSR-MVAU
+is determined by tile sparsity. Therefore, over the sparsity
+range of 0.1–0.9, we evaluate different SIMD and PE configurations to realise different tile sizes, and the corresponding
+results are presented in Fig. 7. The ablation study shows
+that the effectiveness of SSR-MVAU is highly correlated with
+tile sparsity rather than the overall unstructured sparsity. In
+particular, there exists a fitted threshold, τfit , beyond which
+the vast majority of designs can achieve speedup. And also
+a safety threshold, τsafe , above which SSR-MVAU delivers
+acceleration gains. In this work, we adopt the latter as a
+conservative design-time hyperparameter. We calibrate αlut ,
+τw , and τt once on a separate operator-level calibration set
+and keep them fixed for all end-to-end evaluations, rather
+than tuning them for individual benchmarks. αlut captures the
+gap between ideal sparsity scaling and post-synthesis LUT
+reduction, τw controls conservative activation of LUTsp mode,
+and τt indicates when tile-level sparsity is sufficiently high
+for SSR-MVAU to provide reliable speedup. In practice, these
+fixed heuristics generalise well to the vast majority of layers,
+including equivalent MVAU units derived from convolutional
+inputs.
+C. Case Study 2: FPS-driven DSE
+We compare two strategies with our 2-bit MLP design:
+(1) the default strategy in FINN, which follows the original
+flow, and (2) the proposed FlowSparse strategy, which jointly
+considers folding, sparse execution, and LUT-level sparse
+realisation to evaluate the effectiveness of the proposed FPSoriented DSE. The corresponding results are summarised in
+Table I and illustrated in Fig. 8.
+As shown in Fig. 8, at low unfolding factors or under modest
+target-throughput requirements, the latency improvement is
+primarily attributed to the sparse execution engine. As the
+targeted FPS increases and more layers are unfolded, LUTsp
+plays an increasingly important role, while also reducing the
+resource consumption. For the same target throughput, the
+
+
+
+
+
+Throughput (fps)
+
+
+Latency (us)
+
+
+
+
+
+-1
+
+
+
+LUTs 10
+(a) Latency vs LUTs
+
+
+
+
+
+
+This work
+FINN
+
+
+LUTs 10
+(b) Throughput vs LUTs
+
+Fig. 8. FPS-oriented DSE under different target throughput constraints: (a)
+latency versus LUT usage; (b) throughput versus LUT usage. The proposed
+strategy achieves a superior design frontier, particularly in the high-throughput
+regime where sparsity-aware implementations substantially reduce LUT cost.
+
+proposed strategy outperforms the original design frontier in
+both latency and throughput vs LUT utilisation.
+Table I further analyses the detailed performance and design
+time. We analyse the post-implementation results of the two
+strategies, all targeting the ZCU-104 with different targeted
+FPS. Beyond the improvements in latency and LUT usage, under the same target throughput, the proposed method achieves
+higher realised throughput and lower energy consumption than
+the baseline by exploiting sparsity.
+For design time, we measure the end-to-end accelerator
+generation time, from ONNX model import to the generation
+of the bitstream and driver files, covering the full duration
+of synthesis, implementation, and simulation. In comparison
+with the hardware synthesis and implementation stages, the
+additional cost introduced by the design space exploration
+algorithm is typically negligible. Under low-throughput design
+targets, designs dominated by SSR-MVAU tend to require less
+design time than the original dense implementations. This is
+because the explicit sparse datapath and sparse kernels effectively reduce both computation and routing congestion, making implementation easier to converge. By contrast, fully unfolded networks consume more resources and impose greater
+routing pressure, and therefore generally require longer design
+time. After introducing LUTsp-MVAU, the overall design
+
+
+
+TABLE II
+C OMPARISON WITH PRIOR FPGA IMPLEMENTATIONS .
+Implementation
+AmigoLUT-NeuraLUT [10]
+ReducedLUT [11]
+Prop.
+NeuraLUT-Assemble [12]
+QKeras [36]
+PolyLUT-Add [13]
+LogicNets [14]
+QKeras [36]
+AmigoLUT-NeuraLUT [10]
+FINN [30] ∗
+ReducedLUT [11]
+NeuraLUT [28]
+PolyLUT [37]
+
+Latency (cycle)
+
+Latency (ns)
+
+LUT ↓
+
+DSP
+
+FF
+
+Fmax (MHz)
+
+II
+
+72.9
+72.5
+73.6
+75.0
+72.3
+75.0
+71.8
+74.8
+74.4
+73.9
+74.9
+75.0
+75.1
+
+–
+–
+
+–
+15.9
+11.7
+9.6
+–
+13.6
+24.6
+
+1,243
+2,786
+3,784
+8,535
+9,149
+36,484
+37,931
+39,782
+42,742
+57,893
+58,409
+92,357
+246,071
+
+
+1,240
+N/A
+7,050
+2,717
+1,781
+1,209
+8,128
+4,717
+82,750
+N/A
+4,885
+12,384
+
+1008
+408.5
+∼200
+∼200
+302.8
+
+–
+–
+
+For the proposed framework, under the maximum resource budget without introducing sparsity, it generates results equivalent to the
+fully expanded mode of FINN, specifically a dense version of the same quantised network.
+
+
+time remains broadly comparable to that of the original flow,
+since this form of sparsity is not exploited explicitly in the
+generated hardware, but instead arises through constant-value
+optimisation during synthesis. This suggests that, by explicitly
+restructuring the hardware design files, such sparsity could
+potentially be translated into a more substantial reduction in
+design time. Although this optimisation is not yet incorporated
+in the present work, our toolchain still achieves design times
+comparable to existing end-to-end toolflows.
+
+
+D. Case Study 3: Small Networks End-to-End Accelerator Test
+
+
+NeuraLUT-Assemble [FCCM'25]
+
+PolyLUT [TC'25]
+
+PolyLUT-Add [FPL'24]
+
+NeuraLUT [FPL'24]
+
+QKeras [NMI'21]
+
+ReducedLUT [FPGA'25]
+
+74.5
+
+AmigoLUT-NeuraLUT [FPGA'25]
+
+
+FINN [TRETS'18]
+50% 30%
+
+70%
+
+Accuracy (%)
+
+∗
+
+Acc (%)
+
+73.5
+
+90%
+
+
+
+In this case study, we compare the post-implementation
+results of our FlowSparse-designed JSC accelerator targeting
+Alveo U250 against prior implementations. In Fig. 9, the
+network is pruned to sparsity levels of 30%, 50%, 70%, and
+90%, while the unpruned model corresponds to the original
+implementation produced by the FINN. The proposed method
+shifts the design points towards a more favourable region
+of the Pareto frontier under low-to-medium LUT budgets by
+introducing sparsity. In the low-budget regime, compared with
+compact prior designs such as AmigoLUT, NeuraLUT and
+ReducedLUT, our approach delivers higher accuracy while
+operating within a broadly comparable resource envelope.
+Table II further quantifies this trade-off. Compared to the
+dense implementation, our sparse design reduces resource
+usage by 15.3× with only a 0.3% loss in accuracy, while also
+delivering 2.6× lower latency (ns) and 1.9× higher maximum
+achievable frequency. Although the proposed design already
+satisfies the practical timing requirements for high-energy
+particle classification, namely a throughput of one sample
+every 25 ns/sample (40 MFPS) and a trigger-latency window
+from several hundred nanoseconds scale, its latency is still
+higher than that of existing LUT-network designs. This can
+be attributed to FINN’s flexible inter-layer strategy, which
+inserts FIFOs and handshake logic, increasing the latency path.
+LUT-networks adopt a highly minimalist hardware-centric
+philosophy, allowing them to excel on fully unrolled smallscale networks. However, this design philosophy also limits the
+
+Frontier
+AmigoLUT-NeuraLUT [FPGA'25]
+
+72.5
+
+This work
+Previous works
+
+ReducedLUT [FPGA'25]
+QKeras [NMI'21]
+
+
+LogicNets [FPL'20]
+
+
+
+
+LUTs
+
+Fig. 9. Accuracy–LUT Pareto frontier on the JSC classification task.
+
+use of folding, and the low-dimensional nature of LUT-defined
+networks restricts training efficiency for deeper models.
+As an end-to-end DSE framework supporting multiple sparsity modes, FlowSparse not only exploits sparsity effectively
+for small networks, but also makes it possible to transfer the
+benefits of sparsity to medium- and large-scale networks in
+terms of more aspects like energy efficiency.
+E. Case Study 4: End-to-End Accelerator Test
+In this case study, we assess the proposed sparsity-aware
+flow as a general end-to-end sparse accelerator design tool for
+medium- and large-scale end-to-end accelerators. We deploy
+four quantised accelerators with substantially different model
+scales and computational characteristics, namely a four-layer
+MLP for UNSW-NB15, LeNet-5, MobileNet-V1, and ResNet50, targeting FPGA platforms of different capacities. As
+these networks are widely adopted and have been extensively
+studied, the model selection is primarily intended to clarify
+the scope of comparison and to reflect the high-performance
+
+
+
+
+TABLE III
+C OMPARISON OF FPGA IMPLEMENTATIONS ACROSS DIFFERENT NEURAL NETWORK MODELS .
+
+ResNet-50
+
+MobileNet
+
+LeNet
+
+MLP
+
+N.
+
+Design
+LogicNets [14]
+q-InfoNEAT [38]
+Prop.
+Rama et al. [39]
+FPGA-QNN [40]
+Prop.
+FPL’19 [41]
+Light-OPU [42]
+FPL’21 [43]
+Mixed & Match [44]
+FILM-QNN [45]
+Liu et al. [46]
+LUTMUL [34]
+Prop.
+FPL’19 [47]
+DNNVM [48]
+FTDL [49]
+BNN-PYNQ [50] a
+Prop. a
+
+Acc (%)
+91.30
+94.70
+91.63
+98.89
+95.4
+97.82
+68.1
+66.7
+70.8
+65.6
+65.7
+69.3
+70.95
+69.42
+–
+–
+–
+64.71
+62.57
+
+Platform
+XCVU9P
+ZCU-104
+ZCU-104
+PYNQ-Z2
+PYNQ-Z1
+PYNQ-Z2
+ZU9EG
+XC7K325T
+XC7V690T
+XC7Z045
+ZU9EG
+Virtex-7 XC7V690T
+Alveo U280
+Alveo U250
+Virtex US+ VU9P
+Zynq US+ ZU9
+Virtex US+ VU125
+Alveo U250
+Alveo U250
+
+f (MHz)
+
+Latency
+10.5 ns
+113 ns
+65 ns
+1,565 µs
+1,380 µs
+42.3 µs
+–
+–
+–
+–
+–
+3.73 ms
+–
+1.07 ms
+28.9 ms
+–
+6.61 ms
+15.90 ms
+15.62 ms
+
+FPS
+471 M
+97.1 M
+500 M
+6,816
+92,015
+809.8
+332.6
+302.3
+549.3
+537.9
+267.8
+1,627.0
+2,245.4
+34.6
+88.3
+151.2
+221.44
+221.44
+
+Sys./Acc. Power (W)
+–
+–
+2.63*
+2.37
+2.05
+0.23
+–
+8.5*
+11.35*
+–
+12.9
+11.24
+42.12
+20.52
+–
+22.8
+45.8
+10.52
+5.82
+
+GOPS/W
+–
+–
+344.51
+2.9
+327.56
+–
+9.9
+16.02
+–
+–
+27.15
+23.23
+124.74
+–
+123.7
+27.6
+172.18
+311.34
+
+LUTs
+15,949
+6,943
+4,298
+35,644
+44,000
+13,649
+∼161,944
+173,522
+308,449
+145,049
+180,100
+308,449
+529,242
+380,477
+∼1,079,385
+117,810
+∼537,120
+265,201
+171,209
+
+a To contrast the independent effect introduced by sparsity, we use the same architecture as the dense version, and the DoubleConv is not activated by default.
+∼ Approximate LUT count converted from the logic utilisation ratio reported in the original paper and the total LUT capacity of the target Xilinx device.
+* Measured system/board power. Unmarked power values are software-reported post-implementation estimates. Power measurements are generated from post-
+
+implementation estimates (accelerator) identical to other reported results in the literature, except our ZCU-104 designs, where these were measured using
+external power meters at the system/board level. GOPS/W is computed from the performance and power numbers as a comparison metric across different
+designs and platforms, where possible. For fairness, all GOPS/W comparisons are all from post-implementation results.
+
+
+FPGA-specific neural-network accelerator designs targeted by
+this framework. To ensure a consistent evaluation context, our
+discussion is restricted to implementations developed under
+comparable deployment assumptions and hardware fabrics.
+General DPUs and implementations on other computing platforms are therefore beyond the scope of this paper. Owing
+to the LUT and BRAM constraints of typical FPGA devices,
+ResNet-50 is commonly regarded as a representative upperend benchmark for high-performance FPGA-specific neuralnetwork accelerator design in this domain.
+A comparison with representative prior FPGA implementations is summarised in Table III. In the case of MLPs,
+compared with the recent q-InfoNEAT work [38], our design
+achieves higher throughput and lower latency on the same
+platform while using the least amount of resources. For the
+small convolutional network LeNet-5, compared with FPGAQNN [40], our implementation delivers a 13× improvement in
+throughput and a 112.95× improvement in energy efficiency,
+while using only 31% of the resources, 11% of the energy,
+and 3% of the latency reported by their design. This advantage
+mainly arises from the comprehensive performance benefits of
+LUTsp-MVAU under high sparsity in small networks.
+For the MobileNet implementation, although the recent
+LUTMUL [34] achieves a promising clock frequency and
+throughput, the tile-skipping mechanism in our sparse engine
+enables our design to deliver 1.38× higher throughput than
+LUTMUL. The benefits of sparsity also translate into advantages in both energy efficiency and resource usage. Specifically, our design achieves 4.59× higher energy efficiency compared with the implementation in [46]. In terms of accuracy,
+although our implementation yields slightly lower accuracy
+than LUTMUL as a trade-off, it still remains competitive
+and outperforms previously reported MobileNet accelerator
+
+implementations overall.
+For ResNet-50, although our design operates at a lower
+clock frequency and exhibits higher latency than FTDL [49],
+our implementation achieves superior throughput and energy
+efficiency compared with it, while the introduction of sparsity
+also renders its resource usage competitive. To ensure a fair
+comparison, we additionally implemented a dense version
+of the ResNet-50 accelerator from BNN-PYNQ [50] under
+exactly the same configuration, target platform, and evaluation
+methodology. The only difference between this dense baseline
+and our implemented and evaluated ResNet-50 accelerator is
+that the latter introduces sparsity through the FlowSparse flow,
+thereby isolating the explicit contribution of sparsity. With
+the sparsity introduced by FlowSparse, our design improves
+energy efficiency by 1.8× while using only 64% of the LUTs.
+V. C ONCLUSION
+This paper presents an end-to-end sparse FPGA accelerator
+design flow that effectively translates unstructured sparsity
+into hardware-realisable performance gains while preserving
+the pipelined parallelism of dataflow accelerators. With the
+proposed framework, the MLP for the JSC task is able to
+reach the Pareto frontier with the aid of sparsity. End-to-end
+evaluations show that the MobileNet-V1 accelerator generated
+by FlowSparse achieves up to 4.59× higher energy efficiency
+than the previous state-of-the-art implementation. Under the
+same design setting, the ResNet-50 accelerator improves energy efficiency by 1.8× over its dense counterpart. Future work
+will further extend this dataflow accelerator design framework
+by introducing pipeline-friendly dynamic activation sparsity.
+It will also revisit the backend code generation and interlayer connectivity in the LUTsp compilation flow, potentially
+through distributed arithmetic or LUTNet-style implementations, to reduce compilation time and runtime latency.
+
+
+
+
+
+
+R EFERENCES
+[1] A. Krizhevsky, I. Sutskever, and G. E. Hinton, “Imagenet classification
+with deep convolutional neural networks,” Communications of the ACM,
+vol. 60, no. 6, pp. 84–90, 2017.
+[2] F. Xia, Y. Dou, G. Lei, and Y. Tan, “FPGA accelerator for protein
+secondary structure prediction based on the gor algorithm,” BMC
+bioinformatics, vol. 12, no. Suppl 1, p. S5, 2011.
+[3] J. Duarte, S. Han, P. Harris, S. Jindariani, E. Kreinar, B. Kreis,
+J. Ngadiuba, M. Pierini, R. Rivera, N. Tran et al., “Fast inference
+of deep neural networks in FPGAs for particle physics,” Journal of
+instrumentation, vol. 13, no. 07, p. P07027, 2018.
+[4] S. Han, H. Mao, and W. J. Dally, “Deep compression: Compressing
+deep neural networks with pruning, trained quantization and huffman
+coding,” arXiv preprint arXiv:1510.00149, 2015.
+[5] Z. Zhang, H. Wang, S. Han, and W. J. Dally, “Sparch: Efficient
+architecture for sparse matrix multiplication,” in 2020 IEEE International
+Symposium on High Performance Computer Architecture (HPCA).
+IEEE, 2020, pp. 261–274.
+[6] G. Zhang, N. Attaluri, J. S. Emer, and D. Sanchez, “Gamma: Leveraging
+gustavson’s algorithm to accelerate sparse matrix multiplication,” in
+Proceedings of the 26th ACM International Conference on Architectural
+Support for Programming Languages and Operating Systems, 2021, pp.
+687–701.
+[7] C. Zhang, M. Bremer, C. Chan, J. Shalf, and X. Guo, “ASA: A
+ccelerating s parse a ccumulation in column-wise SpGEMM,” ACM
+Transactions on Architecture and Code Optimization (TACO), vol. 19,
+no. 4, pp. 1–24, 2022.
+[8] F. Muñoz-Martı́nez, R. Garg, M. Pellauer, J. L. Abellán, M. E. Acacio, and T. Krishna, “Flexagon: A multi-dataflow sparse-sparse matrix
+multiplication accelerator for efficient DNN processing,” in Proceedings
+of the 28th ACM International Conference on Architectural Support for
+Programming Languages and Operating Systems, Volume 3, 2023, pp.
+252–265.
+[9] S. Luo, B. Wang, Y. Shi, X. Zhang, Q. Xue, and S. Ma, “Sparm: A sparse
+matrix multiplication accelerator supporting multiple dataflows,” in 2024
+IEEE 35th International Conference on Application-specific Systems,
+Architectures and Processors (ASAP). IEEE, 2024, pp. 122–130.
+[10] O. Weng, M. Andronic, D. Zuberi, J. Chen, C. Geniesse, G. A.
+Constantinides, N. Tran, N. J. Fraser, J. M. Duarte, and R. Kastner,
+“Greater than the sum of its luts: Scaling up lut-based neural networks
+with amigolut,” in Proceedings of the 2025 ACM/SIGDA International
+Symposium on Field Programmable Gate Arrays, 2025, pp. 25–35.
+[11] O. Cassidy, M. Andronic, S. Coward, and G. A. Constantinides,
+“Reducedlut: Table decomposition with”” don’t care”” conditions,” in
+Proceedings of the 2025 ACM/SIGDA International Symposium on
+Field Programmable Gate Arrays, 2025, pp. 36–42.
+[12] M. Andronic and G. A. Constantinides, “Neuralut-assemble: Hardwareaware assembling of sub-neural networks for efficient lut inference,” in 2025 IEEE 33rd Annual International Symposium on
+Field-Programmable Custom Computing Machines (FCCM). IEEE,
+2025, pp. 208–216.
+[13] B. Lou, R. Rademacher, D. Boland, and P. H. Leong, “Polylut-add:
+Fpga-based lut inference with wide inputs,” in 2024 34th International
+Conference on Field-Programmable Logic and Applications (FPL).
+IEEE, 2024, pp. 149–155.
+[14] Y. Umuroglu, Y. Akhauri, N. J. Fraser, and M. Blott, “LogicNets: Codesigned neural networks and circuits for extreme-throughput applications,” in 2020 30th International Conference on Field-Programmable
+Logic and Applications (FPL). IEEE, 2020, pp. 291–297.
+[15] X. Dai, Y. Chen, and M. S. Abdelfattah, “Kratos: An FPGA benchmark
+for unrolled DNNs with fine-grained sparsity and mixed precision,” in
+2024 34th International Conference on Field-Programmable Logic and
+Applications (FPL). IEEE, 2024, pp. 156–163.
+[16] C. Sun, Z. Que, V. Loncar, W. Luk, and M. Spiropulu, “da4ml:
+Distributed arithmetic for real-time neural networks on fpgas,” ACM
+Transactions on Reconfigurable Technology and Systems, 2025.
+[17] Y. LeCun, J. Denker, and S. Solla, “Optimal brain damage,” Advances
+in neural information processing systems, vol. 2, 1989.
+[18] S. Han, J. Pool, J. Tran, and W. Dally, “Learning both weights and connections for efficient neural network,” Advances in neural information
+processing systems, vol. 28, 2015.
+[19] F. Liu, H. Li, W. Hu, and Y. He, “Review of neural network model
+acceleration techniques based on FPGA platforms,” Neurocomputing, p.
+128511, 2024.
+
+[20] C. Zhang, D. Wu, J. Sun, G. Sun, G. Luo, and J. Cong, “Energyefficient CNN implementation on a deeply pipelined FPGA cluster,”
+in Proceedings of the 2016 International Symposium on Low Power
+Electronics and Design, 2016, pp. 326–331.
+[21] Z. Liu, J. Xu, X. Peng, and R. Xiong, “Frequency-domain dynamic pruning for convolutional neural networks,” Advances in neural information
+processing systems, vol. 31, 2018.
+[22] A. Parashar, M. Rhu, A. Mukkara, A. Puglielli, R. Venkatesan,
+B. Khailany, J. Emer, S. W. Keckler, and W. J. Dally, “SCNN: An
+accelerator for compressed-sparse convolutional neural networks,” ACM
+SIGARCH computer architecture news, vol. 45, no. 2, pp. 27–40, 2017.
+[23] L. Lu, J. Xie, R. Huang, J. Zhang, W. Lin, and Y. Liang, “An
+efficient hardware accelerator for sparse convolutional neural networks
+on FPGAs,” in 2019 IEEE 27th Annual International Symposium on
+Field-Programmable Custom Computing Machines (FCCM). IEEE,
+2019, pp. 17–25.
+[24] C. Zhu, K. Huang, S. Yang, Z. Zhu, H. Zhang, and H. Shen, “An efficient
+hardware accelerator for structured sparse convolutional neural networks
+on FPGAs,” IEEE Transactions on Very Large Scale Integration (VLSI)
+Systems, vol. 28, no. 9, pp. 1953–1965, 2020.
+[25] Y. Mao, Q. Liu, and R. C. Cheung, “MSCA: A multi-grained
+sparse convolution accelerator for DNN training,” in 2024 IEEE 35th
+International Conference on Application-specific Systems, Architectures
+and Processors (ASAP). IEEE, 2024, pp. 34–35.
+[26] Y. Mao and Q. Liu, “An FPGA-based mix-grained sparse training
+accelerator,” in 2023 International Conference on Field Programmable
+Technology (ICFPT). IEEE, 2023, pp. 276–277.
+[27] M. Andronic and G. A. Constantinides, “Polylut: learning piecewise
+polynomials for ultra-low latency fpga lut-based inference,” arXiv
+preprint arXiv:2309.02334, 2023.
+[28] ——, “Neuralut: Hiding neural network density in boolean synthesizable functions,” in 2024 34th International Conference on
+Field-Programmable Logic and Applications (FPL). IEEE, 2024, pp.
+140–148.
+[29] Y. Umuroglu, N. J. Fraser, G. Gambardella, M. Blott, P. Leong,
+M. Jahre, and K. Vissers, “Finn: A framework for fast, scalable binarized
+neural network inference,” in Proceedings of the 2017 ACM/SIGDA
+international symposium on field-programmable gate arrays, 2017, pp.
+65–74.
+[30] M. Blott, T. B. Preußer, N. J. Fraser, G. Gambardella, K. O’brien,
+Y. Umuroglu, M. Leeser, and K. Vissers, “FINN-R: An end-to-end
+deep-learning framework for fast exploration of quantized neural networks,” ACM Transactions on Reconfigurable Technology and Systems
+(TRETS), vol. 11, no. 3, pp. 1–23, 2018.
+[31] Z. Kong, P. Dong, X. Ma, X. Meng, W. Niu, M. Sun, X. Shen, G. Yuan,
+B. Ren, H. Tang et al., “Spvit: Enabling faster vision transformers via
+latency-aware soft token pruning,” in European conference on computer
+vision. Springer, 2022, pp. 620–640.
+[32] Y. Qu, Y. Ma, and P. Zhou, “A speed-and energy-driven holistic training
+framework for sparse CNN accelerators,” in 2023 Design, Automation
+& Test in Europe Conference & Exhibition (DATE). IEEE, 2023, pp.
+1–6.
+[33] B. Ramhorst, V. Lončar, and G. A. Constantinides, “FPGA resourceaware structured pruning for real-time neural networks,” in 2023
+International Conference on Field Programmable Technology (ICFPT).
+IEEE, 2023, pp. 282–283.
+[34] Y. Xie, Z. Li, D. Diaconu, S. Handagala, M. Leeser, and X. Lin,
+“Lutmul: Exceed conventional fpga roofline limit by lut-based efficient
+multiplication for neural network inference,” in Proceedings of the 30th
+Asia and South Pacific Design Automation Conference, 2025, pp. 713–
+719.
+[35] P. Hu, X. Peng, H. Zhu, M. M. S. Aly, and J. Lin, “Opq: Compressing deep neural networks with one-shot pruning-quantization,” in
+Proceedings of the AAAI conference on artificial intelligence, vol. 35,
+no. 9, 2021, pp. 7780–7788.
+[36] C. N. Coelho Jr, A. Kuusela, S. Li, H. Zhuang, J. Ngadiuba, T. K.
+Aarrestad, V. Loncar, M. Pierini, A. A. Pol, and S. Summers, “Automatic
+heterogeneous quantization of deep neural networks for low-latency inference on the edge for particle detectors,” Nature Machine Intelligence,
+vol. 3, no. 8, pp. 675–686, 2021.
+[37] M. Andronic, J. Li, and G. A. Constantinides, “Polylut: Ultra-low latency
+polynomial inference with hardware-aware structured pruning,” IEEE
+Transactions on Computers, 2025.
+[38] R. Y. Acharya, L. L. Jeune, N. Mentens, F. Ganji, and D. Forte,
+“Quantization-aware neural architectural search for intrusion detection,”
+arXiv preprint arXiv:2311.04194, 2023.
+
+
+
+
+[39] R. M. R. Yanamala and M. Pullakandam, “Empowering edge devices:
+FPGA-based 16-bit fixed-point accelerator with SVD for CNN on 32-bit
+memory-limited systems,” International Journal of Circuit Theory and
+Applications, vol. 52, no. 9, pp. 4755–4782, 2024.
+[40] M. Tasci, A. Istanbullu, V. Tumen, and S. Kosunalp, “FPGA-QNN:
+Quantized neural network hardware acceleration on FPGAs,” Applied
+Sciences, vol. 15, no. 2, p. 688, 2025.
+[41] D. Wu, Y. Zhang, X. Jia, L. Tian, T. Li, L. Sui, D. Xie, and Y. Shan,
+“A high-performance cnn processor based on fpga for mobilenets,” in
+2019 29th international conference on field programmable logic and
+applications (FPL). IEEE, 2019, pp. 136–143.
+[42] Y. Yu, T. Zhao, K. Wang, and L. He, “Light-opu: An fpga-based
+overlay processor for lightweight convolutional neural networks,” in
+Proceedings of the 2020 ACM/SIGDA International Symposium on
+Field-Programmable Gate Arrays, 2020, pp. 122–132.
+[43] S. Yan, Z. Liu, Y. Wang, C. Zeng, Q. Liu, B. Cheng, and R. C.
+Cheung, “An fpga-based mobilenet accelerator considering network
+structure characteristics,” in 2021 31st International Conference on
+Field-Programmable Logic and Applications (FPL). IEEE, 2021, pp.
+17–23.
+[44] S.-E. Chang, Y. Li, M. Sun, R. Shi, H. K.-H. So, X. Qian, Y. Wang,
+and X. Lin, “Mix and match: A novel fpga-centric deep neural network
+quantization framework,” in 2021 IEEE International Symposium on
+High-Performance Computer Architecture (HPCA). IEEE, 2021, pp.
+208–220.
+[45] M. Sun, Z. Li, A. Lu, Y. Li, S.-E. Chang, X. Ma, X. Lin, and Z. Fang,
+“Film-qnn: Efficient fpga acceleration of deep neural networks with
+intra-layer, mixed-precision quantization,” in Proceedings of the 2022
+ACM/SIGDA International Symposium on Field-Programmable Gate
+Arrays, 2022, pp. 134–145.
+[46] Z. Liu, Q. Liu, S. Yan, and R. C. Cheung, “An efficient FPGAbased depthwise separable convolutional neural network accelerator with
+hardware pruning,” ACM Transactions on Reconfigurable Technology
+and Systems, vol. 17, no. 1, pp. 1–20, 2024.
+[47] S. Hadjis and K. Olukotun, “Tensorflow to cloud fpgas: Tradeoffs for accelerating deep neural networks,” in 2019 29th International Conference
+on Field Programmable Logic and Applications (FPL). IEEE, 2019,
+pp. 360–366.
+[48] Y. Xing, S. Liang, L. Sui, Z. Zhang, J. Qiu, X. Jia, X. Liu, Y. Wang,
+Y. Shan, and Y. Wang, “DNNVM: End-to-end compiler leveraging operation fusion on FPGA-based CNN accelerators,” in Proceedings of the
+2019 ACM/SIGDA International Symposium on Field-Programmable
+Gate Arrays, ser. FPGA ’19. Association for Computing Machinery,
+2019, pp. 187–188.
+[49] R. Shi, Y. Ding, X. Wei, H. Li, H. Liu, H. K.-H. So, and C. Ding, “FTDL:
+A tailored FPGA-overlay for deep learning with high scalability,” in
+2020 57th ACM/IEEE Design Automation Conference (DAC), 2020,
+pp. 1–6.
+[50] Xilinx, “finn-examples: Dataflow qnn inference accelerator examples on
+fpgas,” https://github.com/Xilinx/finn-examples, 2025, accessed: 202511-18.
+
+

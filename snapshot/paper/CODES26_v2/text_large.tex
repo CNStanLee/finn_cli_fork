@@ -1,0 +1,136 @@
+\textit{ResNet-18, MobileNet-V1 and transformer.} For the large networks the folded layers dominate, and
+the gain of sparsity depends on how the designs are compared. At the same throughput target, which is how
+the flow folds a network, the frame rate is equal by construction and the gain appears as resources
+(last seven rows of Table~\ref{tab:e2e}). We built ResNet-18 and MobileNet-V1 for the Alveo U55C at a
+target of 500~FPS through the complete FINN+ flow, including FIFO sizing by simulation, once dense and once
+with the lane-aligned 1:4 pattern and short indices. The choice of the dense baseline matters. For the
+3-bit layers of ResNet-18 FINN+ uses its HLS matrix unit, which builds the multipliers from LUTs; forcing
+the RTL unit, which maps them to DSPs, already saves 41\% of the LUTs and 58\% of the flip-flops for 372
+DSPs. Against the HLS default the 1:4 design would use half the LUTs, but most of that gap is the matrix unit
+and not sparsity, so we compare against the RTL unit. Against it, the 1:4 design of ResNet-18 uses 15\%
+fewer LUTs, 48\% fewer flip-flops, 59\% fewer block RAMs and 15 instead of 387 DSPs, and Vivado estimates
+37\% less power. MobileNet-V1, whose 4-bit layers use the RTL unit by default, shows the same picture: 19\%
+fewer LUTs, 47\% fewer flip-flops, 52\% fewer block RAMs, 117 instead of 761 DSPs and 33\% less power. In
+the matrix layers alone the pattern saves 18\% and 26\% of the LUTs and 61\% and 62\% of the block RAMs, and removes
+the DSPs except in the layers that stay dense: the first convolution and the classifier of ResNet-18, the
+first two layers of MobileNet-V1 (40 DSPs) and its depthwise layers (77). At the level of the network the
+saving is smaller because the other nodes, the sliding-window generators, thresholds, FIFOs, width
+converters and depthwise layers, hold 52\% and 58\% of the LUTs of the sparse designs; the sliding windows
+alone take 12.8k and 36.5k LUTs in both versions. Of these nodes only the FIFOs and width converters shrink,
+by 33\% and 42\% of their LUTs, because the sparse layers need fewer processing elements and their output
+streams are narrower. Fine-tuned for 30 epochs at the level of its graph, the 1:4 ResNet-18 reaches 73.4\% on CIFAR-100, 0.9
+points below the dense model fine-tuned in the same way (74.3\%) and above the dense model as distributed
+(70.9\%); the 1:8 pattern costs 2.5 points (71.9\%). Without fine-tuning the pattern leaves 4.9\%. Both
+sparse designs close timing at a higher frequency, 271 and 235~MHz against 242
+and 225~MHz, and have a shorter first-frame latency, 4.6 against 5.4~ms and 2.9 against 4.0~ms. For
+MobileNet-V1 the difference is the classifier: it is folded below the target and needs 32k instead of 256k
+cycles per frame. Among the MobileNet-V1 accelerators of Table~\ref{tab:e2e} the 1:4 design needs the
+fewest LUTs per frame and second, 152 against 200 to 1,152 for the prior designs and 325 for LUTMUL
+\cite{xie2025lutmul}, with 117 DSPs, provided the accuracy holds after N:M training
+(Section~\ref{sec:training}); the dense design of the flow needs 195. We built the RadioML transformer for the ZCU104 at a target of 97.6k~FPS in the same way, with the 1:4
+pattern in six of its eight linear layers; the first and the last stay dense. Against the dense design the
+1:4 design uses 22\% fewer LUTs, 42\% fewer flip-flops and block RAMs and 156 instead of 1,212 DSPs, and
+Vivado estimates 47\% less power. Fine-tuned for 40 epochs, the 1:4 transformer reaches 66.8\%, 3.6 points below the dense model fine-tuned
+in the same way (70.4\%) and 4.6 below the distributed one (71.3\%); from 12\,dB SNR on it classifies
+79--80\% of the frames correctly against 83--84\%. The 2:4 pattern, which keeps half of the weights, costs
+1.1 points (69.3\%), and the 2:8 pattern, as sparse as 1:4 but free to choose two weights out of eight,
+reaches 66.6\%: the loss comes from the sparsity, not from the lane-aligned groups of four. Without
+fine-tuning the 1:4 pattern leaves 10.7\%. In the six sparse layers the pattern saves 47\% of the LUTs and 61\% of
+the block RAMs and removes all 1,056 DSPs. The three attention nodes, which FINN+ implements in HLS and the
+pattern does not touch, take 43.5k LUTs, 144 block RAMs and 90 DSPs in both designs, 40\% of the LUTs of the
+sparse one. Both designs need 2,304 cycles per frame in RTL simulation, 12\% more than the flow estimates;
+both close timing at 218~MHz and so run at 95k~FPS; a build of the 1:4 design from the weights before
+fine-tuning reached 234~MHz, so the frequency differs between place-and-route runs rather than between the designs. The simulated
+outputs of both designs lie within two steps of the output quantizer of the Python execution of the same
+graph and give the same class. Fed the Python reference of their inputs, all other nodes, dense and sparse
+matrix units included, reproduce it exactly, up to the order in which the sliding window in front of the
+pooling emits its elements; the difference arises in the attention nodes of FINN+.
+\draftnote{Against the measured builds, the estimates of the flow predicted the block-RAM saving well
+(estimated 59\% for both CNNs, measured 59\% and 52\%) but not the LUT saving (estimated $+3$\% and
+$-14$\%, measured $-15$\% and $-19$\%), and its latency estimate is 8--23$\times$ the simulated latency.
+For the transformer the flow estimated 57k LUTs for the 1:4 design and 86k dense, against 109k and 138k
+measured: its matrix units are estimated within 10\% (35k against 38k LUTs, block RAMs exact), but the
+attention nodes, FIFOs and width converters are not estimated at all. The transformer accuracy is
+that of the fine-tuned PyTorch model (66.76\%, learning rate 5e-4; 66.05\% at 2e-4), its activation scales
+frozen because trained scales made the export to thresholds round ties differently from PyTorch. Both
+the transformer and the ResNet-18 1:4 rows are now built from the fine-tuned models whose accuracy they
+report. Two place-and-route runs of the same 1:4 transformer gave 218 and 234~MHz, so the higher frequency
+of the sparse CNN designs (271 against 242, 235 against 225~MHz) may be within this spread as well; a sweep
+of the clock target or several seeds would settle it.}
+
+\begin{table}[!t]
+\caption{Throughput of the large networks on a fixed device at 200\,MHz: RadioML transformer built and simulated, the other networks estimated by the flow.}
+\label{tab:device}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llllrr}
+\toprule
+\textbf{Network} & \textbf{Device} & \textbf{Limit} & \textbf{Design} & \textbf{FPS} & \textbf{Gain} \\
+\midrule
+\multirow{2}{*}{RadioML Tr.} & \multirow{2}{*}{ZCU104} & \multirow{2}{*}{BRAM} & Dense & 86.8\,k$^{f}$ & \\
+ & & & 1:4 & 156\,k$^{a,f}$ & $1.8\times$ \\
+\midrule
+\multirow{2}{*}{Vision Tr.} & \multirow{2}{*}{ZCU104} & \multirow{2}{*}{DSP} & Dense & \est{5.2\,k} & \\
+ & & & 1:4 & \est{$\geq$6.1\,k}$^{b}$ & \est{$\geq1.17\times$} \\
+\midrule
+\multirow{3}{*}{ResNet-18$^{d}$} & \multirow{3}{*}{U55C} & \multirow{3}{*}{\shortstack[l]{DSP,\\BRAM}} & Dense & \est{4.1\,k} & \\
+ & & & 1:4 & \est{12.2\,k}$^{e}$ & \est{$3.0\times$} \\
+ & & & 1:8 & \est{12.2\,k}$^{e}$ & \est{$3.0\times$} \\
+\midrule
+\multirow{2}{*}{MobileNet-V1} & \multirow{2}{*}{U55C} & \multirow{2}{*}{none} & Dense & \est{1,800}$^{a}$ & \\
+ & & & 1:4 & \est{1,800}$^{a}$ & \est{$1.0\times$} \\
+\midrule
+\multirow{2}{*}{MobileNet-V1} & \multirow{2}{*}{ZCU104} & \multirow{2}{*}{BRAM$^{c}$} & Dense & \est{0} & \\
+ & & & 1:4 & \est{1,800}$^{a}$ & -- \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{0.98\columnwidth}
+\vspace{2pt}
+\footnotesize
+$^{a}$ Highest throughput of the automatic folding with its default limits: the first layers and the
+sliding windows have reached the largest folding it gives them. $^{b}$ Highest target estimated; above it
+the attention nodes limit the throughput. $^{c}$ Weights in block RAM only; the dense design needs at least
+998 block RAMs, the device has 624. $^{d}$ RTL matrix unit, \texttt{mvau\_wwidth\_max} raised to 2048;
+estimates scaled per resource by the ratio of the post-route results to the estimates at 500~FPS (block
+RAMs 1.44--1.49$\times$). $^{e}$ With 97\% (1:4) and 69\% (1:8) of the block RAMs; the 1:4 design reaches
+8.1\,k~FPS ($2.0\times$) with 55\%. $^{f}$ Post-route builds; FPS from the simulated interval at 200~MHz. Dense: target
+97.6k~FPS, 2,304 cycles per frame, 553 of the 624 block RAMs; the next folding (130k~FPS) needs an estimated
+132\%. 1:4: target 195k~FPS, 1,280 cycles per frame, 621 block RAMs and 81\% of the LUTs (estimated 99\% and
+86\%). Both designs take 256 cycles per frame more than the target of the flow. At the frequencies after
+place and route, 218 and 204~MHz, 94.6k and 159k~FPS ($1.7\times$). Estimates scaled per resource by the ratio
+of the post-route results to the estimates at 97.6k~FPS, with the attention nodes, which the flow does not
+estimate, taken from the post-route results and scaled by their parallelism.
+\end{minipage}
+\end{table}
+
+On a fixed device, the resources freed by sparsity turn into throughput where a device limit binds the
+dense design (Table~\ref{tab:device}). The dense RadioML transformer on the ZCU104 is limited by its block
+RAMs: the design built at 97.6k~FPS takes 553 of the 624, and the next folding of the flow, at 130k~FPS, would
+need an estimated 132\%. With 1:4 the matrix units need 57\% fewer block RAMs, and the design built at the
+highest target of the flow, 195k~FPS, fits: it takes 621 of the 624 block RAMs, as estimated, and 81\% of the
+LUTs, and closes timing at 204~MHz. In simulation it takes 1,280 cycles per frame against 2,304 for the dense
+design, so at 200~MHz it runs at 156k~FPS, $1.8\times$ the dense design, and $1.7\times$ at the frequencies
+the two designs reach (159k against 94.6k~FPS). The latency drops from 7,043 to 4,005 cycles ($-43$\%), and
+Vivado estimates 8.4 against 8.9~W, 53 against 94~$\mu$J per frame. The three attention
+nodes double from 97.6k to 195k~FPS, to 282 block RAMs and 78k LUTs, 45\% and 42\% of the design, while the
+1:4 matrix units at twice the throughput still need fewer block RAMs than the dense ones (339 against 408). The dense
+ResNet-18 on the U55C runs out of DSPs and block RAMs above about \est{4.1k~FPS}: at 5.1k~FPS it would need
+125\% of the DSPs. With 1:4 and 1:8 the flow reaches \est{12.2k~FPS} within the device, $3.0\times$ the
+throughput, with 42\% and 26\% of the LUTs and 46 DSPs. Beyond that the selection keeps DSP-based dense
+layers, because it compares the LUTs and memories of a layer and gives the sparse variant no credit for
+the DSPs it frees. MobileNet-V1 shows the limits of this effect: on the U55C both designs reach the highest
+throughput of the automatic folding at about \est{1,800~FPS}, so sparsity saves resources but cannot raise
+the frame rate, whereas on the ZCU104 the dense weights do not fit into block RAM at all and the 1:4 design
+does. The
+U55C builds at 500~FPS point the same way: the dense MobileNet-V1 takes 1,196 block RAMs, the 1:4 version
+573, against the 624 of the ZCU104. N:M sparsity does not accelerate the non-matrix nodes, attention,
+sliding windows and thresholds, which set the ceilings.
+\draftnote{Table~\ref{tab:device} is an estimate of the flow apart from the RadioML rows. The latency column was removed: the latency
+estimate of the flow is 9--23$\times$ the simulated latency of the U55C builds, and for MobileNet-V1 it
+predicts $-1$\% where the simulation gives $-25$\%. The ResNet-18 rows use a correction measured at
+500~FPS only; whether it holds at 12k~FPS is not checked. The ZCU104 rows assume weights in block RAM; with
+URAM the dense MobileNet-V1 may fit as well. The RadioML rows are now post-route builds; the 1:4 design at 195k~FPS
+was built from the weights before fine-tuning, which at 97.6k~FPS change the LUTs by less than 1\% and the block
+RAMs, DSPs and cycles not at all. The 256 extra cycles per frame are not yet traced to a node. The Vision transformer rows have the same omission and are not
+recalibrated; drop them or build one design.}

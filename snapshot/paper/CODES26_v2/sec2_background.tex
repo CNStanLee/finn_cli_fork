@@ -1,0 +1,86 @@
+\section{Background and Related Work}
+\label{sec:background}
+\subsection{Model Compression}
+Model compression continues to be an active research area within deep learning, with multiple studies
+demonstrating the effectiveness of model pruning in reducing model complexity and avoiding overfitting
+\cite{han2015deep,lecun1989optimal,han2015learning}. Han et al. further exploited the pruning advantage
+\cite{han2015learning} and proposed a deep compression method based on it \cite{han2015deep}, creating a
+new paradigm of quantisation, pruning, and encoding for model compression. Encoding methods such as
+Huffman coding, Lempel-Ziv-Welch (LZW) coding, Compressed Sparse Row (CSR) coding, and Compressed Sparse
+Column (CSC) coding demonstrated large-scale or even extreme compression of the model
+\cite{liu2024review}. Quantisation is widely used for its hardware friendliness, and in many cases,
+research has shown that models can be quantised to 8-bit or even 1-bit with no significant loss in
+inference accuracy \cite{zhang2016energy}. Prior research has shown that model pruning can further
+compress the model on top of quantisation, and that the degradation of model accuracy by chaining the two
+methods does not have a superimposed effect \cite{han2015deep}.
+
+Structural sparsity is a widely used pruning strategy due to its ability to map efficiently to
+regularised and tiled architectures by directly modifying the architecture of the neural network. Its
+structural nature ensures that it is better recognised and utilised by the hardware
+\cite{liu2018frequency}. Insufficient granularity in structured pruning can lead to difficulties in
+achieving the desired compression with minimal loss of accuracy. Although unstructured sparsity offers
+fine-grained weight-level pruning that enables higher sparsity and improved model performance, it is
+often difficult to exploit efficiently in hardware due to memory access irregularities. This challenge
+significantly hinders the practical benefits of unstructured sparsity on FPGA-based accelerators.
+
+\subsection{Accelerators Sparsity Exploitation}
+The primary challenge in designing sparse accelerators stems from the irregular memory access patterns
+induced by sparsity. While such accelerators are commonly implemented as dedicated sparse matrix
+multiplication engines
+\cite{zhang2020sparch,zhang2021gamma,zhang2022asa,munoz2023flexagon,luo2024sparm}, various optimisation
+strategies have been proposed to mitigate this challenge. For instance, SCNN \cite{parashar2017scnn}
+employs specialised data encoding to reduce memory footprint and streamline the scheduling of non-zero
+values to processing elements (PEs). Research has also focused on exploiting specific types of sparsity.
+Lu et al. \cite{lu2019efficient} targeted weight sparsity, whereas Zhu et al. \cite{zhu2020efficient}
+leveraged activation sparsity, using activation values to enable clock gating for PEs. Mao et al.
+\cite{mao2024msca,mao2023fpga} further explored optimisations using mixed-granularity sparsity. Despite
+these diverse approaches aimed at improving efficiency and managing irregular accesses, addressing the
+fundamental irregularity remains a persistent challenge.
+
+LogicNets \cite{umuroglu2020logicnets} achieved hardware-software co-design by leveraging LUT-level
+primitives and fixed fan-in sparsity for neurons. A series of neural networks directly defined by LUTs has
+been derived from LogicNets \cite{umuroglu2020logicnets}, such as PolyLUT \cite{andronic2023polylut},
+NeuraLUT \cite{andronic2024neuralut}, PolyLUT-Add \cite{lou2024polylutadd}, and AmigoLUT
+\cite{weng2025amigolut}, which allow neural networks to be trained directly from the LUT level, greatly
+improving deployment performance and resource utilisation. While these approaches demonstrate impressive
+model compression capabilities within specific architectures, their proprietary designs hinder adoption
+by conventional or general-purpose neural network models. The gradient problem in heterogeneously defined
+networks further hinders the application of this type of network in medium and large-scale network
+scenarios. Furthermore, they lack effective reasoning or deployment strategies for advanced FPGA resources
+such as DSP blocks. Kratos \cite{dai2024kratos} explored fine-grained pruning and mixed-precision
+quantisation on fully unrolled general-purpose DNNs using the Quartus and VTR frameworks, demonstrating
+the significant potential of fine-grained pruning in unrolled networks. For models with limited
+redundancy, a fully expanded design that exploits sparsity still results in impractically high resource
+usage.
+
+Existing mainstream FPGA accelerator design toolchains, such as Vitis-AI, primarily support fixed-point
+quantisation and structured N:M patterns. Frameworks such as FINN
+\cite{umuroglu2017finn,blott2018finnr} and hls4ml \cite{duarte2018fast} extend this capability to
+mixed-precision quantisation. However, they do not natively support the automatic introduction of
+unstructured sparsity within the design flow. Instead, they rely on manually specified fully unrolled
+architectures, where sparsity can only be indirectly exploited through operator-level optimisations. The
+da4ml \cite{sun2025da4ml} framework further improves efficiency via more aggressive operator-level
+optimisations, yet it still fundamentally depends on the assumption of fully unrolled implementations.
+High-granularity quantisation (HGQ) \cite{sun2024hgq} trains a separate bit width for every weight and
+activation, a weight of zero width being a pruned one, and thereby produces the unstructured sparsity that
+such unrolled implementations consume. Moreover, none of these toolchains provides support for the
+systematic derivation of dataflow-friendly, foldable sparse execution engines within the compilation
+process.
+
+Hardware-software co-design is also considered to address the inefficiency in hardware utilisation due
+to irregular sparsity patterns. Kong et al. \cite{kong2022spvit} proposed a latency-aware pruning
+algorithm that jointly optimises accuracy and latency. Qu et al. \cite{qu2023speed} modelled energy
+consumption and processing cycles, incorporating both into the loss function. Ramhorst et al.
+\cite{ramhorst2023fpga} introduced a resource-aware pruning method for hls4ml \cite{duarte2018fast},
+formulating it as a knapsack problem with resource-aware tensor structures. However, this approach only
+supports structured sparsity. Recent work like LUTMUL \cite{xie2025lutmul} designs a reconfigurable
+dataflow architecture with an algorithm-hardware co-design that exploits scalability and LUT potential to
+save computational resources.
+
+Given the significant advantages brought by unstructured sparsity in FPGA-based neural network
+accelerators, while also accounting for the overhead of sparse execution engines, the scalability
+limitations of LUT-defined networks, and the redundancy constraints inherent in fully unrolled sparse
+accelerators, it is necessary to systematically explore hardware-exploitable unstructured sparsity through
+a co-design of algorithms and hardware to realise its potential. FlowSparse is an end-to-end toolchain
+that incorporates hardware-exploitable unstructured sparsity into design space exploration for FPGA
+accelerator generation.

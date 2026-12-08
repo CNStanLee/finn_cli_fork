@@ -1,0 +1,26 @@
+# JSC-size MLP, every layer fully unrolled into a DA core, up to the stitched IP (ufifo).
+output_dir: out_jsc_w4w2a2_ufifo
+fpga_part: xczu7ev-ffvc1156-2-e
+synth_clk_period_ns: 5.0
+target_fps: 200000000
+mvau_wwidth_max: 100000
+standalone_thresholds: true
+enable_da_mvau: true
+auto_fifo_strategy: force_minimal_fifos
+save_intermediate_models: true
+generate_outputs:
+  - estimate_reports
+  - stitched_ip
+steps:
+  - step_convert_to_hw
+  - step_minimize_bit_width_initial
+  - step_create_dataflow_partition
+  - step_specialize_layers
+  - step_target_fps_parallelization
+  - step_apply_folding_config
+  - step_minimize_bit_width
+  - step_transpose_decomposition
+  - step_generate_estimate_reports
+  - step_assign_ddr_weight_offsets
+  - step_generate_hardware
+  - step_create_stitched_ip

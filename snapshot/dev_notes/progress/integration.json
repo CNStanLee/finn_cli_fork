@@ -1,0 +1,110 @@
+[
+ {
+  "key": "I1",
+  "contrib": "C1",
+  "component": "折叠稀疏内核（N:M-MVAU，SF-CSR）",
+  "where": "finn-rtllib/mvu_sfcsr；MVAU_rtl 的 weight_format=sfcsr；分支 feature/sparse-mvau-rtl、feature/sparse-mvau-flow（已推到 fork）",
+  "usage": "构建配置 enable_sparse_mvau: true；要求 standalone_thresholds: true，权重在片上（internal_decoupled）",
+  "status": "已集成",
+  "next": "—"
+ },
+ {
+  "key": "I2",
+  "contrib": "C1",
+  "component": "行重分组",
+  "where": "分支 feature/sparse-mvau-regroup（本地）",
+  "usage": "sparse_mvau_regroup: true（默认开）",
+  "status": "已集成",
+  "next": "推到 fork"
+ },
+ {
+  "key": "I3",
+  "contrib": "C1",
+  "component": "transformer 流程里的稀疏核",
+  "where": "分支 feature/sparse-mvau-transformer（本地，030927638）：transformer_adhoc.step_set_folding 在折叠 YAML 之后调用与 step_target_fps_parallelization 相同的选择（specialize_sparse_mvau_for_target）",
+  "usage": "enable_sparse_mvau: true；折叠 YAML 里 MVAU_rtl 的 resType 设 auto，稀疏层用 LUT 乘法器",
+  "status": "已集成",
+  "next": "RadioML 构建验证后推到 fork"
+ },
+ {
+  "key": "I4",
+  "contrib": "—",
+  "component": "注意力 HLS 在 Vivado 2022.2 下的修复",
+  "where": "分支 fix/attention-hls-static（本地，39a007277，基于 finn-plus dev）：生成的顶层函数里注意力对象改成 static",
+  "usage": "无需配置",
+  "status": "已集成",
+  "next": "构建验证后推到 fork；适合单独给上游提 PR（需你同意）"
+ },
+ {
+  "key": "I5",
+  "contrib": "C1",
+  "component": "短索引",
+  "where": "分支 feature/sparse-mvau-short-index（本地）",
+  "usage": "sparse_mvau_short_index: true（默认开）；窗口按权重存储位数自动选",
+  "status": "已集成",
+  "next": "算子级综合确认；推到 fork"
+ },
+ {
+  "key": "I6",
+  "contrib": "C1",
+  "component": "通道向 N:M 掩码与检查",
+  "where": "src/finn/util/lane_nm.py、src/finn/analysis/fpgadataflow/lane_nm_report.py；分支 feature/lane-nm-tools（本地，23cff8e8f，27 项测试通过）",
+  "usage": "训练时每步 apply_lane_nm_(layer.weight, n, m, stride)；导出前 check_lane_nm；构建开 enable_sparse_mvau 后 report/lane_nm_report.json 给出每层图样和槽位填充率；说明见 mvu_sfcsr/README.md「Training weights for it」",
+  "status": "已集成",
+  "next": "推到 fork"
+ },
+ {
+  "key": "I7",
+  "contrib": "C4",
+  "component": "按代价的模式选择（稠密 / N:M 折叠 / DA 展开）",
+  "where": "分支 feature/sparsity-aware-folding（已推）、feature/sparse-da-unroll（本地）",
+  "usage": "target_fps 加 enable_sparse_mvau、enable_da_mvau、da_mvau_unroll；用 folding_config_file 时不改折叠",
+  "status": "已集成",
+  "next": "推到 fork；把融合节点加进候选"
+ },
+ {
+  "key": "I8",
+  "contrib": "C2",
+  "component": "层融合与 FIFO 消除",
+  "where": "FuseUnrolledLayers 变换、FusedLayers_rtl 节点（复用 DA 核的流接口包装）；分支 feature/fused-unrolled-layers（本地，5c95d9b11，13 项测试通过）",
+  "usage": "build.yaml 里 enable_da_mvau: true 加 fuse_unrolled_layers: true；报告 report/fused_layers.json；说明见 mvu_da/README.md「Fused unrolled layers」",
+  "status": "已集成",
+  "next": "RTL 仿真测试已写好，等 Vivado 空位跑；用 JSC 网络对比原型脚本的综合结果"
+ },
+ {
+  "key": "I9",
+  "contrib": "C3",
+  "component": "算术优化（位切片激活、删神经元、按精度选生成器、跨层流水）",
+  "where": "并进融合节点：等间距 2 的幂阈值变为移位加饱和（threshold_shifts），其余为比较器加温度码转二进制；死逻辑删除；跨层按时钟切流水",
+  "usage": "随 fuse_unrolled_layers 自动生效；act_mode: compare 可强制比较器",
+  "status": "部分集成",
+  "next": "按精度选生成器（≤2 位用综合生成器）还没做"
+ },
+ {
+  "key": "I10",
+  "contrib": "C3",
+  "component": "训练前端（HGQ 导入、按实现加权的代价）",
+  "where": "src/finn/util/hgq_import.py（import_hgq_model、program_model、HGQ_BUILD_STEPS）；FusedLayers_rtl 的 program 模式；分支 feature/hgq-import（本地，5b4cd0b01）",
+  "usage": "import_hgq_model(keras 模型).save(...)，按 HGQ_BUILD_STEPS 构建；真实 JSC 检查点在 300 个输入上与 Keras 逐位一致；代价加权用 HGQ 自带的 parallelization_factor，写进文档",
+  "status": "已集成",
+  "next": "训练脚本本身留在 HGQ 一侧（不进 FINN+）；RTL 仿真测试等 Vivado 空位"
+ },
+ {
+  "key": "I11",
+  "contrib": "工具",
+  "component": "限速 FIFO 定深（大网络）",
+  "where": "分支 feature/fifosim-input-throttle（本地，2a0a1ed50）：distributed_sim 的初始仿真按最慢层限速送输入，可跳过逐条缩小；TFC 上 FIFO 0.836 → 0.789 KiB，吞吐相同；稠密 ResNet-18 的 FIFO 定深 7.3 小时（原方法推算约 70 小时），不限速最终验证通过，FIFO 峰值占用的存储从不限速时的 5.9 MiB（原方法缩小的起点）降到 199 KiB",
+  "usage": "build.yaml 里 fifosim_input_throttle: true、fifosim_minimize: false",
+  "status": "已集成",
+  "next": "1:4 稀疏版 FIFO 定深 9.1 小时，也通过验证；两版的 OOC 综合在重跑；FINN+ 问题整理在 dev_notes/finn_plus_issue_drafts.md（共 8 条）"
+ },
+ {
+  "key": "I12",
+  "contrib": "全部",
+  "component": "使用文档",
+  "where": "构建选项的说明在 build_dataflow_config.py；折叠稀疏核与训练说明在 mvu_sfcsr/README.md（训练 → 检查 → 构建 → 报告五步）；融合与 HGQ 导入说明在 mvu_da/README.md；CHANGELOG 每项一条",
+  "usage": "—",
+  "status": "已集成",
+  "next": "汇总成一页从训练到构建的总说明（可选）"
+ }
+]

@@ -1,0 +1,96 @@
+[2026-12-05 09:21:18,481]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/FINN_TMP
+[2026-12-05 09:21:18,481]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/output
+[2026-12-05 09:21:18,481]INFO:Build log is at /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/output/build_dataflow.log
+[2026-12-05 09:21:18,481]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/model.onnx
+[2026-12-05 09:21:18,482]INFO:Running step: step_qonnx_to_finn [1/12]
+[2026-12-05 09:21:18,504]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 20. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-05 09:21:18,568]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:151: UserWarning: Assuming 4D input is NCHW
+  warnings.warn("Assuming 4D input is NCHW")
+
+[2026-12-05 09:21:18,582]INFO:Running step: step_tidy_up [2/12]
+[2026-12-05 09:21:18,594]INFO:Running step: step_streamline [3/12]
+[2026-12-05 09:21:19,000]INFO:Running step: step_convert_to_hw [4/12]
+[2026-12-05 09:21:19,000]WARNING:standalone_thresholds are set to False.
+            Please be aware that this means the MVAUs might be implemented in HLS
+            because the RTL variant doesn't support the merge of
+            MatMul + MultiThreshold into one layer. If you would like to have the RTL variant,
+            please set standalone_thresholds to True.
+[2026-12-05 09:21:19,000]INFO:Converting quantized matmul layers...
+[2026-12-05 09:21:19,002]INFO:Converting high-bitwidth input quantization as requant...
+[2026-12-05 09:21:19,002]INFO:Converting threshold layers...
+[2026-12-05 09:21:19,003]INFO:Converting elementwise binary operations...
+[2026-12-05 09:21:19,007]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-05 09:21:19,012]INFO:Running step: step_create_dataflow_partition [5/12]
+[2026-12-05 09:21:19,012]WARNING:The following nodes use floating point operations in the graph: Thresholding_0, ElementwiseAdd_0, Reshape_0, ElementwiseMul_0. Make sure that this is intended behavior.For input/output node of the graph, this behavior is expected as part of the input/output quantisers.
+[2026-12-05 09:21:19,014]INFO:Running step: step_specialize_layers [6/12]
+[2026-12-05 09:21:19,016]INFO:Running step: step_target_fps_parallelization [7/12]
+[2026-12-05 09:21:19,019]INFO:Running step: step_apply_folding_config [8/12]
+[2026-12-05 09:21:19,019]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-05 09:21:19,020]INFO:Running step: step_minimize_bit_width [9/12]
+[2026-12-05 09:21:19,024]WARNING:ElementwiseMul_hls_0: lhs_dtype changing from INT32 to INT8
+[2026-12-05 09:21:19,034]INFO:Running step: step_generate_estimate_reports [10/12]
+[2026-12-05 09:21:19,051]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-05 09:21:19,052]INFO:Running step: step_generate_hardware [11/12]
+[2026-12-05 09:21:19,325]INFO:Codegen for the current model done, starting IP generation...
+[2026-12-05 09:24:33,092]INFO:IP generation for the current model done, starting FIFO sizing...
+[2026-12-05 09:24:33,093]INFO:[BuildSimulation] No simulation binaries found, building now.
+[2026-12-05 09:24:33,093]INFO:[BuildSimulation] Starting model preparation.
+[2026-12-05 09:24:33,093]INFO:[BuildSimulation] Inserting DataWidthConverters...
+[2026-12-05 09:24:33,094]INFO:[BuildSimulation] Specializing layers...
+[2026-12-05 09:24:33,095]INFO:[BuildSimulation] Assigning unique and readable node and tensor names...
+[2026-12-05 09:24:33,096]INFO:[BuildSimulation] Preparing IPs...
+[2026-12-05 09:24:33,097]INFO:[BuildSimulation] Synthesizing IPs...
+[2026-12-05 09:24:33,097]INFO:[BuildSimulation] Model preparation done.
+[2026-12-05 09:24:33,097]INFO:Building simulation binaries for 9 layers.
+[2026-12-05 09:24:33,097]INFO:[BuildSimulation] Preparing to build 9 nodes for the simulation.
+[2026-12-05 09:24:33,097]INFO:[BuildSimulation] Starting the build process.
+[2026-12-05 09:26:39,343]INFO:[ [bold green]11%[/bold green] ] Reshape_rtl_0
+[2026-12-05 09:28:45,652]INFO:[ [bold green]22%[/bold green] ] Thresholding_rtl_0
+[2026-12-05 09:30:51,310]INFO:[ [bold green]33%[/bold green] ] StreamingDataWidthConverter_rtl_0
+[2026-12-05 09:33:25,186]INFO:[ [bold green]44%[/bold green] ] MVAU_hls_0
+[2026-12-05 09:35:58,474]INFO:[ [bold green]55%[/bold green] ] MVAU_hls_1
+[2026-12-05 09:38:32,152]INFO:[ [bold green]66%[/bold green] ] MVAU_hls_2
+[2026-12-05 09:41:05,338]INFO:[ [bold green]77%[/bold green] ] MVAU_hls_3
+[2026-12-05 09:43:49,337]INFO:[ [bold green]88%[/bold green] ] ElementwiseMul_hls_0
+[2026-12-05 09:46:30,858]INFO:[ [bold green]100%[/bold green] ] ElementwiseAdd_hls_0
+[2026-12-05 09:46:30,859]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-05 09:46:31,169]INFO:[ [bold green]11%[/bold green] ] Simulation [green italic]rtlsim_Reshape_rtl_0_wmfdllqk[/green italic] built.
+[2026-12-05 09:46:31,482]INFO:[ [bold green]22%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_p2jh95bq[/green italic] built.
+[2026-12-05 09:46:31,792]INFO:[ [bold green]33%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_4tlw6ldk[/green italic] built.
+[2026-12-05 09:46:32,104]INFO:[ [bold green]44%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_ej2anhq4[/green italic] built.
+[2026-12-05 09:46:32,409]INFO:[ [bold green]55%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_1_u21fvafj[/green italic] built.
+[2026-12-05 09:46:32,722]INFO:[ [bold green]66%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_2_3y016o3g[/green italic] built.
+[2026-12-05 09:46:33,027]INFO:[ [bold green]77%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_3_7v0kyk9j[/green italic] built.
+[2026-12-05 09:46:33,337]INFO:[ [bold green]88%[/bold green] ] Simulation [green italic]rtlsim_ElementwiseMul_hls_0_ao9nu9bj[/green italic] built.
+[2026-12-05 09:46:33,650]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_ElementwiseAdd_hls_0_4dt58n34[/green italic] built.
+[2026-12-05 09:46:33,650]INFO:Compilation done. Took 2.7909393310546875 seconds
+[2026-12-05 09:46:33,651]INFO:Throttling the input of the sizing simulations to one frame per 7168 cycles (the slowest layer).
+[2026-12-05 09:46:33,651]INFO:Running initial node-connected simulation.
+[2026-12-05 09:46:33,651]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-05 09:46:34,471]INFO:Minimizing layers...
+[2026-12-05 09:46:34,471]INFO:fifosim_minimize is off: every FIFO keeps the peak occupancy of the initial simulation, no stream is searched.
+[2026-12-05 09:46:34,471]INFO:Minimizing using order: NODE_ORDER. Index order is: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+[2026-12-05 09:46:34,471]INFO:[ 100% ] -----  Minimization order NODE_ORDER completed -----
+[2026-12-05 09:46:34,480]INFO:Stored FIFO dataframe to /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/FINN_TMP/fifo_results_plko8nfh/fifo_data.csv.
+[2026-12-05 09:46:34,480]INFO:Running final end-to-end validation simulation with the final FIFO depths...
+[2026-12-05 09:46:34,480]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-05 09:46:35,301]INFO:Final validation simulation passed - final depths are correct.
+[2026-12-05 09:46:35,301]INFO:Wrote results back to /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/FINN_TMP/fifo_results_plko8nfh/fifo_config.json
+[2026-12-05 09:46:35,331]INFO:FIFO sizing for the current model done.
+[2026-12-05 09:46:35,331]INFO:Running step: step_measure_rtlsim_performance [12/12]
+[2026-12-05 09:46:35,332]INFO:[BuildSimulation] Performance simulation mode enabled.
+[2026-12-05 09:46:35,332]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-05 09:46:35,640]INFO:[ [bold green]11%[/bold green] ] Simulation [green italic]rtlsim_Reshape_rtl_0_wmfdllqk[/green italic] built.
+[2026-12-05 09:46:35,952]INFO:[ [bold green]22%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_p2jh95bq[/green italic] built.
+[2026-12-05 09:46:36,255]INFO:[ [bold green]33%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_4tlw6ldk[/green italic] built.
+[2026-12-05 09:46:36,564]INFO:[ [bold green]44%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_ej2anhq4[/green italic] built.
+[2026-12-05 09:46:36,870]INFO:[ [bold green]55%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_1_u21fvafj[/green italic] built.
+[2026-12-05 09:46:37,175]INFO:[ [bold green]66%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_2_3y016o3g[/green italic] built.
+[2026-12-05 09:46:37,486]INFO:[ [bold green]77%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_3_7v0kyk9j[/green italic] built.
+[2026-12-05 09:46:37,796]INFO:[ [bold green]88%[/bold green] ] Simulation [green italic]rtlsim_ElementwiseMul_hls_0_ao9nu9bj[/green italic] built.
+[2026-12-05 09:46:38,108]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_ElementwiseAdd_hls_0_4dt58n34[/green italic] built.
+[2026-12-05 09:46:38,108]INFO:Compilation done. Took 2.776223659515381 seconds
+[2026-12-05 09:46:38,109]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-05 09:46:38,827]INFO:RTLSim performance results written into /mnt/data6/finn_plus_work/fifo_sizing_study/tfc/throttled_peak/output/report/rtlsim_performance.json

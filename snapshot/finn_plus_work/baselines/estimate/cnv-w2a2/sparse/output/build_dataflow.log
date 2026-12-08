@@ -1,0 +1,54 @@
+[2026-12-03 04:07:56,742]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/baselines/estimate_v3/cnv-w2a2/sparse/FINN_TMP
+[2026-12-03 04:07:56,742]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/baselines/estimate_v3/cnv-w2a2/sparse/output
+[2026-12-03 04:07:56,742]INFO:Build log is at /mnt/data6/finn_plus_work/baselines/estimate_v3/cnv-w2a2/sparse/output/build_dataflow.log
+[2026-12-03 04:07:56,742]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/bnn-pynq/cnv-w2a2_qonnx.onnx
+[2026-12-03 04:07:56,751]INFO:Running step: add_preproc_divide_by_255 [1/13]
+[2026-12-03 04:07:56,761]INFO:Running step: add_postproc_top1 [2/13]
+[2026-12-03 04:07:56,775]INFO:Running step: step_qonnx_to_finn [3/13]
+[2026-12-03 04:07:57,105]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:151: UserWarning: Assuming 4D input is NCHW
+  warnings.warn("Assuming 4D input is NCHW")
+
+[2026-12-03 04:07:57,173]INFO:Running step: step_tidy_up [4/13]
+[2026-12-03 04:07:57,229]INFO:Running step: step_streamline [5/13]
+[2026-12-03 04:08:00,527]INFO:Running step: step_convert_to_hw [6/13]
+[2026-12-03 04:08:00,528]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 04:08:00,529]INFO:Converting threshold layers (standalone)...
+[2026-12-03 04:08:00,532]INFO:Converting quantized matmul layers...
+[2026-12-03 04:08:00,545]INFO:Converting label select layers...
+[2026-12-03 04:08:00,558]INFO:Converting pooling layers...
+[2026-12-03 04:08:00,569]INFO:Converting conv input generator...
+[2026-12-03 04:08:00,581]INFO:Converting Flatten...
+[2026-12-03 04:08:00,583]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 04:08:00,614]INFO:Converting shuffle/transpose layers...
+[2026-12-03 04:08:00,619]INFO:Running step: step_minimize_bit_width_initial [7/13]
+[2026-12-03 04:08:00,625]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT13
+[2026-12-03 04:08:00,631]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT11
+[2026-12-03 04:08:00,640]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT11
+[2026-12-03 04:08:00,646]WARNING:inputDataType changing for Thresholding_4: INT32 -> INT12
+[2026-12-03 04:08:00,656]WARNING:inputDataType changing for Thresholding_5: INT32 -> INT12
+[2026-12-03 04:08:00,666]WARNING:inputDataType changing for Thresholding_6: INT32 -> INT13
+[2026-12-03 04:08:00,673]WARNING:inputDataType changing for Thresholding_7: INT32 -> INT10
+[2026-12-03 04:08:00,679]WARNING:inputDataType changing for Thresholding_8: INT32 -> INT11
+[2026-12-03 04:08:00,751]INFO:Running step: step_create_dataflow_partition [8/13]
+[2026-12-03 04:08:00,751]WARNING:The following nodes at the start/end of the graph will not be mapped to the accelerator, so they will need to be implemented manually (e.g., in software): Transpose_0
+[2026-12-03 04:08:00,766]INFO:Running step: step_specialize_layers [9/13]
+[2026-12-03 04:08:00,783]INFO:Running step: step_target_fps_parallelization [10/13]
+[2026-12-03 04:08:00,786]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 36. Reverting SIMD value 24 -> 18. Estimated: 1605632 (cyc/frame), Target: 200000 (cyc/frame). 
+[2026-12-03 04:08:00,787]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 36. Reverting SIMD value 24 -> 18. Estimated: 589824 (cyc/frame), Target: 200000 (cyc/frame). 
+[2026-12-03 04:08:00,788]WARNING:MVAU_hls_3: Width of weights per PE grew wider than max width 36. Reverting SIMD value 24 -> 18. Estimated: 819200 (cyc/frame), Target: 200000 (cyc/frame). 
+[2026-12-03 04:08:00,791]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 04:08:00,791]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 04:08:00,800]INFO:MVAU_hls_0: keeping the MVAU_hls (PE=1, SIMD=9 with 192 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,801]INFO:MVAU_hls_1: keeping the MVAU_hls (PE=16, SIMD=18 with 128 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,803]INFO:MVAU_hls_2: keeping the MVAU_hls (PE=4, SIMD=18 with 1024 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,806]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=8, SIMD=18 with 1024 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,815]INFO:MVAU_hls_4: keeping the MVAU_hls (PE=1, SIMD=16 with 18432 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,832]INFO:MVAU_hls_5: keeping the MVAU_hls (PE=1, SIMD=3 with 196608 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,835]INFO:MVAU_hls_6: keeping the MVAU_hls (PE=1, SIMD=1 with 131072 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,841]INFO:MVAU_hls_7: keeping the MVAU_hls (PE=1, SIMD=2 with 131072 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,842]INFO:MVAU_hls_8: keeping the MVAU_hls (PE=1, SIMD=1 with 5120 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:08:00,852]INFO:Running step: step_apply_folding_config [11/13]
+[2026-12-03 04:08:00,853]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 04:08:00,857]INFO:Running step: step_minimize_bit_width [12/13]
+[2026-12-03 04:08:00,948]INFO:Running step: step_generate_estimate_reports [13/13]
+[2026-12-03 04:08:01,007]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

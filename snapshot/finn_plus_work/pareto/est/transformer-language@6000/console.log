@@ -1,0 +1,36 @@
+STATUS: Starting FINN build with config build.yaml and model streamlined.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/pareto/est/transformer-language@6000/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/prj/finn_cli_fork/src/finn/interface/external_dependencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/pareto/est/transformer-language@6000/output
+──────── Running FINN with config build.yaml on model streamlined.onnx ─────────
+[2026-12-03 21:51:00] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/pareto/est/transformer-language@6000/FINN_TMP
+[2026-12-03 21:51:00] Final outputs will be generated in /mnt/data6/finn_plus_work/pareto/est/transformer-language@6000/output
+[2026-12-03 21:51:00] Build log is at /mnt/data6/finn_plus_work/pareto/est/transformer-language@6000/output/build_dataflow.log
+[2026-12-03 21:51:00] Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/transformer/finn-transformers/language/streamlined.onnx
+[2026-12-03 21:51:00] Running step: export [1/11]
+[2026-12-03 21:51:00] Running step: step_qonnx_to_finn [2/11]
+[2026-12-03 21:51:00] Running step: step_tidy_up [3/11]
+[2026-12-03 21:51:05] Running step: step_streamline [4/11]
+[2026-12-03 21:51:12] Running step: step_convert_to_hw [5/11]
+[2026-12-03 21:51:13] Running step: step_minimize_bit_width_initial [6/11]
+[2026-12-03 21:51:16] Running step: step_create_dataflow_partition [7/11]
+[2026-12-03 21:51:16] Running step: step_specialize_layers [8/11]
+[2026-12-03 21:51:16] Running step: step_set_folding [9/11]
+[2026-12-03 21:51:16] Running step: step_minimize_bit_width [10/11]
+[2026-12-03 21:51:19] Running step: step_generate_estimate_reports [11/11]

@@ -1,0 +1,187 @@
+[2026-12-02 17:26:18,278]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/FINN_TMP
+[2026-12-02 17:26:18,278]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1
+[2026-12-02 17:26:18,278]INFO:Build log is at /mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1/build_dataflow.log
+[2026-12-02 17:26:18,279]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/smoke_tfc_w1a1/model.onnx
+[2026-12-02 17:26:18,279]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/core/modelwrapper.py:120: UserWarning: Some old-style domain attributes were automatically converted to new-style,
+                i.e. domain=finn to domain=qonnx.custom_op.<general|fpgadataflow|...>
+  warnings.warn(
+
+[2026-12-02 17:26:18,280]INFO:Running step: step_qonnx_to_finn [1/21]
+[2026-12-02 17:26:18,280]INFO:Running step: step_tidy_up [2/21]
+[2026-12-02 17:26:18,295]INFO:Running verification for initial_python
+[2026-12-02 17:26:18,349]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:18,349]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:18,386]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:18,386]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:18,413]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:18,413]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:18,439]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:18,439]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:18,439]INFO:Verification for initial_python : SUCCESS
+[2026-12-02 17:26:18,440]INFO:Running step: step_streamline [3/21]
+[2026-12-02 17:26:19,109]INFO:Running verification for streamlined_python
+[2026-12-02 17:26:19,119]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:19,119]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:19,123]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:19,123]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:19,128]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:19,128]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:19,132]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:19,132]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:19,132]INFO:Verification for streamlined_python : SUCCESS
+[2026-12-02 17:26:19,133]INFO:Running step: step_convert_to_hw [4/21]
+[2026-12-02 17:26:19,133]WARNING:standalone_thresholds are set to False.
+            Please be aware that this means the MVAUs might be implemented in HLS
+            because the RTL variant doesn't support the merge of
+            MatMul + MultiThreshold into one layer. If you would like to have the RTL variant,
+            please set standalone_thresholds to True.
+[2026-12-02 17:26:19,133]INFO:Converting binary matmul layers...
+[2026-12-02 17:26:19,135]INFO:Converting label select layers...
+[2026-12-02 17:26:19,136]INFO:Converting high-bitwidth input quantization as requant...
+[2026-12-02 17:26:19,136]INFO:Converting threshold layers...
+[2026-12-02 17:26:19,137]WARNING:MultiThreshold (MultiThreshold_0) layout () does not match input tensor layout (['N', 'C']).
+[2026-12-02 17:26:19,137]WARNING:MultiThreshold (MultiThreshold_0) layout () does not match output tensor layout (['N', 'C']).
+[2026-12-02 17:26:19,137]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-02 17:26:19,140]INFO:Running step: step_minimize_bit_width_initial [5/21]
+[2026-12-02 17:26:19,152]INFO:Running step: step_create_dataflow_partition [6/21]
+[2026-12-02 17:26:19,153]INFO:Running step: step_specialize_layers [7/21]
+[2026-12-02 17:26:19,154]WARNING:
+No HW configuration for nodes: Reshape_0
+[2026-12-02 17:26:19,157]INFO:Running step: step_target_fps_parallelization [8/21]
+[2026-12-02 17:26:19,157]ERROR:mvau_wwidth_max is larger than 8191 (max. allowed AP_INT_MAX_W). This will likely cause issues for HLS components!
+[2026-12-02 17:26:19,161]INFO:Running step: step_apply_folding_config [9/21]
+[2026-12-02 17:26:19,162]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-02 17:26:19,162]INFO:Running step: step_minimize_bit_width [10/21]
+[2026-12-02 17:26:25,994]INFO:Running verification for folded_hls_cppsim
+[2026-12-02 17:26:26,019]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:26,019]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:26,043]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:26,043]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:26,066]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:26,066]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:26,089]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:26:26,089]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:26:26,089]INFO:Verification for folded_hls_cppsim : SUCCESS
+[2026-12-02 17:26:26,090]INFO:Running step: step_transpose_decomposition [11/21]
+[2026-12-02 17:26:26,090]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-02 17:26:26,090]INFO:Running step: step_generate_estimate_reports [12/21]
+[2026-12-02 17:26:26,105]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-02 17:26:26,106]INFO:Running step: step_assign_ddr_weight_offsets [13/21]
+[2026-12-02 17:26:26,106]INFO:Running step: step_generate_hardware [14/21]
+[2026-12-02 17:26:26,321]INFO:Codegen for the current model done, starting IP generation...
+[2026-12-02 17:27:07,398]INFO:Running verification for node_by_node_rtlsim
+[2026-12-02 17:27:08,028]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:27:08,028]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:27:08,646]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:27:08,646]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:27:09,264]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:27:09,264]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:27:09,883]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:27:09,883]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:27:09,883]INFO:Verification for node_by_node_rtlsim : SUCCESS
+[2026-12-02 17:27:09,884]INFO:IP generation for the current model done, starting FIFO sizing...
+[2026-12-02 17:27:09,884]INFO:[BuildSimulation] No simulation binaries found, building now.
+[2026-12-02 17:27:09,884]INFO:[BuildSimulation] Starting model preparation.
+[2026-12-02 17:27:09,884]INFO:[BuildSimulation] Inserting DataWidthConverters...
+[2026-12-02 17:27:09,885]INFO:[BuildSimulation] Specializing layers...
+[2026-12-02 17:27:09,886]INFO:[BuildSimulation] Assigning unique and readable node and tensor names...
+[2026-12-02 17:27:09,887]INFO:[BuildSimulation] Preparing IPs...
+[2026-12-02 17:27:09,888]INFO:[BuildSimulation] Synthesizing IPs...
+[2026-12-02 17:27:11,436]INFO:[BuildSimulation] Model preparation done.
+[2026-12-02 17:27:11,436]INFO:Building simulation binaries for 10 layers.
+[2026-12-02 17:27:11,436]INFO:[BuildSimulation] Preparing to build 10 nodes for the simulation.
+[2026-12-02 17:27:11,436]INFO:[BuildSimulation] Starting the build process.
+[2026-12-02 17:29:27,980]INFO:[ [bold green]10%[/bold green] ] Reshape_rtl_0
+[2026-12-02 17:29:28,496]INFO:[ [bold green]20%[/bold green] ] Thresholding_rtl_0
+[2026-12-02 17:31:44,430]INFO:[ [bold green]30%[/bold green] ] StreamingDataWidthConverter_rtl_0
+[2026-12-02 17:32:47,548]INFO:[ [bold green]40%[/bold green] ] MVAU_hls_0
+[2026-12-02 17:34:00,517]INFO:[ [bold green]50%[/bold green] ] StreamingDataWidthConverter_rtl_1
+[2026-12-02 17:36:04,691]INFO:[ [bold green]60%[/bold green] ] MVAU_hls_1
+[2026-12-02 17:36:16,970]INFO:[ [bold green]70%[/bold green] ] StreamingDataWidthConverter_rtl_2
+[2026-12-02 17:39:19,629]INFO:[ [bold green]80%[/bold green] ] MVAU_hls_2
+[2026-12-02 17:39:32,329]INFO:[ [bold green]90%[/bold green] ] MVAU_hls_3
+[2026-12-02 17:41:41,409]INFO:[ [bold green]100%[/bold green] ] LabelSelect_hls_0
+[2026-12-02 17:41:41,410]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-02 17:41:41,708]INFO:[ [bold green]10%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_1_soj50u8f[/green italic] built.
+[2026-12-02 17:41:41,709]INFO:[ [bold green]20%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_2dlbwbal[/green italic] built.
+[2026-12-02 17:41:41,710]INFO:[ [bold green]30%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_b5yg76c0[/green italic] built.
+[2026-12-02 17:41:41,712]INFO:[ [bold green]40%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_2_1yhuz6zm[/green italic] built.
+[2026-12-02 17:41:41,713]INFO:[ [bold green]50%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_jc8l3vx4[/green italic] built.
+[2026-12-02 17:41:41,715]INFO:[ [bold green]60%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_3metwxwn[/green italic] built.
+[2026-12-02 17:41:41,715]INFO:[ [bold green]70%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_p7rpf0y9[/green italic] built.
+[2026-12-02 17:41:41,729]INFO:[ [bold green]80%[/bold green] ] Simulation [green italic]rtlsim_Reshape_rtl_0_7cn4zdv7[/green italic] built.
+[2026-12-02 17:41:41,739]INFO:[ [bold green]90%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_3_vrpbybpf[/green italic] built.
+[2026-12-02 17:41:41,739]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_LabelSelect_hls_0_6_k20hul[/green italic] built.
+[2026-12-02 17:41:41,739]INFO:Compilation done. Took 0.32927441596984863 seconds
+[2026-12-02 17:41:41,740]INFO:Running initial node-connected simulation.
+[2026-12-02 17:41:41,740]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-02 17:41:42,159]INFO:Minimizing layers...
+[2026-12-02 17:41:42,159]INFO:Minimizing using order: NODE_ORDER. Index order is: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+[2026-12-02 17:41:42,159]INFO:[ 0.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 1.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 2.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 3.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 4.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 5.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 6.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 7.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 8.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 9.0 / 9 ] Skipping minimization for this stream.
+[2026-12-02 17:41:42,159]INFO:[ 100% ] -----  Minimization order NODE_ORDER completed -----
+[2026-12-02 17:41:42,165]INFO:Stored FIFO dataframe to /mnt/data6/finn_plus_work/FINN_TMP/fifo_results_uwkntjn0/fifo_data.csv.
+[2026-12-02 17:41:42,165]INFO:Running final end-to-end validation simulation with minimised FIFO depths...
+[2026-12-02 17:41:42,165]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-02 17:41:42,588]INFO:Final validation simulation passed - minimised depths are correct.
+[2026-12-02 17:41:42,588]INFO:Wrote results back to /mnt/data6/finn_plus_work/FINN_TMP/fifo_results_uwkntjn0/fifo_config.json
+[2026-12-02 17:41:50,219]INFO:Running verification for node_by_node_rtlsim
+[2026-12-02 17:41:51,001]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:41:51,001]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:41:51,780]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:41:51,780]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:41:52,557]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:41:52,557]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:41:53,331]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:41:53,331]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:41:53,331]INFO:Verification for node_by_node_rtlsim : SUCCESS
+[2026-12-02 17:41:53,331]INFO:FIFO sizing for the current model done.
+[2026-12-02 17:41:53,332]INFO:Running step: step_create_stitched_ip [15/21]
+[2026-12-02 17:42:50,709]INFO:Vivado stitched IP written into /mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1/stitched_ip
+[2026-12-02 17:42:50,711]INFO:Running verification for stitched_ip_rtlsim
+[2026-12-02 17:42:59,450]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:42:59,450]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:43:08,222]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:43:08,222]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:43:16,964]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:43:16,964]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:43:25,708]WARNING:Verification input has shape (1,) while model expects (1, 1)
+[2026-12-02 17:43:25,708]INFO:Attempting to force model shape on verification input
+[2026-12-02 17:43:25,708]INFO:Verification for stitched_ip_rtlsim : SUCCESS
+[2026-12-02 17:43:25,709]INFO:Running step: step_measure_rtlsim_performance [16/21]
+[2026-12-02 17:43:25,709]INFO:[BuildSimulation] Performance simulation mode enabled.
+[2026-12-02 17:43:25,709]INFO:Existing simulations found. Re-running only CMake/Make..
+[2026-12-02 17:43:26,012]INFO:[ [bold green]10%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_1_jc8l3vx4[/green italic] built.
+[2026-12-02 17:43:26,013]INFO:[ [bold green]20%[/bold green] ] Simulation [green italic]rtlsim_Reshape_rtl_0_7cn4zdv7[/green italic] built.
+[2026-12-02 17:43:26,015]INFO:[ [bold green]30%[/bold green] ] Simulation [green italic]rtlsim_Thresholding_rtl_0_b5yg76c0[/green italic] built.
+[2026-12-02 17:43:26,022]INFO:[ [bold green]40%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_0_2dlbwbal[/green italic] built.
+[2026-12-02 17:43:26,023]INFO:[ [bold green]50%[/bold green] ] Simulation [green italic]rtlsim_StreamingDataWidthConverter_rtl_2_p7rpf0y9[/green italic] built.
+[2026-12-02 17:43:26,024]INFO:[ [bold green]60%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_1_soj50u8f[/green italic] built.
+[2026-12-02 17:43:26,032]INFO:[ [bold green]70%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_2_1yhuz6zm[/green italic] built.
+[2026-12-02 17:43:26,036]INFO:[ [bold green]80%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_3_vrpbybpf[/green italic] built.
+[2026-12-02 17:43:26,041]INFO:[ [bold green]90%[/bold green] ] Simulation [green italic]rtlsim_LabelSelect_hls_0_6_k20hul[/green italic] built.
+[2026-12-02 17:43:26,048]INFO:[ [bold green]100%[/bold green] ] Simulation [green italic]rtlsim_MVAU_hls_0_3metwxwn[/green italic] built.
+[2026-12-02 17:43:26,048]INFO:Compilation done. Took 0.33852338790893555 seconds
+[2026-12-02 17:43:26,049]INFO:[SimulationController] Core pinning enabled on 20 available CPU(s).
+[2026-12-02 17:43:26,470]INFO:RTLSim performance results written into /mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1/report/rtlsim_performance.json
+[2026-12-02 17:43:26,471]INFO:Running step: step_out_of_context_synthesis [17/21]
+[2026-12-02 17:43:26,471]INFO:DataflowOutputType.OOC_SYNTH not in requested outputs,
+            skipping step_out_of_context_synthesis.
+[2026-12-02 17:43:26,471]INFO:Running step: step_prepare_synthesis [18/21]
+[2026-12-02 17:43:26,471]WARNING:DataflowOutputType.BITFILE not in requested outputs, skipping step_prepare_synthesis.
+[2026-12-02 17:43:26,471]INFO:Running step: step_synthesize_bitfile [19/21]
+[2026-12-02 17:43:26,471]WARNING:DataflowOutputType.BITFILE not in requested outputs, skipping step_synthesize_bitfile.
+[2026-12-02 17:43:26,472]INFO:Running step: step_make_driver [20/21]
+[2026-12-02 17:43:26,472]WARNING:Neither DataflowOutputType.PYNQ_DRIVER nor DataflowOutputType.CPP_DRIVER
+            in requested outputs, skipping step_make_driver.
+[2026-12-02 17:43:26,472]INFO:Running step: step_deployment_package [21/21]
+[2026-12-02 17:43:26,472]INFO:DataflowOutputType.DEPLOYMENT_PACKAGE not in requested outputs,
+            skipping step_deployment_package.

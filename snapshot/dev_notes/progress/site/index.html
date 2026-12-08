@@ -1,0 +1,235 @@
+<meta name='dash-one-writer'>
+<meta name='dash-form' content='dashboard'>
+<style>
+.fs-wrap { display: flex; flex-direction: column; gap: var(--cds-gap-lg); color: var(--color-fg); }
+.fs-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-xs); }
+.fs-lede { margin: 0 0 var(--cds-gap-xs); }
+.fs-sub { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.fs-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.fs-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.fs-kpi-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); }
+.fs-kpi-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: 0; }
+.fs-kpi-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; }
+.fs-h { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.fs-h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-md) 0 var(--cds-gap-xs); }
+.fs-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.fs-text { margin: 0 0 var(--cds-gap-sm); line-height: 1.65; }
+.fs-text b { font-weight: var(--cds-font-weight-medium); }
+.fs-list { margin: 0 0 var(--cds-gap-sm); padding-left: 1.3em; line-height: 1.6; }
+.fs-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: var(--cds-gap-sm) 0; }
+.fs-flow .fs-step { flex: 1 1 120px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); background: var(--color-bg); }
+.fs-flow .fs-step b { display: block; font-weight: var(--cds-font-weight-medium); margin-bottom: 2px; }
+.fs-flow .fs-arrow { align-self: center; color: var(--color-fg-muted); }
+.fs-loop { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); border-top: 1px dashed var(--color-border-line); padding-top: var(--cds-pad-xs); margin: 0 0 var(--cds-gap-sm); }
+.fs-pre { font-size: var(--cds-font-size-caption); line-height: 1.55; background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); overflow-x: auto; margin: 0 0 var(--cds-gap-sm); white-space: pre; }
+.fs-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.fs-legend svg { vertical-align: middle; margin-right: 4px; }
+.fs-sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+.fs-sw-plan { background: var(--cds-chart-muted); opacity: 0.45; }
+.fs-sw-done { background: var(--color-ok); }
+.fs-sw-part { background: var(--color-warn); }
+.fs-sw-today { width: 2px; height: 12px; background: var(--color-bad); }
+.fs-gantt { position: relative; min-height: 430px; }
+.fs-chart { position: relative; min-height: 240px; }
+.fs-chart.fs-tall { min-height: 320px; }
+.fs-chart svg, .fs-gantt svg { display: block; }
+.fs-chart .tick text, .fs-gantt .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.fs-chart .domain, .fs-chart .tick line { stroke: var(--cds-chart-axis); }
+.fs-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+.fs-panel h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 2px; }
+.fs-panel p { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-xs); }
+.fs-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+.fs-tip { position: absolute; pointer-events: none; z-index: 2; max-width: 300px; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); }
+.fs-tip p { margin: 0 0 2px; }
+.fs-tip .fs-tip-sub { color: var(--cds-text-secondary); }
+.fs-tablewrap { overflow-x: auto; margin-top: var(--cds-gap-sm); }
+.fs-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); }
+.fs-table th, .fs-table td { text-align: left; vertical-align: top; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); }
+.fs-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+.fs-table td.fs-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fs-chip { white-space: nowrap; }
+.fs-chip::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--cds-chart-muted); }
+.fs-chip.ok::before { background: var(--color-ok); }
+.fs-chip.warn::before { background: var(--color-warn); }
+.fs-chip.bad::before { background: var(--color-bad); }
+.fs-chip.run::before { background: var(--fs-run); }
+.fs-filter { display: flex; align-items: center; gap: var(--cds-gap-sm); margin: 0 0 var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fs-jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); min-height: 120px; }
+.fs-job h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.fs-job p { margin: 0 0 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fs-bar { height: 8px; border-radius: 4px; background: var(--color-border-line); margin: var(--cds-gap-xs) 0; overflow: hidden; }
+.fs-bar div { height: 100%; border-radius: 4px; }
+.fs-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-md); min-height: 120px; }
+.fs-fig h3 { margin: 0 0 var(--cds-gap-xs); font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.fs-fig p { margin: 0 0 2px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fs-fig p b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.fs-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); margin: 0; }
+.fs-foot summary { cursor: pointer; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.fs-foot p { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+</style>
+<div class='fs-wrap'>
+<header id='overview'>
+<h1 class='fs-title'>FlowSparse 实验进度</h1>
+<p class='fs-lede'>共 <b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='exp_total' data-row='0'>—</b> 个实验：<b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='exp_done' data-row='0'>—</b> 个完成，<b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='exp_active' data-row='0'>—</b> 个进行中或部分完成，<b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='exp_todo' data-row='0'>—</b> 个未开始。<b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_total' data-row='0'>—</b> 项期望检查里 <b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_met' data-row='0'>—</b> 项达到、<b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_miss' data-row='0'>—</b> 项未达到、<b class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_pending' data-row='0'>—</b> 项待测。</p>
+<p class='fs-sub'>实验设计以 dev_notes/paper_summary.md 第 3 节为准。每完成一个实验，更新本页的计划、检查项、图表和正在运行的任务。</p>
+</header>
+<div class='fs-kpis'>
+<div class='fs-card' id='kpi-done'><p class='fs-kpi-label'>实验完成</p><p class='fs-kpi-num'><span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='exp_done' data-row='0'>—</span></p><p class='fs-kpi-foot'>另有 <span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='exp_active' data-row='0'>—</span> 个进行中或部分完成</p></div>
+<div class='fs-card' id='kpi-met'><p class='fs-kpi-label'>期望已达到</p><p class='fs-kpi-num'><span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_met' data-row='0'>—</span></p><p class='fs-kpi-foot'>共 <span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_total' data-row='0'>—</span> 项检查</p></div>
+<div class='fs-card' id='kpi-miss'><p class='fs-kpi-label'>期望未达到</p><p class='fs-kpi-num'><span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_miss' data-row='0'>—</span></p><p class='fs-kpi-foot'>见下方期望与实测表</p></div>
+<div class='fs-card' id='kpi-pending'><p class='fs-kpi-label'>期望待测</p><p class='fs-kpi-num'><span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='chk_pending' data-row='0'>—</span></p><p class='fs-kpi-foot'>含只有估计、还没实测的项</p></div>
+<div class='fs-card' id='kpi-contrib'><p class='fs-kpi-label'>贡献已验证</p><p class='fs-kpi-num'><span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='c_verified' data-row='0'>—</span></p><p class='fs-kpi-foot'><span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='c_partial' data-row='0'>—</span> 条部分验证，共 <span class='dash-skeleton' data-draw='kpi' data-source='summary' data-field='c_total' data-row='0'>—</span> 条</p></div>
+</div>
+<section id='running' class='fs-card'>
+<h2 class='fs-h'>正在运行</h2>
+<p class='fs-note'>本机上正在跑的构建和训练。进度按各步通常的耗时加权，剩余时间是按目前速度的粗估。</p>
+<div class='fs-jobs dash-skeleton' data-draw='jobs' data-source='jobs'></div>
+</section>
+<section id='method' class='fs-card'>
+<h2 class='fs-h'>方法论</h2>
+<p class='fs-text'>FlowSparse 把稀疏当作训练和编译共同决定的设计变量。训练决定零出现在哪里、每个权重用几位；编译决定这些零在硬件里变成什么：折叠层里少走的节拍和少存的权重，展开层里直接消失的加法器。两边用同一套代价模型衔接。编译器告诉训练该用什么图样、按什么代价压缩；训练交回的掩码和位宽，又决定编译器在每一层上选哪种实现。</p>
+<div class='fs-flow'>
+<div class='fs-step'><b>① 训练</b>折叠层加通道向 N:M 掩码；展开层用 HGQ 或定点 QAT 得到逐权重位宽</div><span class='fs-arrow'>→</span>
+<div class='fs-step'><b>② 稀疏分析</b>在 IR 上统计每层的非零数和位宽，检查 N:M 图样和步长 S</div><span class='fs-arrow'>→</span>
+<div class='fs-step'><b>③ 稠密起点</b>按吞吐目标 T 折叠，使最慢的层不超过 T</div><span class='fs-arrow'>→</span>
+<div class='fs-step'><b>④ 逐层候选与估价</b>稠密、N:M-MVAU（选短索引窗口）、LUTsp（解出加法图），统一折成 LUT 当量</div><span class='fs-arrow'>→</span>
+<div class='fs-step'><b>⑤ 选择</b>同吞吐下每层取代价最低的实现</div><span class='fs-arrow'>→</span>
+<div class='fs-step'><b>⑥ 融合与算术优化</b>相邻 LUTsp 层并成一张图，去 FIFO，整图优化并切流水</div><span class='fs-arrow'>→</span>
+<div class='fs-step'><b>⑦ 生成与核对</b>RTL、逐位仿真、综合，记录资源、频率、功耗和用时</div>
+</div>
+<p class='fs-loop'>反馈：③ 决定每层的最大 SIMD，也就决定 ① 里 N:M 分组的步长 S；④ 的代价模型（加法器位数、按实现方式加权）就是 ① 的压缩代价；⑦ 的结果超出预算时，降低 T 或回到 ① 提高稀疏率。</p>
+<h3 class='fs-h3'>三种实现</h3>
+<ul class='fs-list'>
+<li><b>Dense-MVAU</b>：稀疏不划算的层，按原流程折叠。</li>
+<li><b>N:M-MVAU</b>（折叠层）：同一条 SIMD 通道上的输入 l、l+S、l+2S… 每 M 个留 N 个，每条通道的工作量相同，内核满载；所有通道同步推进分组，权重只存组内位置（短索引）。不做非结构稀疏：随机零让最忙的通道决定节拍，其余通道空转。</li>
+<li><b>LUTsp-MVAU</b>（展开层）：权重嵌进 DA 求解器（da4ml）解出的加法图，任意位置的零都直接消失；相邻的展开层再融合成一张图。</li>
+</ul>
+<h3 class='fs-h3'>设计空间探索（DSE）</h3>
+<p class='fs-text'>探索从一个吞吐目标 T 出发，T 是每帧允许的时钟周期数。第一步沿用 FINN 的按吞吐折叠，为每层选 PE×SIMD，使最慢的层恰好不超过 T。这是一个流水平衡的稠密起点，后面所有候选都在同一个 T 下与它比较。</p>
+<p class='fs-text'>第二步逐层生成候选。同一层在同一吞吐下有三种实现：稠密实现沿用原估计器。若该层带通道向 N:M 掩码，它只需要 N/M 的节拍，于是重新折叠到满足 T 的最小并行度，并在节拍预算内枚举短索引的窗口，取权重存储位数最少的一个。若该层的非零数在求解器上限之内、且 T 留给它的折叠空间很小，就调用 DA 求解器真正解出加法图，以加法器的位数作代价；这个代价与布局布线后的 LUT 相差 0.86–1.11 倍。三种候选的资源统一折成 LUT 当量（块 RAM 和 DSP 按固定比率），每层取最低者。因为所有候选都满足 T，选择只改变资源，不改变吞吐。</p>
+<p class='fs-text'>第三步把相邻被选为展开的层连同激活融合成一张图。整图上做四项算术优化：阈值等间距且步长为 2 的幂时，激活写成移位、舍入和饱和，不用比较器；常数传播后删掉输出恒定或未被使用的神经元；按权重精度在 DA 加法图和综合器化简之间选；按目标时钟在整图的关键路径上切流水，而不是在层边界上切。层间的 FIFO、输出队列和阈值节点随之消失。最后生成 RTL，与整数模型逐位核对后综合。</p>
+<p class='fs-text'>对 T 扫描，得到每个网络的资源—吞吐前沿；对训练侧的稀疏率、N:M 比例和 HGQ 的压缩强度扫描，得到精度—资源前沿。器件预算放不下时，要么降低 T，要么回到训练提高稀疏率。</p>
+<pre class='fs-pre'>输入：模型 M（掩码和位宽），吞吐目标 T
+for 每层 i：统计非零数和位宽；检查通道向 N:M，记下步长 S
+F ← 按吞吐折叠(M, T)                          稠密起点，流水平衡
+for 每层 i：
+    候选 ← { 稠密(F_i) }
+    if i 是通道向 N:M：
+        F'_i ← 以 N/M 的节拍重新折叠到 T
+        w ← 节拍预算内权重存储位数最少的短索引窗口
+        候选 ← 候选 ∪ { N:M(F'_i, w) }
+    if 非零数_i ≤ 求解器上限 且 T 要求展开：
+        G ← DA 求解器解出的加法图
+        候选 ← 候选 ∪ { LUTsp(代价 = G 的加法器位数) }
+    实现_i ← 候选中 LUT 当量最低者                同吞吐下比较
+for 每段相邻的 LUTsp 层：
+    融合成一张图；激活写成位切片；删常数和无用神经元
+    按权重精度选 DA 或综合器；按目标时钟跨层切流水
+生成 RTL → 逐位仿真核对 → 综合
+扫描 T 得到资源—吞吐前沿；超出预算则降低 T 或回到训练</pre>
+<h3 class='fs-h3'>软硬件协同</h3>
+<p class='fs-text'><b>硬件约束训练。</b>第一步的折叠决定每层可能用到的最大 SIMD，训练就按这个 S 给 N:M 分组，这样的掩码对所有整除 S 的 SIMD 都满载。展开层的代价是加法图的位数，所以训练的代价项按实现方式计：卷积按一个核实例计，展开层和折叠层分别加权。LeNet-5 上这一条让两个卷积核从 1.2 万降到 2.7 千个 LUT。</p>
+<p class='fs-text'><b>训练决定硬件。</b>训练交回的掩码和逐元素位宽，决定第二步里每个候选的真实代价，从而移动模式之间的交叉点：更稀疏、更低位宽的层更早被展开，按 N:M 训练的层才进入 N:M-MVAU，其余保持稠密。两步可以反复：吞吐或资源不满足时，回到训练调整稀疏率、N:M 比例或压缩强度，再估价。</p>
+<p class='fs-note'>实现状态：N:M-MVAU、短索引和按代价的模式选择已在 FINN+ 分支里；融合、算术优化和训练前端目前是流程外的脚本，实验 X9 把它们并进流程。按资源预算的瓶颈细化还没有实现。</p>
+</section>
+<section id='gantt' class='fs-card'>
+<h2 class='fs-h'>甘特图：计划与执行</h2>
+<p class='fs-note'>浅色宽条是计划，深色窄条是实际执行（到今天为止）；右侧是进度。指向一行可看说明。</p>
+<div class='fs-legend'><span><i class='fs-sw fs-sw-plan'></i>计划</span><span><i class='fs-sw fs-sw-done'></i>完成</span><span><i class='fs-sw' data-draw='runsw'></i>进行中</span><span><i class='fs-sw fs-sw-part'></i>部分完成</span><span><i class='fs-sw fs-sw-today'></i>现在</span></div>
+<div class='fs-gantt dash-skeleton' data-draw='gantt' data-source='experiments'></div>
+</section>
+<section id='contrib' class='fs-card'>
+<h2 class='fs-h'>贡献与验证</h2>
+<p class='fs-note'>每条贡献由哪些实验验证、判据是什么、现在的证据到哪一步。</p>
+<div class='fs-tablewrap'><table class='fs-table' data-source='contrib' data-row-key='id'><thead><tr><th data-field='id'>编号</th><th data-field='claim'>贡献</th><th data-field='experiments'>实验</th><th data-field='criterion'>判据</th><th data-field='status'>状态</th><th data-field='evidence'>目前的证据</th></tr></thead><tbody data-draw='contrib-rows'></tbody></table></div>
+</section>
+<section id='integration' class='fs-card'>
+<h2 class='fs-h'>集成状态与使用方法</h2>
+<p class='fs-note'>每条贡献在工具链里的位置、怎么用、是否已经进了 FINN+ 的构建流程。未集成的部分现在只能用仓库外的脚本，论文里不能写成工具链的功能。</p>
+<div class='fs-tablewrap'><table class='fs-table' data-source='integration' data-row-key='key'><thead><tr><th data-field='contrib'>贡献</th><th data-field='component'>组件</th><th data-field='where'>位置</th><th data-field='usage'>用法</th><th data-field='status'>状态</th><th data-field='next'>下一步</th></tr></thead><tbody data-draw='integ-rows'></tbody></table></div>
+<h3 class='fs-h3'>已集成部分的用法：构建配置（build.yaml）</h3>
+<pre class='fs-pre'>target_fps: 500                  # 吞吐目标 T，折叠由它推出
+standalone_thresholds: true      # N:M-MVAU 要求阈值独立成节点
+enable_sparse_mvau: true         # 带 N:M 的折叠层换成 N:M-MVAU（不划算的层保持稠密）
+sparse_mvau_short_index: true    # 短索引，默认开
+sparse_mvau_regroup: true        # 行重分组，默认开
+enable_da_mvau: true             # 允许 DA 加法图实现
+da_mvau_unroll: true             # 估计更省时把稀疏层展开成 DA
+# 运行：finn build build.yaml model.onnx；每层选了什么写在 output/report 里</pre>
+<p class='fs-note'>模型要先按通道向 N:M 训练（掩码工具目前在仓库外，见上表）。融合、算术优化和训练前端并进流程之后，这里补上对应的构建选项。</p>
+</section>
+<section id='checks' class='fs-card'>
+<h2 class='fs-h'>期望与实测</h2>
+<p class='fs-note'>每个检查项写明对比对象、期望和实测；等级里的“实测”是布局布线后的结果，“估计”是流程的资源估计，只有估计的项仍算待测。</p>
+<label class='fs-filter'>实验 <select class='dash-select' data-draw='exp-filter' aria-label='按实验筛选检查项' data-source='checks'></select></label>
+<div class='fs-tablewrap'><table class='fs-table' data-source='checks' data-row-key='key'><thead><tr><th data-field='exp'>实验</th><th data-field='item'>检查项</th><th data-field='baseline'>对比对象</th><th data-field='expected'>期望</th><th data-field='measured'>实测</th><th data-field='met'>是否达到</th><th data-field='level'>等级</th></tr></thead><tbody data-draw='check-rows'></tbody></table></div>
+</section>
+<section id='fig-pareto' class='fs-card'>
+<h2 class='fs-h'>图 8：所有网络的帕累托图</h2>
+<p class='fs-note'>本工作与既有工作同框。空心符号是估计或同条件复现，实心是实测或文献值；文献值来自各自论文，器件不同。指向一个点可看出处。</p>
+<div class='fs-legend'>
+<span><svg width='14' height='14' data-draw='sym' data-g='lit'></svg>既有工作</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='lutnet'></svg>LUT 网络和树模型</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='finn'></svg>FINN 一族</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='draft'></svg>原稿</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='hgq_pub'></svg>HGQ / da4ml 发表</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='hgq_local'></svg>HGQ + da4ml（同条件）</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='this'></svg>本工作（实测）</span>
+<span><svg width='14' height='14' data-draw='sym' data-g='this' data-est='1'></svg>本工作（估计）</span>
+</div>
+<div class='fs-panels'>
+<div class='fs-panel' id='panel-jsc'><h3>JSC</h3><p>纵轴精度（%），横轴 LUT（对数）</p><div class='fs-chart dash-skeleton' data-draw='p-jsc' data-source='points'></div></div>
+<div class='fs-panel' id='panel-unsw'><h3>UNSW-NB15</h3><p>纵轴精度（%），横轴 LUT（对数）</p><div class='fs-chart dash-skeleton' data-draw='p-unsw' data-source='points'></div></div>
+<div class='fs-panel' id='panel-lenet'><h3>LeNet-5</h3><p>纵轴吞吐（FPS，对数），横轴 LUT（对数）；本工作是预期中值</p><div class='fs-chart dash-skeleton' data-draw='p-lenet' data-source='points'></div></div>
+<div class='fs-panel' id='panel-mobilenet'><h3>MobileNet-V1</h3><p>纵轴吞吐（FPS，对数），横轴 LUT（对数）；本工作是估计</p><div class='fs-chart dash-skeleton' data-draw='p-mobilenet' data-source='points'></div></div>
+<div class='fs-panel' id='panel-resnet'><h3>ResNet-18（CIFAR-100）</h3><p>纵轴 RAMB18（对数），横轴吞吐（FPS，对数）；流程估计</p><div class='fs-chart dash-skeleton' data-draw='c-resnet' data-source='curves'></div></div>
+<div class='fs-panel' id='panel-transformer'><h3>Transformer（RadioML）</h3><p>纵轴 DSP（对数），横轴吞吐（FPS，对数）；流程估计</p><div class='fs-chart dash-skeleton' data-draw='c-transformer' data-source='curves'></div></div>
+</div>
+</section>
+<section id='fig-unit' class='fs-card'>
+<h2 class='fs-h'>图 5 与表 I：算子消融</h2>
+<p class='fs-note'>256×64 一层，稠密折叠到每向量 64 个周期，ZCU104，5 ns。柱长是相对稠密的 LUT 当量（LUT 加 288×RAMB18 加 100×DSP），1.0 是稠密。其余尺寸和图样待测，见表中“待测”行。</p>
+<div class='fs-chart fs-tall dash-skeleton' data-draw='unit-chart' data-source='unit'></div>
+<div class='fs-tablewrap'><table class='fs-table' data-source='unit' data-row-key='key'><thead><tr><th data-field='size'>尺寸</th><th data-field='wbits'>位宽</th><th data-field='impl'>实现</th><th data-field='pattern'>图样</th><th data-field='sparsity'>稀疏率 %</th><th data-field='cycles'>周期</th><th data-field='lut'>LUT</th><th data-field='ff'>FF</th><th data-field='bram18'>RAMB18</th><th data-field='dsp'>DSP</th><th data-field='fmax'>fmax</th><th data-field='power'>功耗 W</th><th data-field='rel_lut'>LUT 比</th><th data-field='rel_bram'>RAMB18 比</th><th data-field='rel_eq'>LUT 当量比</th><th data-field='level'>等级</th></tr></thead><tbody data-draw='unit-rows'></tbody></table></div>
+</section>
+<section id='fig-fusion' class='fs-card'>
+<h2 class='fs-h'>图 6 与表 II：DA 优化与 FIFO 削减的消融</h2>
+<p class='fs-note'>A：JSC 规模 MLP，2 bit；B：同结构，4 bit；UNSW-NB15：预训练 2 bit 模型。L1 逐层 DA 带 FIFO → L2 去 FIFO → L3 融合 → L6 按精度选综合器 → L7 跨层深流水；L4、L5 的单项待测。</p>
+<div class='fs-two'>
+<div><h3 class='fs-h3'>延迟（周期）</h3><div class='fs-chart fs-tall dash-skeleton' data-draw='fusion-lat' data-source='fusion'></div></div>
+<div><h3 class='fs-h3'>LUT</h3><div class='fs-chart fs-tall dash-skeleton' data-draw='fusion-lut' data-source='fusion'></div></div>
+</div>
+<div class='fs-tablewrap'><table class='fs-table' data-source='fusion' data-row-key='key'><thead><tr><th data-field='net'>网络</th><th data-field='step'>级</th><th data-field='desc'>实现</th><th data-field='lat_cycles'>延迟（周期）</th><th data-field='lat_ns'>延迟（ns）</th><th data-field='lut'>LUT</th><th data-field='ff'>FF</th><th data-field='fmax'>fmax</th><th data-field='level'>等级</th></tr></thead><tbody data-draw='fusion-rows'></tbody></table></div>
+</section>
+<section id='fig-dse' class='fs-card'>
+<h2 class='fs-h'>图 5b 与表 III：按 FPS 的 DSE（UNSW-NB15，2 bit）</h2>
+<p class='fs-note'>同一吞吐目标下比较稠密流程和本工作；FINN 一行来自原稿表 I。1 万到 100 万 FPS 的本工作要 N:M 版的模型，待测。纵轴 LUT（对数），横轴吞吐（FPS，对数）。</p>
+<div class='fs-chart dash-skeleton' data-draw='dse-chart' data-source='fpsdse'></div>
+<div class='fs-tablewrap'><table class='fs-table' data-source='fpsdse' data-row-key='key'><thead><tr><th data-field='target'>目标 FPS</th><th data-field='strategy'>流程</th><th data-field='modes'>各层模式</th><th data-field='ii'>II</th><th data-field='lut'>LUT</th><th data-field='ff'>FF</th><th data-field='bram18'>RAMB18</th><th data-field='fmax'>fmax</th><th data-field='fps'>吞吐</th><th data-field='power'>功耗 W</th><th data-field='time_s'>设计用时</th><th data-field='level'>等级</th></tr></thead><tbody data-draw='dse-rows'></tbody></table></div>
+</section>
+<section id='fig-dtime' class='fs-card'>
+<h2 class='fs-h'>图 7 与表 IV：显式 DA 优化带来的设计时间减少</h2>
+<p class='fs-note'>横轴是用时（秒，对数）。绿色系是本工作的流程，灰色是对照。各项的终点不完全相同，见表中说明。</p>
+<div class='fs-chart dash-skeleton' data-draw='dtime-chart' data-source='dtime'></div>
+<div class='fs-tablewrap'><table class='fs-table' data-source='dtime' data-row-key='key'><thead><tr><th data-field='case'>对象</th><th data-field='flow'>流程</th><th data-field='seconds'>用时</th><th data-field='level'>等级</th><th data-field='note'>说明</th></tr></thead><tbody data-draw='dtime-rows'></tbody></table></div>
+</section>
+<section id='fig-device' class='fs-card'>
+<h2 class='fs-h'>表 VI：大网络在同一器件上的 FPS 和延迟</h2>
+<p class='fs-note'>流程估计，200 MHz。延迟估计是各节点单帧周期之和，只看相对变化。</p>
+<div class='fs-tablewrap'><table class='fs-table' data-source='device' data-row-key='key'><thead><tr><th data-field='net'>网络</th><th data-field='device'>器件</th><th data-field='limit'>稠密受什么限制</th><th data-field='design'>实现</th><th data-field='fps'>最高 FPS</th><th data-field='gain'>提升</th><th data-field='latency'>延迟估计</th><th data-field='level'>等级</th></tr></thead><tbody data-draw='device-rows'></tbody></table></div>
+</section>
+<section id='fig-master' class='fs-card'>
+<h2 class='fs-h'>表 V：总表，全面对比既有工作</h2>
+<p class='fs-note'>六个基准的既有工作、FINN 一族、原稿和本工作。文献值照各自论文，器件不同；本工作标明实测或估计。</p>
+<label class='fs-filter'>基准 <select class='dash-select' data-draw='master-filter' aria-label='按基准筛选总表' data-source='points'></select></label>
+<div class='fs-tablewrap'><table class='fs-table' data-source='points' data-row-key='key'><thead><tr><th data-field='bench'>基准</th><th data-field='group'>类别</th><th data-field='name'>实现</th><th data-field='ref'>出处</th><th data-field='device'>器件</th><th data-field='acc'>精度 %</th><th data-field='lat_ns'>延迟</th><th data-field='fps'>吞吐</th><th data-field='lut'>LUT</th><th data-field='ff'>FF</th><th data-field='bram18'>RAMB18</th><th data-field='dsp'>DSP</th><th data-field='fmax'>fmax</th><th data-field='level'>等级</th><th data-field='note'>说明</th></tr></thead><tbody data-draw='master-rows'></tbody></table></div>
+</section>
+<section id='figs'>
+<h2 class='fs-h'>论文图表清单</h2>
+<p class='fs-note'>每张图表来自哪个实验、验证哪条贡献、现在的状态。上面已画出的部分随实验完成补齐。</p>
+<div class='fs-figs dash-skeleton' data-draw='figs' data-source='figtab'></div>
+</section>
+<details class='fs-foot'><summary>说明</summary><p>本页的数据是实验记录，由 Claude 在每个实验完成后更新；正在运行的任务从本机的构建日志读出。实验编号与 paper_summary.md 第 3 节一致；“期望”来自已有的算子级实测、流程估计或假设，依据写在实验计划里。文献值照各自论文，器件和条件不同，比较时以本工作同条件复现的行为准。</p></details>
+</div>
+<script src='core.js'></script>
+<script src='charts.js'></script>

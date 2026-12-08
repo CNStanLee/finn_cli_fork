@@ -1,0 +1,45 @@
+[2026-12-03 04:07:49,083]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/baselines/estimate_v3/cnv-w2a2/dense/FINN_TMP
+[2026-12-03 04:07:49,083]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/baselines/estimate_v3/cnv-w2a2/dense/output
+[2026-12-03 04:07:49,083]INFO:Build log is at /mnt/data6/finn_plus_work/baselines/estimate_v3/cnv-w2a2/dense/output/build_dataflow.log
+[2026-12-03 04:07:49,083]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/bnn-pynq/cnv-w2a2_qonnx.onnx
+[2026-12-03 04:07:49,092]INFO:Running step: add_preproc_divide_by_255 [1/13]
+[2026-12-03 04:07:49,103]INFO:Running step: add_postproc_top1 [2/13]
+[2026-12-03 04:07:49,118]INFO:Running step: step_qonnx_to_finn [3/13]
+[2026-12-03 04:07:49,455]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:151: UserWarning: Assuming 4D input is NCHW
+  warnings.warn("Assuming 4D input is NCHW")
+
+[2026-12-03 04:07:49,521]INFO:Running step: step_tidy_up [4/13]
+[2026-12-03 04:07:49,579]INFO:Running step: step_streamline [5/13]
+[2026-12-03 04:07:53,123]INFO:Running step: step_convert_to_hw [6/13]
+[2026-12-03 04:07:53,123]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 04:07:53,125]INFO:Converting threshold layers (standalone)...
+[2026-12-03 04:07:53,128]INFO:Converting quantized matmul layers...
+[2026-12-03 04:07:53,143]INFO:Converting label select layers...
+[2026-12-03 04:07:53,159]INFO:Converting pooling layers...
+[2026-12-03 04:07:53,173]INFO:Converting conv input generator...
+[2026-12-03 04:07:53,187]INFO:Converting Flatten...
+[2026-12-03 04:07:53,190]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 04:07:53,228]INFO:Converting shuffle/transpose layers...
+[2026-12-03 04:07:53,234]INFO:Running step: step_minimize_bit_width_initial [7/13]
+[2026-12-03 04:07:53,241]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT13
+[2026-12-03 04:07:53,247]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT11
+[2026-12-03 04:07:53,257]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT11
+[2026-12-03 04:07:53,265]WARNING:inputDataType changing for Thresholding_4: INT32 -> INT12
+[2026-12-03 04:07:53,276]WARNING:inputDataType changing for Thresholding_5: INT32 -> INT12
+[2026-12-03 04:07:53,287]WARNING:inputDataType changing for Thresholding_6: INT32 -> INT13
+[2026-12-03 04:07:53,295]WARNING:inputDataType changing for Thresholding_7: INT32 -> INT10
+[2026-12-03 04:07:53,303]WARNING:inputDataType changing for Thresholding_8: INT32 -> INT11
+[2026-12-03 04:07:53,387]INFO:Running step: step_create_dataflow_partition [8/13]
+[2026-12-03 04:07:53,387]WARNING:The following nodes at the start/end of the graph will not be mapped to the accelerator, so they will need to be implemented manually (e.g., in software): Transpose_0
+[2026-12-03 04:07:53,405]INFO:Running step: step_specialize_layers [9/13]
+[2026-12-03 04:07:53,426]INFO:Running step: step_target_fps_parallelization [10/13]
+[2026-12-03 04:07:53,428]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 36. Reverting SIMD value 24 -> 18. Estimated: 1605632 (cyc/frame), Target: 200000 (cyc/frame). 
+[2026-12-03 04:07:53,430]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 36. Reverting SIMD value 24 -> 18. Estimated: 589824 (cyc/frame), Target: 200000 (cyc/frame). 
+[2026-12-03 04:07:53,431]WARNING:MVAU_hls_3: Width of weights per PE grew wider than max width 36. Reverting SIMD value 24 -> 18. Estimated: 819200 (cyc/frame), Target: 200000 (cyc/frame). 
+[2026-12-03 04:07:53,434]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 04:07:53,434]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 04:07:53,450]INFO:Running step: step_apply_folding_config [11/13]
+[2026-12-03 04:07:53,452]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 04:07:53,456]INFO:Running step: step_minimize_bit_width [12/13]
+[2026-12-03 04:07:53,559]INFO:Running step: step_generate_estimate_reports [13/13]
+[2026-12-03 04:07:53,621]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

@@ -1,0 +1,84 @@
+\section{Introduction}
+Deep Learning (DL) has found applications in many domains, from edge computing to protein synthesis and
+large-scale scientific experiments \cite{krizhevsky2017imagenet,xia2011fpga,duarte2018fast}. For many embedded and edge applications, quantised
+DL models can be deployed as dataflow-style accelerators on resource-constrained FPGAs to provide
+real-time performance and energy efficiency. Quantisation maps full-precision parameters and activations
+to low-bit representations, reducing memory and arithmetic cost while maintaining accuracy, and has been
+widely adopted on GPUs and FPGAs. However, for highly complex DL models, the dataflow configuration can
+still exceed the compute and memory budgets of a single device, even with aggressive quantisation. This
+gap between algorithmic demand and hardware capacity motivates the use of model compression and
+architecture co-design to sustain performance within strict resource and power envelopes.
+
+Pruning is a widely used model compression strategy that removes redundant channels and weights to reduce
+the number of operations and memory requirements. Early work, such as Deep Compression
+\cite{han2015deep}, showed that combining pruning with quantisation can yield substantial savings with
+limited accuracy loss. Structured pruning follows a fixed pattern, allowing it to be exploited in fixed
+hardware accelerators (including GPUs). However, it limits the theoretical compression ratio and can lead
+to higher accuracy degradation after compression.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_overview.pdf}
+\caption{FlowSparse overview: exploring folding and sparse patterns from IR using heuristic sparse design
+space search. \draftnote{Panel (b) still shows the SSR-MVAU of the previous design; redraw as N:M-MVAU.}}
+\label{fig:overview}
+\end{figure}
+
+In contrast, unstructured pruning offers substantially higher sparsity at the individual-weight level,
+offering greater potential for compression and acceleration. However, its inherent irregular memory access
+and workload imbalance severely constrain the achievable speedup in practice, motivating the need for
+mechanisms that can effectively overcome these limitations. To exploit unstructured sparsity on FPGAs,
+prior work has proposed specialised sparse matrix operators and dedicated sparsity engines
+\cite{zhang2020sparch,zhang2021gamma,zhang2022asa,munoz2023flexagon,luo2024sparm}. These designs usually introduce additional controls and
+buffers, and are seldom able to provide a resource advantage. LUT-defined networks, whether constructed
+directly or indirectly, can effectively exploit the structural characteristics of FPGAs to map sparsity,
+thereby significantly improving the performance and resource efficiency of small-scale accelerators
+\cite{weng2025amigolut,cassidy2025reducedlut,andronic2025neuralutassemble,lou2024polylutadd,umuroglu2020logicnets}. However, these heterogeneously defined networks are usually
+difficult to train when extended to larger-scale models.
+
+More recent approaches combine fine-grained pruning with mixed-precision quantisation by embedding sparse
+weights in logic \cite{dai2024kratos,sun2025da4ml}, but only supported in fully unrolled layers/networks.
+In practice, many real-world designs adopt folded layers when the resource is limited without leveraging
+sparsity, leaving much of the available fine-grained sparsity unexploited. To the best of our knowledge,
+every existing FPGA toolflow that exploits unstructured sparsity does so only for fully unrolled,
+weight-embedded architectures, a regime that is impractical for medium- and large-scale models due to
+resource saturation. In folded designs, where PEs are time-multiplexed across many weights, the
+tile-structured access pattern fundamentally conflicts with the irregular zero distribution of
+unstructured pruning: sparse engines introduce control and FIFO overhead that disrupts pipeline balance,
+while the decoupled-weight regime prevents zero weights from being physically eliminated. Fully unrolled
+dataflow designs have the opposite problem: their arithmetic is small, but every layer and activation is a
+separate streaming node, and the FIFOs and handshakes between them dominate the latency. We propose
+FlowSparse, as illustrated in Fig.~\ref{fig:overview}, which addresses both at the toolchain level by
+building sparsity awareness directly into the IR optimisation, folding DSE, and hardware backend: folded
+layers are pruned with a pattern aligned with the lanes of the folded unit, and unrolled layers keep
+unstructured sparsity and are fused into one adder graph without FIFOs.
+
+The main contributions of this paper are as follows:
+\begin{itemize}
+\item We design N:M-MVAU, a pipeline-friendly sparse unit for folded layers, together with a lane-aligned
+N:M pattern that gives every SIMD lane the same work for any SIMD factor dividing the pattern's stride, and
+short indices that store only the position of a weight inside its group. At 75\% sparsity it uses
+0.30--0.58$\times$ the LUTs and 0.38--0.53$\times$ the block RAMs of a dense layer with 256 inputs at the same
+throughput.
+\item We introduce a LUT-level pruning unit that realises unstructured sparsity in unrolled layers as
+distributed-arithmetic adder graphs, and fuse adjacent unrolled layers into one pipelined graph. The fusion
+eliminates the FIFOs, queues and threshold nodes between the layers and cuts the latency of unrolled MLPs
+from 52--66 to 7--11 cycles, with 23--50\% fewer LUTs and 80--87\% fewer flip-flops.
+\item On top of the per-layer solver of da4ml, the fused graph allows cross-layer arithmetic optimisation:
+activations as bit slices instead of comparators, removal of constant and unused neurons, generator
+selection by weight precision, and pipelining across layer boundaries. With a per-weight-precision training
+front end, the resulting MLPs are on par with HGQ and da4ml designs obtained under the same conditions
+(0.82--1.11$\times$ the LUTs at equal accuracy) and use more than $10\times$ fewer LUTs than classical
+hls4ml designs.
+\item We integrate a sparsity-aware mode selection into an end-to-end FPGA accelerator toolflow, which
+chooses per layer between dense, N:M and unrolled realisations by estimated cost at a throughput target and
+generates synthesizable accelerators.
+\item We validate FlowSparse from operator-level ablation to end-to-end accelerators of different scales,
+from MLPs for particle physics and intrusion detection to LeNet-5, ResNet-18, MobileNet-V1 and a
+transformer encoder.
+\end{itemize}
+
+The remainder of this paper is organised as follows. Section~\ref{sec:background} presents background and
+related work. Section~\ref{sec:method} details the proposed algorithms and implementation.
+Section~\ref{sec:experiments} reports experimental results of ablation and end-to-end accelerator design.
+Finally, Section~\ref{sec:conclusion} concludes the paper.

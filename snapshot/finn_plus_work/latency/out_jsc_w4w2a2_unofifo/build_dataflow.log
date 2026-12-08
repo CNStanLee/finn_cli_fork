@@ -1,0 +1,37 @@
+[2026-12-03 17:46:29,444]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/latency/tmp_jsc_w4w2a2_unofifo
+[2026-12-03 17:46:29,444]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_unofifo
+[2026-12-03 17:46:29,444]INFO:Build log is at /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_unofifo/build_dataflow.log
+[2026-12-03 17:46:29,444]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/latency/jsc_w4w2a2_int.onnx
+[2026-12-03 17:46:29,444]INFO:Running step: step_convert_to_hw [1/13]
+[2026-12-03 17:46:29,444]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 17:46:29,444]INFO:Converting threshold layers (standalone)...
+[2026-12-03 17:46:29,445]INFO:Converting quantized matmul layers...
+[2026-12-03 17:46:29,447]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 17:46:29,450]INFO:Running step: step_minimize_bit_width_initial [2/13]
+[2026-12-03 17:46:29,451]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT10
+[2026-12-03 17:46:29,452]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT6
+[2026-12-03 17:46:29,453]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT5
+[2026-12-03 17:46:29,461]INFO:Running step: step_create_dataflow_partition [3/13]
+[2026-12-03 17:46:29,463]INFO:Running step: step_specialize_layers [4/13]
+[2026-12-03 17:46:29,465]INFO:Running step: step_target_fps_parallelization [5/13]
+[2026-12-03 17:46:29,465]ERROR:mvau_wwidth_max is larger than 8191 (max. allowed AP_INT_MAX_W). This will likely cause issues for HLS components!
+[2026-12-03 17:46:29,471]INFO:Running step: step_apply_folding_config [6/13]
+[2026-12-03 17:46:29,472]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 17:46:29,472]INFO:MVAU_rtl_0: using the distributed-arithmetic RTL MVU (MW=16, MH=64).
+[2026-12-03 17:46:29,472]INFO:MVAU_hls_0: using the distributed-arithmetic RTL MVU (MW=64, MH=32).
+[2026-12-03 17:46:29,472]INFO:MVAU_hls_1: using the distributed-arithmetic RTL MVU (MW=32, MH=32).
+[2026-12-03 17:46:29,473]INFO:MVAU_hls_2: using the distributed-arithmetic RTL MVU (MW=32, MH=5).
+[2026-12-03 17:46:29,473]INFO:Running step: step_minimize_bit_width [7/13]
+[2026-12-03 17:46:29,482]INFO:Running step: step_transpose_decomposition [8/13]
+[2026-12-03 17:46:29,482]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-03 17:46:29,483]INFO:Running step: step_generate_estimate_reports [9/13]
+[2026-12-03 17:46:29,609]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-03 17:46:29,610]INFO:Running step: step_assign_ddr_weight_offsets [10/13]
+[2026-12-03 17:46:29,610]INFO:Running step: step_hw_codegen [11/13]
+[2026-12-03 17:46:29,644]INFO:Running step: step_hw_ipgen [12/13]
+[2026-12-03 17:46:30,006]INFO:Running step: step_create_stitched_ip [13/13]
+[2026-12-03 17:46:30,012]WARNING:First node is not StreamingFIFO or IODMA.
+                You may experience incorrect stitched-IP rtlsim or hardware
+                behavior. It is strongly recommended to insert FIFOs prior to
+                calling CreateStitchedIP.
+[2026-12-03 17:46:59,849]INFO:Vivado stitched IP written into /mnt/data6/finn_plus_work/latency/out_jsc_w4w2a2_unofifo/stitched_ip

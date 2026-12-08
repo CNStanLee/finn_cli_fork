@@ -1,0 +1,117 @@
+{
+ "model": "transformer radioml (FINN+ models/transformer/finn-transformers/radioml)",
+ "layers": [
+  {
+   "layer": "00_linear_32to96",
+   "weight_shape": [
+    96,
+    32
+   ],
+   "weight_bits": 8,
+   "inputs": 32,
+   "sparse": false,
+   "note": "stays dense: first or last layer with 8 bit weights"
+  },
+  {
+   "layer": "01_linear_96to96",
+   "weight_shape": [
+    96,
+    96
+   ],
+   "weight_bits": 4,
+   "inputs": 96,
+   "sparse": true,
+   "stride": {
+    "M=4": 12,
+    "M=8": 12
+   },
+   "note": "stride above FINN's default limit, for 16 to 64 cycles per input vector"
+  },
+  {
+   "layer": "02_linear_96to96",
+   "weight_shape": [
+    96,
+    96
+   ],
+   "weight_bits": 4,
+   "inputs": 96,
+   "sparse": true,
+   "stride": {
+    "M=4": 12,
+    "M=8": 12
+   },
+   "note": "stride above FINN's default limit, for 16 to 64 cycles per input vector"
+  },
+  {
+   "layer": "03_linear_96to96",
+   "weight_shape": [
+    96,
+    96
+   ],
+   "weight_bits": 4,
+   "inputs": 96,
+   "sparse": true,
+   "stride": {
+    "M=4": 12,
+    "M=8": 12
+   },
+   "note": "stride above FINN's default limit, for 16 to 64 cycles per input vector"
+  },
+  {
+   "layer": "04_linear_96to96",
+   "weight_shape": [
+    96,
+    96
+   ],
+   "weight_bits": 4,
+   "inputs": 96,
+   "sparse": true,
+   "stride": {
+    "M=4": 12,
+    "M=8": 12
+   },
+   "note": "stride above FINN's default limit, for 16 to 64 cycles per input vector"
+  },
+  {
+   "layer": "05_linear_96to384",
+   "weight_shape": [
+    384,
+    96
+   ],
+   "weight_bits": 4,
+   "inputs": 96,
+   "sparse": true,
+   "stride": {
+    "M=4": 12,
+    "M=8": 12
+   },
+   "note": "stride above FINN's default limit, for 16 to 64 cycles per input vector"
+  },
+  {
+   "layer": "06_linear_384to96",
+   "weight_shape": [
+    96,
+    384
+   ],
+   "weight_bits": 4,
+   "inputs": 384,
+   "sparse": true,
+   "stride": {
+    "M=4": 48,
+    "M=8": 48
+   },
+   "note": "stride above FINN's default limit, for 16 to 64 cycles per input vector"
+  },
+  {
+   "layer": "07_linear_96to24",
+   "weight_shape": [
+    24,
+    96
+   ],
+   "weight_bits": 8,
+   "inputs": 96,
+   "sparse": false,
+   "note": "stays dense: first or last layer with 8 bit weights"
+  }
+ ]
+}

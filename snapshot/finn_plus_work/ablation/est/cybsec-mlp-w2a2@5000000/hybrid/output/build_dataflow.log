@@ -1,0 +1,48 @@
+[2026-12-03 09:59:59,589]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/ablation/est/cybsec-mlp-w2a2@5000000/hybrid/FINN_TMP
+[2026-12-03 09:59:59,589]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/ablation/est/cybsec-mlp-w2a2@5000000/hybrid/output
+[2026-12-03 09:59:59,589]INFO:Build log is at /mnt/data6/finn_plus_work/ablation/est/cybsec-mlp-w2a2@5000000/hybrid/output/build_dataflow.log
+[2026-12-03 09:59:59,590]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/cybsec/unsw_nb15-mlp-w2a2.onnx
+[2026-12-03 09:59:59,590]INFO:Running step: step_qonnx_to_finn [1/12]
+[2026-12-03 09:59:59,608]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 17. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-03 09:59:59,661]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-03 09:59:59,677]INFO:Running step: step_tidy_up [2/12]
+[2026-12-03 09:59:59,690]INFO:Running step: step_streamline [3/12]
+[2026-12-03 10:00:00,115]INFO:Running step: step_convert_to_hw [4/12]
+[2026-12-03 10:00:00,115]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 10:00:00,115]INFO:Converting threshold layers (standalone)...
+[2026-12-03 10:00:00,116]INFO:Converting quantized matmul layers...
+[2026-12-03 10:00:00,118]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 10:00:00,121]INFO:Running step: step_minimize_bit_width_initial [5/12]
+[2026-12-03 10:00:00,123]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT9
+[2026-12-03 10:00:00,124]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT8
+[2026-12-03 10:00:00,125]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT7
+[2026-12-03 10:00:00,126]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-03 10:00:00,136]INFO:Running step: step_create_dataflow_partition [6/12]
+[2026-12-03 10:00:00,138]INFO:Running step: step_specialize_layers [7/12]
+[2026-12-03 10:00:00,140]INFO:Running step: step_target_fps_parallelization [8/12]
+[2026-12-03 10:00:00,141]WARNING:MVAU_hls_0: Width of weights per PE grew wider than max width 80. Reverting SIMD value 50 -> 40. Estimated: 960 (cyc/frame), Target: 40 (cyc/frame). 
+[2026-12-03 10:00:00,142]WARNING:MVAU_hls_1: Width of weights per PE grew wider than max width 80. Reverting SIMD value 64 -> 32. Estimated: 128 (cyc/frame), Target: 40 (cyc/frame). 
+[2026-12-03 10:00:00,143]WARNING:MVAU_hls_2: Width of weights per PE grew wider than max width 80. Reverting SIMD value 64 -> 32. Estimated: 128 (cyc/frame), Target: 40 (cyc/frame). 
+[2026-12-03 10:00:00,143]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-03 10:00:00,143]WARNING:SIMD parallelization for at least one node was limited by mvau_wwidth_max >= bitwidth * SIMD. Try increasing mvau_wwidth_max, decreasing the weight bitwidth or, if possible, decreasing the throughput target.
+[2026-12-03 10:00:00,154]INFO:MVAU_hls_0: using the sparse RTL MVU (PE=16, SIMD=25 with 30 SF-CSR beats of regrouped rows and 24 input words per input vector) instead of the MVAU_hls (PE=32, SIMD=40 with 30 dense steps per input vector), a gain of 3.20x in multiplier time.
+[2026-12-03 10:00:00,157]INFO:MVAU_hls_1: keeping the MVAU_hls (PE=4, SIMD=32 with 32 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 10:00:00,168]INFO:MVAU_hls_2: using the sparse RTL MVU (PE=4, SIMD=8 with 27 SF-CSR beats of regrouped rows and 8 input words per input vector) instead of the MVAU_hls (PE=4, SIMD=32 with 32 dense steps per input vector), a gain of 4.74x in multiplier time.
+[2026-12-03 10:00:00,169]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=2 with 32 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 10:00:00,171]INFO:MVAU_hls_1: keeping the MVAU_hls (PE=4, SIMD=32 with 32 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 10:00:00,173]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=2 with 32 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 10:00:01,336]INFO:MVAU_hls_0: unrolling the MVAU_rtl into the DA core: an adder graph of its 3386 nonzero weights takes an estimated 7788 LUTs, the layer with PE=16, SIMD=25 6472 LUTs, 78 RAMB18s and 0 DSPs.
+[2026-12-03 10:00:01,426]INFO:MVAU_hls_1: unrolling the MVAU_hls into the DA core: an adder graph of its 837 nonzero weights takes an estimated 1186 LUTs, the layer with PE=4, SIMD=32 2007 LUTs, 8 RAMB18s and 0 DSPs.
+[2026-12-03 10:00:01,482]INFO:MVAU_hls_2: unrolling the MVAU_rtl into the DA core: an adder graph of its 137 nonzero weights takes an estimated 557 LUTs, the layer with PE=4, SIMD=8 860 LUTs, 5 RAMB18s and 0 DSPs.
+[2026-12-03 10:00:01,496]INFO:MVAU_hls_3: unrolling the MVAU_hls into the DA core: an adder graph of its 25 nonzero weights takes an estimated 72 LUTs, the layer with PE=1, SIMD=2 329 LUTs, 1 RAMB18s and 0 DSPs.
+[2026-12-03 10:00:01,499]INFO:Running step: step_apply_folding_config [9/12]
+[2026-12-03 10:00:01,499]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 10:00:01,500]INFO:Running step: step_minimize_bit_width [10/12]
+[2026-12-03 10:00:01,511]INFO:Running step: step_transpose_decomposition [11/12]
+[2026-12-03 10:00:01,511]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-03 10:00:01,511]INFO:Running step: step_generate_estimate_reports [12/12]
+[2026-12-03 10:00:01,534]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

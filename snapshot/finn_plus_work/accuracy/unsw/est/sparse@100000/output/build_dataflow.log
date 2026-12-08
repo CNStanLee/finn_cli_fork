@@ -1,0 +1,38 @@
+[2026-12-07 14:46:27,258]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/est/sparse@100000/FINN_TMP
+[2026-12-07 14:46:27,259]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/accuracy/unsw/est/sparse@100000/output
+[2026-12-07 14:46:27,259]INFO:Build log is at /mnt/data6/finn_plus_work/accuracy/unsw/est/sparse@100000/output/build_dataflow.log
+[2026-12-07 14:46:27,259]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/accuracy/unsw/unsw_1of4_ft.onnx
+[2026-12-07 14:46:27,260]INFO:Running step: step_qonnx_to_finn [1/12]
+[2026-12-07 14:46:27,283]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 17. Thus the transformation may fail or return incomplete results.
+  warnings.warn(
+
+[2026-12-07 14:46:27,357]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+  warnings.warn("Assuming 2D input is NC")
+
+[2026-12-07 14:46:27,380]INFO:Running step: step_tidy_up [2/12]
+[2026-12-07 14:46:27,398]INFO:Running step: step_streamline [3/12]
+[2026-12-07 14:46:28,013]INFO:Running step: step_convert_to_hw [4/12]
+[2026-12-07 14:46:28,013]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-07 14:46:28,013]INFO:Converting threshold layers (standalone)...
+[2026-12-07 14:46:28,014]INFO:Converting quantized matmul layers...
+[2026-12-07 14:46:28,017]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-07 14:46:28,022]INFO:Running step: step_minimize_bit_width_initial [5/12]
+[2026-12-07 14:46:28,024]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT8
+[2026-12-07 14:46:28,026]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT7
+[2026-12-07 14:46:28,027]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT6
+[2026-12-07 14:46:28,029]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-07 14:46:28,042]INFO:Running step: step_create_dataflow_partition [6/12]
+[2026-12-07 14:46:28,045]INFO:Running step: step_specialize_layers [7/12]
+[2026-12-07 14:46:28,048]INFO:Running step: step_target_fps_parallelization [8/12]
+[2026-12-07 14:46:28,296]INFO:MVAU_hls_0: using the sparse RTL MVU (PE=1, SIMD=3 with 978 SF-CSR beats and 200 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=20 with 1920 dense steps per input vector), a gain of 13.09x in multiplier time.
+[2026-12-07 14:46:28,366]INFO:MVAU_hls_1: using the sparse RTL MVU (PE=1, SIMD=1 with 477 SF-CSR beats and 64 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=4 with 1024 dense steps per input vector), a gain of 8.59x in multiplier time.
+[2026-12-07 14:46:28,436]INFO:MVAU_hls_2: using the sparse RTL MVU (PE=1, SIMD=1 with 133 SF-CSR beats and 64 input words per input vector) instead of the MVAU_hls (PE=1, SIMD=4 with 1024 dense steps per input vector), a gain of 30.80x in multiplier time.
+[2026-12-07 14:46:28,439]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 64 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-07 14:46:28,443]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 64 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-07 14:46:28,446]INFO:Running step: step_apply_folding_config [9/12]
+[2026-12-07 14:46:28,447]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-07 14:46:28,447]INFO:Running step: step_minimize_bit_width [10/12]
+[2026-12-07 14:46:28,463]INFO:Running step: step_transpose_decomposition [11/12]
+[2026-12-07 14:46:28,463]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-07 14:46:28,463]INFO:Running step: step_generate_estimate_reports [12/12]
+[2026-12-07 14:46:28,507]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

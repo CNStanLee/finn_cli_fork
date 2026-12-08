@@ -1,0 +1,1282 @@
+[2026-12-03 02:38:41,969]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Intermediate outputs will be generated in /mnt/data6/finn_plus_work/bench_sparse/w0/build
+[2026-12-03 02:38:41,969]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Final outputs will be generated in /mnt/data6/finn_plus_work/bench_sparse/w0/bench_work/buildflow/build_output
+[2026-12-03 02:38:41,969]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Build log is at /mnt/data6/finn_plus_work/bench_sparse/w0/bench_work/buildflow/build_output/build_dataflow.log
+[2026-12-03 02:38:41,969]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Building dataflow accelerator from /mnt/data6/finn_plus_work/bench_sparse/w0/bench_work/buildflow/build_output/model_export.onnx
+[2026-12-03 02:38:41,969]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_create_dataflow_partition [1/10]
+[2026-12-03 02:38:41,970]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_minimize_bit_width [2/10]
+[2026-12-03 02:38:41,971]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_generate_estimate_reports [3/10]
+[2026-12-03 02:38:41,975]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow_steps.py:1578: No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-03 02:38:41,975]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_hw_codegen [4/10]
+[2026-12-03 02:38:41,991]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_hw_ipgen [5/10]
+[2026-12-03 02:38:42,341]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_create_stitched_ip [6/10]
+[2026-12-03 02:38:42,341]DEBUG: /mnt/data6/prj/finn_cli_fork/src/finn/transformation/fpgadataflow/prepare_ip.py:66: Using cached code for MVAU_rtl_0
+[2026-12-03 02:39:16,259]WARNING: /mnt/data6/prj/finn_cli_fork/src/finn/transformation/fpgadataflow/create_stitched_ip.py:752: First node is not StreamingFIFO or IODMA.
+                You may experience incorrect stitched-IP rtlsim or hardware
+                behavior. It is strongly recommended to insert FIFOs prior to
+                calling CreateStitchedIP.
+[2026-12-03 02:39:35,743]DEBUG: /mnt/data6/prj/finn_cli_fork/src/finn/util/basic.py:482: ****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+INFO: [Common 17-1239] XILINX_LOCAL_USER_DATA is set to 'no'.
+source make_project.tcl
+# create_project finn_vivado_stitch_proj /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj -part xczu7ev-ffvc1156-2-e
+# set_msg_config -id {[BD 41-1753]} -suppress
+# set_property ip_repo_paths [list $::env(FINN_RTLLIB)/memstream /mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq /mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip] [current_project]
+# update_ip_catalog
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip'.
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2022.2/data/ip'.
+# create_bd_design "finn_design"
+Wrote  : </mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/finn_design.bd> 
+# create_bd_cell -type hier MVAU_rtl_0
+# create_bd_pin -dir I -type clk /MVAU_rtl_0/ap_clk
+# create_bd_pin -dir I -type rst /MVAU_rtl_0/ap_rst_n
+# create_bd_intf_pin -mode Master -vlnv xilinx.com:interface:axis_rtl:1.0 /MVAU_rtl_0/out0_V
+# create_bd_intf_pin -mode Slave -vlnv xilinx.com:interface:axis_rtl:1.0 /MVAU_rtl_0/in0_V
+# add_files -norecurse /mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq/MVAU_rtl_0_wrapper.v
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu/mvu_pkg.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu/mvu_vvu_axi.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu/replay_buffer.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu/mvu.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu/mvu_vvu_8sx9_dsp58.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu/add_multi.sv
+# create_bd_cell -type hier -reference MVAU_rtl_0 /MVAU_rtl_0/MVAU_rtl_0
+INFO: [BD 41-1695] Exec TCL: Specified '-reference' and/or '-hier' option will be ignored while creating 'hier' cell 'MVAU_rtl_0'.
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk' of definition 'xilinx.com:signal:clock:1.0' (from X_INTERFACE_INFO parameter from HDL file).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk' of definition 'xilinx.com:signal:clock:1.0' (from 'X_INTERFACE_INFO' attribute).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk2x' of definition 'xilinx.com:signal:clock:1.0' (from X_INTERFACE_INFO parameter from HDL file).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk2x' of definition 'xilinx.com:signal:clock:1.0' (from 'X_INTERFACE_INFO' attribute).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'in0_V' of definition 'xilinx.com:interface:axis:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'in1_V' of definition 'xilinx.com:interface:axis:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'out0_V' of definition 'xilinx.com:interface:axis:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_rst_n' of definition 'xilinx.com:signal:reset:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_rst_n': Added interface parameter 'POLARITY' with value 'ACTIVE_LOW'.
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_clk': Added interface parameter 'ASSOCIATED_BUSIF' with value 'in1_V'.
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_clk': Added interface parameter 'ASSOCIATED_RESET' with value 'ap_rst_n'.
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_clk2x': Added interface parameter 'ASSOCIATED_RESET' with value 'ap_rst_n'.
+INFO: [IP_Flow 19-818] Not transferring value dependency attribute "(((((spirit:decode(id('MODELPARAM_VALUE.PE')) * spirit:decode(id('MODELPARAM_VALUE.SIMD'))) * spirit:decode(id('MODELPARAM_VALUE.WEIGHT_WIDTH'))) + 7) / 8) * 8)" into user parameter "WEIGHT_STREAM_WIDTH_BA".
+INFO: [IP_Flow 19-818] Not transferring value dependency attribute "(((((((spirit:decode(id('MODELPARAM_VALUE.IS_MVU')) = 1) ? 1 : spirit:decode(id('MODELPARAM_VALUE.PE'))) * spirit:decode(id('MODELPARAM_VALUE.SIMD'))) * spirit:decode(id('MODELPARAM_VALUE.ACTIVATION_WIDTH'))) + 7) / 8) * 8)" into user parameter "INPUT_STREAM_WIDTH_BA".
+INFO: [IP_Flow 19-818] Not transferring value dependency attribute "((((spirit:decode(id('MODELPARAM_VALUE.PE')) * spirit:decode(id('MODELPARAM_VALUE.ACCU_WIDTH'))) + 7) / 8) * 8)" into user parameter "OUTPUT_STREAM_WIDTH_BA".
+WARNING: [IP_Flow 19-5661] Bus Interface 'ap_clk2x' does not have any bus interfaces associated with it.
+WARNING: [IP_Flow 19-3157] Bus Interface 'ap_rst_n': Bus parameter POLARITY is ACTIVE_LOW but port 'ap_rst_n' is not *resetn - please double check the POLARITY setting.
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip'.
+# connect_bd_net [get_bd_pins MVAU_rtl_0/ap_clk] [get_bd_pins MVAU_rtl_0/MVAU_rtl_0/ap_clk2x]
+# add_files -norecurse /mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq/MVAU_rtl_0_memstream_wrapper.v
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/axi/hdl/axilite.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream/hdl/memstream_axi.sv
+# add_files -norecurse /mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream/hdl/memstream.sv
+# create_bd_cell -type hier -reference MVAU_rtl_0_memstream_wrapper /MVAU_rtl_0/MVAU_rtl_0_wstrm
+INFO: [BD 41-1695] Exec TCL: Specified '-reference' and/or '-hier' option will be ignored while creating 'hier' cell 'MVAU_rtl_0_wstrm'.
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk' of definition 'xilinx.com:signal:clock:1.0' (from X_INTERFACE_INFO parameter from HDL file).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk' of definition 'xilinx.com:signal:clock:1.0' (from 'X_INTERFACE_INFO' attribute).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk2x' of definition 'xilinx.com:signal:clock:1.0' (from X_INTERFACE_INFO parameter from HDL file).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk2x' of definition 'xilinx.com:signal:clock:1.0' (from 'X_INTERFACE_INFO' attribute).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'm_axis_0' of definition 'xilinx.com:interface:axis:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-5107] Inferred bus interface 's_axis_0' of definition 'xilinx.com:interface:axis:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-5107] Inferred bus interface 's_axilite' of definition 'xilinx.com:interface:aximm:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_rst_n' of definition 'xilinx.com:signal:reset:1.0' (from Xilinx Repository).
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_rst_n': Added interface parameter 'POLARITY' with value 'ACTIVE_LOW'.
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_clk': Added interface parameter 'ASSOCIATED_BUSIF' with value 's_axilite'.
+INFO: [IP_Flow 19-4728] Bus Interface 'ap_clk': Added interface parameter 'ASSOCIATED_RESET' with value 'ap_rst_n'.
+INFO: [IP_Flow 19-818] Not transferring value dependency attribute "(spirit:ceil(spirit:log(2,((spirit:decode(id('MODELPARAM_VALUE.SETS')) * spirit:decode(id('MODELPARAM_VALUE.DEPTH'))) * (2 ** spirit:ceil(spirit:log(2,((spirit:decode(id('MODELPARAM_VALUE.WIDTH')) + 31) / 32))))))) + 2)" into user parameter "AXILITE_ADDR_WIDTH".
+INFO: [IP_Flow 19-818] Not transferring value dependency attribute "((spirit:decode(id('MODELPARAM_VALUE.SETS')) > 2) ? spirit:ceil(spirit:log(2,spirit:decode(id('MODELPARAM_VALUE.SETS')))) : 1)" into user parameter "SET_BITS".
+WARNING: [IP_Flow 19-5661] Bus Interface 'ap_clk2x' does not have any bus interfaces associated with it.
+WARNING: [IP_Flow 19-3157] Bus Interface 'ap_rst_n': Bus parameter POLARITY is ACTIVE_LOW but port 'ap_rst_n' is not *resetn - please double check the POLARITY setting.
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip'.
+# connect_bd_intf_net [get_bd_intf_pins MVAU_rtl_0/MVAU_rtl_0_wstrm/m_axis_0] [get_bd_intf_pins MVAU_rtl_0/MVAU_rtl_0/in1_V]
+# connect_bd_net [get_bd_pins MVAU_rtl_0/ap_rst_n] [get_bd_pins MVAU_rtl_0/MVAU_rtl_0_wstrm/ap_rst_n]
+# connect_bd_net [get_bd_pins MVAU_rtl_0/ap_clk] [get_bd_pins MVAU_rtl_0/MVAU_rtl_0_wstrm/ap_clk]
+# connect_bd_net [get_bd_pins MVAU_rtl_0/ap_clk] [get_bd_pins MVAU_rtl_0/MVAU_rtl_0_wstrm/ap_clk2x]
+# connect_bd_net [get_bd_pins MVAU_rtl_0/ap_rst_n] [get_bd_pins MVAU_rtl_0/MVAU_rtl_0/ap_rst_n]
+# connect_bd_net [get_bd_pins MVAU_rtl_0/ap_clk] [get_bd_pins MVAU_rtl_0/MVAU_rtl_0/ap_clk]
+# connect_bd_intf_net [get_bd_intf_pins MVAU_rtl_0/in0_V] [get_bd_intf_pins MVAU_rtl_0/MVAU_rtl_0/in0_V]
+# connect_bd_intf_net [get_bd_intf_pins MVAU_rtl_0/out0_V] [get_bd_intf_pins MVAU_rtl_0/MVAU_rtl_0/out0_V]
+# save_bd_design
+Wrote  : </mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/finn_design.bd> 
+# create_bd_cell -type ip -vlnv xilinx.com:hls:TLastMarker_0:1.0 TLastMarker_0
+# add_files -norecurse $::env(FINN_RTLLIB)/sim/hdl/sim_ctrl.v
+# create_bd_cell -type module -reference sim_ctrl sim_ctrl_0
+INFO: [IP_Flow 19-5107] Inferred bus interface 'ap_clk' of definition 'xilinx.com:signal:clock:1.0' (from Xilinx Repository).
+WARNING: [IP_Flow 19-5661] Bus Interface 'ap_clk' does not have any bus interfaces associated with it.
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip'.
+# make_bd_pins_external [get_bd_pins MVAU_rtl_0/ap_clk]
+# set_property name ap_clk [get_bd_ports ap_clk_0]
+# make_bd_pins_external [get_bd_pins MVAU_rtl_0/ap_rst_n]
+# set_property name ap_rst_n [get_bd_ports ap_rst_n_0]
+# connect_bd_net [get_bd_ports ap_clk] [get_bd_pins TLastMarker_0/ap_clk]
+# connect_bd_net [get_bd_ports ap_rst_n] [get_bd_pins TLastMarker_0/ap_rst_n]
+# connect_bd_intf_net [get_bd_intf_pins MVAU_rtl_0/out0_V] [get_bd_intf_pins TLastMarker_0/in0_V]
+# make_bd_intf_pins_external [get_bd_intf_pins MVAU_rtl_0/in0_V]
+# set_property name s_axis_0 [get_bd_intf_ports in0_V_0]
+# make_bd_intf_pins_external [get_bd_intf_pins TLastMarker_0/out0_V]
+# set_property name m_axis_0 [get_bd_intf_ports out0_V_0]
+# connect_bd_net [get_bd_ports ap_clk] [get_bd_pins sim_ctrl_0/ap_clk]
+# make_bd_pins_external [get_bd_pins sim_ctrl_0/sim_finish]
+# set_property name sim_finish [get_bd_ports sim_finish_0]
+# set_property CONFIG.FREQ_HZ 200000000 [get_bd_ports /ap_clk]
+# save_bd_design
+Wrote  : </mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/finn_design.bd> 
+# validate_bd_design
+CRITICAL WARNING: [BD 41-759] The input pins (listed below) are either not connected or do not have a source port, and they don't have a tie-off specified. These pins are tied-off to all 0's to avoid error in Implementation flow.
+Please check your design and connect them as needed: 
+/MVAU_rtl_0/MVAU_rtl_0_wstrm/s_axis_0_tvalid
+
+# save_bd_design
+Wrote  : </mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/finn_design.bd> 
+# make_wrapper -files [get_files /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/finn_design.bd] -top
+INFO: [BD 41-1662] The design 'finn_design.bd' is already validated. Therefore parameter propagation will not be re-run.
+CRITICAL WARNING: [BD 41-759] The input pins (listed below) are either not connected or do not have a source port, and they don't have a tie-off specified. These pins are tied-off to all 0's to avoid error in Implementation flow.
+Please check your design and connect them as needed: 
+/MVAU_rtl_0/MVAU_rtl_0_wstrm/s_axis_0_tvalid
+
+Verilog Output written to : /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v
+Verilog Output written to : /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/sim/finn_design.v
+Verilog Output written to : /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v
+# add_files -norecurse /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/hdl/finn_design_wrapper.v
+INFO: [Project 1-1716] Could not find the wrapper file /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.srcs/sources_1/bd/finn_design/hdl/finn_design_wrapper.v, checking in project .gen location instead.
+INFO: [Vivado 12-12390] Found file /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v, adding it to Project
+# set_property top finn_design_wrapper [current_fileset]
+# ipx::package_project -root_dir /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ip -vendor xilinx_finn -library finn -taxonomy /UserIP -module finn_design -import_files
+INFO: [BD 41-1662] The design 'finn_design.bd' is already validated. Therefore parameter propagation will not be re-run.
+CRITICAL WARNING: [BD 41-759] The input pins (listed below) are either not connected or do not have a source port, and they don't have a tie-off specified. These pins are tied-off to all 0's to avoid error in Implementation flow.
+Please check your design and connect them as needed: 
+/MVAU_rtl_0/MVAU_rtl_0_wstrm/s_axis_0_tvalid
+
+Verilog Output written to : /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v
+Verilog Output written to : /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/sim/finn_design.v
+Verilog Output written to : /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v
+INFO: [BD 41-1029] Generation completed for the IP Integrator block MVAU_rtl_0/MVAU_rtl_0 .
+INFO: [BD 41-1029] Generation completed for the IP Integrator block MVAU_rtl_0/MVAU_rtl_0_wstrm .
+INFO: [BD 41-1029] Generation completed for the IP Integrator block TLastMarker_0 .
+INFO: [BD 41-1029] Generation completed for the IP Integrator block sim_ctrl_0 .
+Exporting to file /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hw_handoff/finn_design.hwh
+Generated Hardware Definition File /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.hwdef
+INFO: [IP_Flow 19-5654] Module 'finn_design' uses SystemVerilog sources with a Verilog top file. These SystemVerilog files will not be analysed by the packager.
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 m_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 m_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 m_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 m_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 m_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 m_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 s_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 s_axis_0'
+CRITICAL WARNING: [IP_Flow 19-5234] Found an invalid attribute: 'Misformed interface info attr: xilinx.com:interface:axis:1.0 s_axis_0'
+INFO: [IP_Flow 19-7067] Note that bus interface 's_axis_0' has a fixed FREQ_HZ of '200000000'. This value will be respected whenever this IP is instantiated in IP Integrator.
+INFO: [IP_Flow 19-7067] Note that bus interface 'm_axis_0' has a fixed FREQ_HZ of '200000000'. This value will be respected whenever this IP is instantiated in IP Integrator.
+INFO: [IP_Flow 19-7067] Note that bus interface 'CLK.AP_CLK' has a fixed FREQ_HZ of '200000000'. This value will be respected whenever this IP is instantiated in IP Integrator.
+WARNING: [IP_Flow 19-3157] Bus Interface 'RST.AP_RST_N': Bus parameter POLARITY is ACTIVE_LOW but port 'ap_rst_n' is not *resetn - please double check the POLARITY setting.
+INFO: [IP_Flow 19-2181] Payment Required is not set for this core.
+INFO: [IP_Flow 19-2187] The Product Guide file is missing.
+# set_property ipi_drc {ignore_freq_hz true} [ipx::current_core]
+# set_property core_revision 2 [ipx::find_open_core xilinx_finn:finn:finn_design:1.0]
+# ipx::create_xgui_files [ipx::find_open_core xilinx_finn:finn:finn_design:1.0]
+# set_property value_resolve_type user [ipx::get_bus_parameters -of [ipx::get_bus_interfaces -of [ipx::current_core ]]]
+# set core [ipx::current_core]
+# file copy -force data ip/
+# set file_group [ipx::add_file_group -type software_driver {} $core]
+# set_property type mdd       [ipx::add_file data/finn_design.mdd $file_group]
+# set_property type tclSource [ipx::add_file data/finn_design.tcl $file_group]
+# set impl_files [ipx::get_file_groups xilinx_implementation -of $core]
+# foreach xci [ipx::get_files -of $impl_files {*.xci}] {
+#     ipx::remove_file [get_property NAME $xci] $impl_files
+# }
+WARNING: [BD 5-233] No interface ports matched 'get_bd_intf_ports -filter CONFIG.PROTOCOL==AXI4LITE'
+# foreach port [get_bd_intf_ports -filter {CONFIG.PROTOCOL==AXI4LITE}] {
+#     set pin $port
+#     set awidth ""
+#     while { $awidth == "" } {
+#         set pins [get_bd_intf_pins -of [get_bd_intf_nets -boundary_type lower -of $pin]]
+#         set kill [lsearch $pins $pin]
+#         if { $kill >= 0 } { set pins [lreplace $pins $kill $kill] }
+#         if { [llength $pins] != 1 } { break }
+#         set pin [lindex $pins 0]
+#         set awidth [get_property CONFIG.ADDR_WIDTH $pin]
+#     }
+#     if { $awidth == "" } {
+#        puts "CRITICAL WARNING: Unable to construct address map for $port."
+#     } {
+#        set range [expr 2**$awidth]
+#        set range [expr $range < 4096 ? 4096 : $range]
+#        puts "INFO: Building address map for $port: 0+:$range"
+#        set name [get_property NAME $port]
+#        set addr_block [ipx::add_address_block Reg0 [ipx::add_memory_map $name $core]]
+#        set_property range $range $addr_block
+#        set_property slave_memory_map_ref $name [ipx::get_bus_interfaces $name -of $core]
+#     }
+# }
+# ipx::update_checksums $core
+# ipx::save_core $core
+# file rename -force ip/component.xml ip/component.bak
+# set ifile [open ip/component.bak r]
+# set ofile [open ip/component.xml w]
+# set buf [list]
+# set kill 0
+# while { [eof $ifile] != 1 } {
+#     gets $ifile line
+#     if { [string match {*<spirit:fileSet>*} $line] == 1 } {
+#         foreach l $buf { puts $ofile $l }
+#         set buf [list $line]
+#     } elseif { [llength $buf] > 0 } {
+#         lappend buf $line
+# 
+#         if { [string match {*</spirit:fileSet>*} $line] == 1 } {
+#             if { $kill == 0 } { foreach l $buf { puts $ofile $l } }
+#             set buf [list]
+#             set kill 0
+#         } elseif { [string match {*<xilinx:subCoreRef>*} $line] == 1 } {
+#             set kill 1
+#         }
+#     } else {
+#         puts $ofile $line
+#     }
+# }
+# close $ifile
+# close $ofile
+# set all_v_files [get_files -filter {USED_IN_SYNTHESIS == 1 && (FILE_TYPE == Verilog || FILE_TYPE == SystemVerilog || FILE_TYPE == "Verilog Header" || FILE_TYPE == VHDL || FILE_TYPE == XCI)}]
+# set fp [open /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/all_verilog_srcs.txt w]
+# foreach f $all_v_files {puts $fp $f}
+# close $fp
+INFO: [Common 17-206] Exiting Vivado at Thu Dec  3 02:39:25 2026...
+[2026-12-03 02:39:40,814]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow_steps.py:1823: Vivado stitched IP written into /mnt/data6/finn_plus_work/bench_sparse/w0/bench_work/buildflow/build_output/stitched_ip
+[2026-12-03 02:39:40,814]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_out_of_context_synthesis [7/10]
+[2026-12-03 02:42:02,702]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/util/basic.py:479: ****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+INFO: [Common 17-1239] XILINX_LOCAL_USER_DATA is set to 'no'.
+source /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ooc_pnr.tcl
+# open_project /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.xpr
+Scanning sources...
+Finished scanning sources
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip'.
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2022.2/data/ip'.
+# if {[get_property PROGRESS [get_runs synth_1]] != "100%" || [get_property NEEDS_REFRESH [get_runs synth_1]]} {
+#     reset_run synth_1
+#     set_property -name {STEPS.SYNTH_DESIGN.ARGS.MORE OPTIONS} -value {-mode out_of_context} -objects [get_runs synth_1]
+#     launch_runs synth_1 -jobs 3
+#     wait_on_run [get_runs synth_1]
+# }
+INFO: [IP_Flow 19-6930] IPCACHE: runCacheChecks() number of threads = 8
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_MVAU_rtl_0_wstrm_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_TLastMarker_0_0
+INFO: [IP_Flow 19-6921] IPCACHE: Adding cache check func to thread queue for IP finn_design_sim_ctrl_0_0
+INFO: [IP_Flow 19-8020] IPCACHE: runCacheChecks() calling threadPool finishWork()
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_MVAU_rtl_0_wstrm_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_TLastMarker_0_0
+INFO: [IP_Flow 19-6924] IPCACHE: Running cache check for IP inst: finn_design_sim_ctrl_0_0
+WARNING: [Vivado 12-7122] Auto Incremental Compile:: No reference checkpoint was found in run synth_1. Auto-incremental flow will not be run, the standard flow will be run instead.
+[Thu Dec  3 02:39:50 2026] Launched finn_design_sim_ctrl_0_0_synth_1, finn_design_TLastMarker_0_0_synth_1, finn_design_MVAU_rtl_0_wstrm_0_synth_1, finn_design_MVAU_rtl_0_0_synth_1...
+Run output will be captured here:
+finn_design_sim_ctrl_0_0_synth_1: /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/finn_design_sim_ctrl_0_0_synth_1/runme.log
+finn_design_TLastMarker_0_0_synth_1: /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/finn_design_TLastMarker_0_0_synth_1/runme.log
+finn_design_MVAU_rtl_0_wstrm_0_synth_1: /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_0_wstrm_0_synth_1/runme.log
+finn_design_MVAU_rtl_0_0_synth_1: /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/finn_design_MVAU_rtl_0_0_synth_1/runme.log
+[Thu Dec  3 02:39:50 2026] Launched synth_1...
+Run output will be captured here: /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/runme.log
+launch_runs: Time (s): cpu = 00:00:09 ; elapsed = 00:00:05 . Memory (MB): peak = 1455.145 ; gain = 144.078 ; free physical = 25125 ; free virtual = 46711
+[Thu Dec  3 02:39:50 2026] Waiting for synth_1 to finish...
+
+*** Running vivado
+    with args -log finn_design_wrapper.vds -m64 -product Vivado -mode batch -messageDb vivado.pb -notrace -source finn_design_wrapper.tcl
+
+
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+INFO: [Common 17-1239] XILINX_LOCAL_USER_DATA is set to 'no'.
+source finn_design_wrapper.tcl -notrace
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/prj/finn_cli_fork/finn-rtllib/memstream'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_MVAU_rtl_0_ig4ozbpq'.
+INFO: [IP_Flow 19-1700] Loaded user IP repository '/mnt/data6/finn_plus_work/bench_sparse/w0/build/code_gen_ipgen_TLastMarker_0_z904mmq5/project_TLastMarker_0/sol1/impl/ip'.
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/tools/Xilinx/Vivado/2022.2/data/ip'.
+Command: synth_design -top finn_design_wrapper -part xczu7ev-ffvc1156-2-e -mode out_of_context
+Starting synth_design
+Attempting to get a license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 4 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 1520748
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 2610.969 ; gain = 230.828 ; free physical = 21524 ; free virtual = 43137
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3579.305; parent = 2613.941; children = 965.363
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'finn_design_wrapper' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v:12]
+INFO: [Synth 8-6157] synthesizing module 'finn_design' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:85]
+INFO: [Synth 8-6157] synthesizing module 'MVAU_rtl_0_imp_1DNJB9Y' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:12]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_0_0' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_0_0' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_0_stub.v:5]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_MVAU_rtl_0_wstrm_0' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_wstrm_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_MVAU_rtl_0_wstrm_0' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_MVAU_rtl_0_wstrm_0_stub.v:5]
+WARNING: [Synth 8-7071] port 's_axilite_AWREADY' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_WREADY' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_BVALID' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_BRESP' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_ARREADY' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_RVALID' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_RRESP' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axilite_RDATA' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7071] port 's_axis_0_tready' of module 'finn_design_MVAU_rtl_0_wstrm_0' is unconnected for instance 'MVAU_rtl_0_wstrm' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+WARNING: [Synth 8-7023] instance 'MVAU_rtl_0_wstrm' of module 'finn_design_MVAU_rtl_0_wstrm_0' has 28 connections declared, but only 19 given [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:63]
+INFO: [Synth 8-6155] done synthesizing module 'MVAU_rtl_0_imp_1DNJB9Y' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:12]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_TLastMarker_0_0' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_TLastMarker_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_TLastMarker_0_0' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_TLastMarker_0_0_stub.v:5]
+WARNING: [Synth 8-4446] all outputs are unconnected for this instance and logic may be removed [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:161]
+INFO: [Synth 8-6157] synthesizing module 'finn_design_sim_ctrl_0_0' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_sim_ctrl_0_0_stub.v:5]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_sim_ctrl_0_0' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/.Xil/Vivado-1520553-changhong-Dell-Pro-Max-Tower-T2-FCT2250/realtime/finn_design_sim_ctrl_0_0_stub.v:5]
+WARNING: [Synth 8-7071] port 'sim_ctrl_out' of module 'finn_design_sim_ctrl_0_0' is unconnected for instance 'sim_ctrl_0' [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:161]
+WARNING: [Synth 8-7023] instance 'sim_ctrl_0' of module 'finn_design_sim_ctrl_0_0' has 3 connections declared, but only 2 given [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:161]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/synth/finn_design.v:85]
+INFO: [Synth 8-6155] done synthesizing module 'finn_design_wrapper' (0#1) [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/hdl/finn_design_wrapper.v:12]
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 2686.906 ; gain = 306.766 ; free physical = 21438 ; free virtual = 43051
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3652.273; parent = 2686.910; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 2704.719 ; gain = 324.578 ; free physical = 21438 ; free virtual = 43051
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3670.086; parent = 2704.723; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:02 ; elapsed = 00:00:03 . Memory (MB): peak = 2704.719 ; gain = 324.578 ; free physical = 21438 ; free virtual = 43051
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3670.086; parent = 2704.723; children = 965.363
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2704.719 ; gain = 0.000 ; free physical = 21442 ; free virtual = 43055
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0_in_context.xdc] for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm'
+Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_TLastMarker_0_0/finn_design_TLastMarker_0_0/finn_design_TLastMarker_0_0_in_context.xdc] for cell 'finn_design_i/TLastMarker_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_TLastMarker_0_0/finn_design_TLastMarker_0_0/finn_design_TLastMarker_0_0_in_context.xdc] for cell 'finn_design_i/TLastMarker_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0_in_context.xdc] for cell 'finn_design_i/sim_ctrl_0'
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0_in_context.xdc] for cell 'finn_design_i/sim_ctrl_0'
+Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/dont_touch.xdc]
+Finished Parsing XDC File [/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/dont_touch.xdc]
+Completed Processing XDC Constraints
+
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2770.488 ; gain = 0.000 ; free physical = 21458 ; free virtual = 43071
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Constraint Validation Runtime : Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.01 . Memory (MB): peak = 2770.488 ; gain = 0.000 ; free physical = 21458 ; free virtual = 43072
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:05 ; elapsed = 00:00:05 . Memory (MB): peak = 2770.488 ; gain = 390.348 ; free physical = 21487 ; free virtual = 43104
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3703.840; parent = 2738.477; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-6742] Reading net delay rules and data
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:05 ; elapsed = 00:00:05 . Memory (MB): peak = 2770.488 ; gain = 390.348 ; free physical = 21487 ; free virtual = 43104
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3703.840; parent = 2738.477; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying 'set_property' XDC Constraints
+---------------------------------------------------------------------------------
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_0/MVAU_rtl_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/TLastMarker_0. (constraint file  auto generated constraint).
+Applied set_property KEEP_HIERARCHY = SOFT for finn_design_i/sim_ctrl_0. (constraint file  auto generated constraint).
+---------------------------------------------------------------------------------
+Finished applying 'set_property' XDC Constraints : Time (s): cpu = 00:00:05 ; elapsed = 00:00:05 . Memory (MB): peak = 2770.488 ; gain = 390.348 ; free physical = 21487 ; free virtual = 43104
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3703.840; parent = 2738.477; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:05 ; elapsed = 00:00:05 . Memory (MB): peak = 2770.488 ; gain = 390.348 ; free physical = 21488 ; free virtual = 43106
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3703.840; parent = 2738.477; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1728 (col length:144)
+BRAMs: 624 (col length: RAMB18 144 RAMB36 72)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-7080] Parallel synthesis criteria is not met
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:05 ; elapsed = 00:00:06 . Memory (MB): peak = 2770.488 ; gain = 390.348 ; free physical = 21492 ; free virtual = 43114
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1886.831; parent = 1727.507; children = 159.324
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3703.840; parent = 2738.477; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Applying XDC Timing Constraints
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Applying XDC Timing Constraints : Time (s): cpu = 00:00:11 ; elapsed = 00:00:13 . Memory (MB): peak = 3226.723 ; gain = 846.582 ; free physical = 20781 ; free virtual = 42406
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2457.964; parent = 2289.512; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4192.090; parent = 3226.727; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:11 ; elapsed = 00:00:13 . Memory (MB): peak = 3226.723 ; gain = 846.582 ; free physical = 20781 ; free virtual = 42406
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.034; parent = 2289.582; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4192.090; parent = 3226.727; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:11 ; elapsed = 00:00:13 . Memory (MB): peak = 3245.754 ; gain = 865.613 ; free physical = 20759 ; free virtual = 42384
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.515; parent = 2290.062; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4211.121; parent = 3245.758; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.640; parent = 2290.188; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.655; parent = 2290.203; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.698; parent = 2290.246; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.733; parent = 2290.281; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.733; parent = 2290.281; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.749; parent = 2290.297; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++------+-------------------------------+----------+
+|      |BlackBox name                  |Instances |
++------+-------------------------------+----------+
+|1     |finn_design_TLastMarker_0_0    |         1|
+|2     |finn_design_sim_ctrl_0_0       |         1|
+|3     |finn_design_MVAU_rtl_0_0       |         1|
+|4     |finn_design_MVAU_rtl_0_wstrm_0 |         1|
++------+-------------------------------+----------+
+
+Report Cell Usage: 
++------+-----------------------------+------+
+|      |Cell                         |Count |
++------+-----------------------------+------+
+|1     |finn_design_MVAU_rtl_0       |     1|
+|2     |finn_design_MVAU_rtl_0_wstrm |     1|
+|3     |finn_design_TLastMarker_0    |     1|
+|4     |finn_design_sim_ctrl_0       |     1|
++------+-----------------------------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:13 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 871.551 ; free physical = 20740 ; free virtual = 42360
+Synthesis current peak Physical Memory [PSS] (MB): peak = 2458.780; parent = 2290.328; children = 168.452
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 4217.059; parent = 3251.695; children = 965.363
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 1 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:12 ; elapsed = 00:00:14 . Memory (MB): peak = 3251.691 ; gain = 805.781 ; free physical = 20740 ; free virtual = 42360
+Synthesis Optimization Complete : Time (s): cpu = 00:00:13 ; elapsed = 00:00:15 . Memory (MB): peak = 3251.699 ; gain = 871.551 ; free physical = 20742 ; free virtual = 42362
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3251.699 ; gain = 0.000 ; free physical = 20742 ; free virtual = 42363
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3290.379 ; gain = 0.000 ; free physical = 20838 ; free virtual = 42458
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete, checksum: b4ecf46c
+INFO: [Common 17-83] Releasing license: Synthesis
+34 Infos, 14 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:17 ; elapsed = 00:00:18 . Memory (MB): peak = 3304.316 ; gain = 1874.652 ; free physical = 20822 ; free virtual = 42443
+INFO: [Common 17-1381] The checkpoint '/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.runs/synth_1/finn_design_wrapper.dcp' has been generated.
+INFO: [runtcl-4] Executing : report_utilization -file finn_design_wrapper_utilization_synth.rpt -pb finn_design_wrapper_utilization_synth.pb
+INFO: [Common 17-206] Exiting Vivado at Thu Dec  3 02:41:09 2026...
+[Thu Dec  3 02:41:19 2026] synth_1 finished
+wait_on_runs: Time (s): cpu = 00:01:40 ; elapsed = 00:01:29 . Memory (MB): peak = 1455.145 ; gain = 0.000 ; free physical = 24153 ; free virtual = 45769
+# open_run synth_1 -name synth_1
+Design is defaulting to impl run constrset: constrs_1
+Design is defaulting to synth run part: xczu7ev-ffvc1156-2-e
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_TLastMarker_0_0/finn_design_TLastMarker_0_0.dcp' for cell 'finn_design_i/TLastMarker_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_sim_ctrl_0_0/finn_design_sim_ctrl_0_0.dcp' for cell 'finn_design_i/sim_ctrl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_0/finn_design_MVAU_rtl_0_0.dcp' for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0'
+INFO: [Project 1-454] Reading design checkpoint '/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_vivado_stitch_proj.gen/sources_1/bd/finn_design/ip/finn_design_MVAU_rtl_0_wstrm_0/finn_design_MVAU_rtl_0_wstrm_0.dcp' for cell 'finn_design_i/MVAU_rtl_0/MVAU_rtl_0_wstrm'
+Netlist sorting complete. Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.01 . Memory (MB): peak = 2388.996 ; gain = 0.000 ; free physical = 23296 ; free virtual = 44912
+INFO: [Netlist 29-17] Analyzing 163 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2022.2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2413.008 ; gain = 0.000 ; free physical = 23085 ; free virtual = 44701
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 37 instances were transformed.
+  DSP48E2 => DSP48E2 (inverted pins: OPMODE[5], OPMODE[2], OPMODE[0]) (DSP_ALU, DSP_A_B_DATA, DSP_C_DATA, DSP_MULTIPLIER, DSP_M_DATA, DSP_OUTPUT, DSP_PREADD, DSP_PREADD_DATA): 16 instances
+  LUT6_2 => LUT6_2 (LUT5, LUT6): 16 instances
+  RAM32M16 => RAM32M16 (RAMD32(x14), RAMS32(x2)): 5 instances
+
+# create_clock -period 5.0 [get_ports ap_clk]
+# opt_design
+Command: opt_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+Running DRC as a precondition to command opt_design
+
+Starting DRC Task
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Project 1-461] DRC finished with 0 Errors
+INFO: [Project 1-462] Please refer to the DRC report (report_drc) for more information.
+
+Time (s): cpu = 00:00:00.85 ; elapsed = 00:00:00.52 . Memory (MB): peak = 2520.602 ; gain = 94.719 ; free physical = 23055 ; free virtual = 44672
+
+Starting Cache Timing Information Task
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Ending Cache Timing Information Task | Checksum: 64a80451
+
+Time (s): cpu = 00:00:02 ; elapsed = 00:00:01 . Memory (MB): peak = 2853.383 ; gain = 332.781 ; free physical = 22850 ; free virtual = 44466
+
+Starting Logic Optimization Task
+
+Phase 1 Retarget
+INFO: [Opt 31-138] Pushed 4 inverter(s) to 288 load pin(s).
+INFO: [Opt 31-49] Retargeted 0 cell(s).
+Phase 1 Retarget | Checksum: 1cef31c65
+
+Time (s): cpu = 00:00:00.3 ; elapsed = 00:00:00.12 . Memory (MB): peak = 3126.305 ; gain = 0.000 ; free physical = 22610 ; free virtual = 44227
+INFO: [Opt 31-389] Phase Retarget created 3 cells and removed 9 cells
+
+Phase 2 Constant propagation
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Phase 2 Constant propagation | Checksum: 1404d2485
+
+Time (s): cpu = 00:00:00.33 ; elapsed = 00:00:00.15 . Memory (MB): peak = 3126.305 ; gain = 0.000 ; free physical = 22610 ; free virtual = 44227
+INFO: [Opt 31-389] Phase Constant propagation created 8 cells and removed 409 cells
+
+Phase 3 Sweep
+Phase 3 Sweep | Checksum: 1044e106c
+
+Time (s): cpu = 00:00:00.36 ; elapsed = 00:00:00.18 . Memory (MB): peak = 3126.305 ; gain = 0.000 ; free physical = 22610 ; free virtual = 44227
+INFO: [Opt 31-389] Phase Sweep created 0 cells and removed 323 cells
+
+Phase 4 BUFG optimization
+INFO: [Opt 31-1077] Phase BUFG optimization inserted 0 global clock buffer(s) for CLOCK_LOW_FANOUT.
+Phase 4 BUFG optimization | Checksum: 1044e106c
+
+Time (s): cpu = 00:00:00.38 ; elapsed = 00:00:00.19 . Memory (MB): peak = 3158.320 ; gain = 32.016 ; free physical = 22610 ; free virtual = 44227
+INFO: [Opt 31-662] Phase BUFG optimization created 0 cells of which 0 are BUFGs and removed 0 cells.
+
+Phase 5 Shift Register Optimization
+INFO: [Opt 31-1064] SRL Remap converted 0 SRLs to 0 registers and converted 0 registers of register chains to 0 SRLs
+Phase 5 Shift Register Optimization | Checksum: 1044e106c
+
+Time (s): cpu = 00:00:00.39 ; elapsed = 00:00:00.2 . Memory (MB): peak = 3158.320 ; gain = 32.016 ; free physical = 22610 ; free virtual = 44226
+INFO: [Opt 31-389] Phase Shift Register Optimization created 0 cells and removed 0 cells
+
+Phase 6 Post Processing Netlist
+Phase 6 Post Processing Netlist | Checksum: 1044e106c
+
+Time (s): cpu = 00:00:00.4 ; elapsed = 00:00:00.21 . Memory (MB): peak = 3158.320 ; gain = 32.016 ; free physical = 22610 ; free virtual = 44226
+INFO: [Opt 31-389] Phase Post Processing Netlist created 0 cells and removed 0 cells
+Opt_design Change Summary
+=========================
+
+
+-------------------------------------------------------------------------------------------------------------------------
+|  Phase                        |  #Cells created  |  #Cells Removed  |  #Constrained objects preventing optimizations  |
+-------------------------------------------------------------------------------------------------------------------------
+|  Retarget                     |               3  |               9  |                                              0  |
+|  Constant propagation         |               8  |             409  |                                              0  |
+|  Sweep                        |               0  |             323  |                                              0  |
+|  BUFG optimization            |               0  |               0  |                                              0  |
+|  Shift Register Optimization  |               0  |               0  |                                              0  |
+|  Post Processing Netlist      |               0  |               0  |                                              0  |
+-------------------------------------------------------------------------------------------------------------------------
+
+
+
+Starting Connectivity Check Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3158.320 ; gain = 0.000 ; free physical = 22610 ; free virtual = 44226
+Ending Logic Optimization Task | Checksum: ee8dfb37
+
+Time (s): cpu = 00:00:00.48 ; elapsed = 00:00:00.27 . Memory (MB): peak = 3158.320 ; gain = 32.016 ; free physical = 22610 ; free virtual = 44226
+
+Starting Power Optimization Task
+INFO: [Pwropt 34-132] Skipping clock gating for clocks with a period < 2.00 ns.
+INFO: [Pwropt 34-9] Applying IDT optimizations ...
+INFO: [Pwropt 34-10] Applying ODC optimizations ...
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+
+
+Starting PowerOpt Patch Enables Task
+INFO: [Pwropt 34-162] WRITE_MODE attribute of 0 BRAM(s) out of a total of 4 has been updated to save power. Run report_power_opt to get a complete listing of the BRAMs updated.
+INFO: [Pwropt 34-201] Structural ODC has moved 0 WE to EN ports
+Number of BRAM Ports augmented: 0 newly gated: 0 Total Ports: 8
+Ending PowerOpt Patch Enables Task | Checksum: ee8dfb37
+
+Time (s): cpu = 00:00:00.02 ; elapsed = 00:00:00.02 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 22104 ; free virtual = 43720
+Ending Power Optimization Task | Checksum: ee8dfb37
+
+Time (s): cpu = 00:00:06 ; elapsed = 00:00:06 . Memory (MB): peak = 3707.812 ; gain = 549.492 ; free physical = 22104 ; free virtual = 43720
+
+Starting Final Cleanup Task
+Ending Final Cleanup Task | Checksum: ee8dfb37
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 22104 ; free virtual = 43720
+
+Starting Netlist Obfuscation Task
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 22104 ; free virtual = 43720
+Ending Netlist Obfuscation Task | Checksum: ee8dfb37
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 22104 ; free virtual = 43720
+INFO: [Common 17-83] Releasing license: Implementation
+23 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+opt_design completed successfully
+opt_design: Time (s): cpu = 00:00:10 ; elapsed = 00:00:09 . Memory (MB): peak = 3707.812 ; gain = 1281.930 ; free physical = 22104 ; free virtual = 43720
+# place_design
+Command: place_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+Running DRC as a precondition to command place_design
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+
+Starting Placer Task
+INFO: [Place 30-611] Multithreading enabled for place_design using a maximum of 8 CPUs
+
+Phase 1 Placer Initialization
+
+Phase 1.1 Placer Initialization Netlist Sorting
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 23648 ; free virtual = 45264
+Phase 1.1 Placer Initialization Netlist Sorting | Checksum: 7069b4c8
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 23648 ; free virtual = 45264
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3707.812 ; gain = 0.000 ; free physical = 23648 ; free virtual = 45264
+
+Phase 1.2 IO Placement/ Clock Placement/ Build Placer Device
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Phase 1.2 IO Placement/ Clock Placement/ Build Placer Device | Checksum: 67d88086
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:09 . Memory (MB): peak = 4238.918 ; gain = 531.105 ; free physical = 23283 ; free virtual = 44902
+
+Phase 1.3 Build Placer Netlist Model
+Phase 1.3 Build Placer Netlist Model | Checksum: 93d4871a
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 4270.934 ; gain = 563.121 ; free physical = 23353 ; free virtual = 44967
+
+Phase 1.4 Constrain Clocks/Macros
+Phase 1.4 Constrain Clocks/Macros | Checksum: 93d4871a
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 4270.934 ; gain = 563.121 ; free physical = 23353 ; free virtual = 44967
+Phase 1 Placer Initialization | Checksum: 93d4871a
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 4270.934 ; gain = 563.121 ; free physical = 23353 ; free virtual = 44967
+
+Phase 2 Global Placement
+
+Phase 2.1 Floorplanning
+
+Phase 2.1.1 Partition Driven Placement
+
+Phase 2.1.1.1 PBP: Partition Driven Placement
+Phase 2.1.1.1 PBP: Partition Driven Placement | Checksum: d4f72708
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 4286.941 ; gain = 579.129 ; free physical = 23400 ; free virtual = 45014
+
+Phase 2.1.1.2 PBP: Clock Region Placement
+Phase 2.1.1.2 PBP: Clock Region Placement | Checksum: d4f72708
+
+Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 4286.941 ; gain = 579.129 ; free physical = 23399 ; free virtual = 45014
+
+Phase 2.1.1.3 PBP: Compute Congestion
+Phase 2.1.1.3 PBP: Compute Congestion | Checksum: d4f72708
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4317.297 ; gain = 609.484 ; free physical = 23186 ; free virtual = 44801
+
+Phase 2.1.1.4 PBP: UpdateTiming
+Phase 2.1.1.4 PBP: UpdateTiming | Checksum: 13653ec10
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4347.312 ; gain = 639.500 ; free physical = 23186 ; free virtual = 44801
+
+Phase 2.1.1.5 PBP: Add part constraints
+Phase 2.1.1.5 PBP: Add part constraints | Checksum: 13653ec10
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4347.312 ; gain = 639.500 ; free physical = 23186 ; free virtual = 44801
+Phase 2.1.1 Partition Driven Placement | Checksum: 13653ec10
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4347.312 ; gain = 639.500 ; free physical = 23186 ; free virtual = 44801
+Phase 2.1 Floorplanning | Checksum: fafdb840
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4347.312 ; gain = 639.500 ; free physical = 23187 ; free virtual = 44801
+
+Phase 2.2 Update Timing before SLR Path Opt
+Phase 2.2 Update Timing before SLR Path Opt | Checksum: fafdb840
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4347.312 ; gain = 639.500 ; free physical = 23187 ; free virtual = 44801
+
+Phase 2.3 Post-Processing in Floorplanning
+Phase 2.3 Post-Processing in Floorplanning | Checksum: fafdb840
+
+Time (s): cpu = 00:00:11 ; elapsed = 00:00:10 . Memory (MB): peak = 4347.312 ; gain = 639.500 ; free physical = 23187 ; free virtual = 44801
+
+Phase 2.4 Global Placement Core
+
+Phase 2.4.1 UpdateTiming Before Physical Synthesis
+Phase 2.4.1 UpdateTiming Before Physical Synthesis | Checksum: 156387d49
+
+Time (s): cpu = 00:00:20 ; elapsed = 00:00:13 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 23018 ; free virtual = 44634
+
+Phase 2.4.2 Physical Synthesis In Placer
+INFO: [Physopt 32-1035] Found 0 LUTNM shape to break, 18 LUT instances to create LUTNM shape
+INFO: [Physopt 32-1044] Break lutnm for timing: one critical 0, two critical 0, total 0, new lutff created 0
+INFO: [Physopt 32-1138] End 1 Pass. Optimized 8 nets or LUTs. Breaked 0 LUT, combined 8 existing LUTs and moved 0 existing LUT
+INFO: [Physopt 32-1030] Pass 1. Identified 3 candidate driver sets for equivalent driver rewiring.
+INFO: [Physopt 32-661] Optimized 3 nets.  Re-placed 17 instances.
+INFO: [Physopt 32-775] End 1 Pass. Optimized 3 nets or cells. Created 0 new cell, deleted 1 existing cell and moved 17 existing cells
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00.01 . Memory (MB): peak = 4406.316 ; gain = 0.000 ; free physical = 23018 ; free virtual = 44634
+INFO: [Physopt 32-65] No nets found for high-fanout optimization.
+INFO: [Physopt 32-232] Optimized 0 net. Created 0 new instance.
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+INFO: [Physopt 32-670] No setup violation found.  DSP Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  Shift Register to Pipeline Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  Shift Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  BRAM Register Optimization was not performed.
+INFO: [Physopt 32-670] No setup violation found.  URAM Register Optimization was not performed.
+INFO: [Physopt 32-949] No candidate nets found for dynamic/static region interface net replication
+INFO: [Physopt 32-775] End 1 Pass. Optimized 0 net or cell. Created 0 new cell, deleted 0 existing cell and moved 0 existing cell
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4406.316 ; gain = 0.000 ; free physical = 23017 ; free virtual = 44634
+
+Summary of Physical Synthesis Optimizations
+============================================
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+|  Optimization                                     |  Added Cells  |  Removed Cells  |  Optimized Cells/Nets  |  Dont Touch  |  Iterations  |  Elapsed   |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+|  LUT Combining                                    |            0  |              8  |                     8  |           0  |           1  |  00:00:00  |
+|  Retime                                           |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Equivalent Driver Rewiring                       |            0  |              1  |                     3  |           0  |           1  |  00:00:00  |
+|  Very High Fanout                                 |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  DSP Register                                     |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Shift Register to Pipeline                       |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Shift Register                                   |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  BRAM Register                                    |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  URAM Register                                    |            0  |              0  |                     0  |           0  |           0  |  00:00:00  |
+|  Dynamic/Static Region Interface Net Replication  |            0  |              0  |                     0  |           0  |           1  |  00:00:00  |
+|  Total                                            |            0  |              9  |                    11  |           0  |           5  |  00:00:00  |
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Phase 2.4.2 Physical Synthesis In Placer | Checksum: 84568fed
+
+Time (s): cpu = 00:00:20 ; elapsed = 00:00:14 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 23017 ; free virtual = 44633
+Phase 2.4 Global Placement Core | Checksum: 14539d660
+
+Time (s): cpu = 00:00:22 ; elapsed = 00:00:14 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22929 ; free virtual = 44545
+Phase 2 Global Placement | Checksum: 14539d660
+
+Time (s): cpu = 00:00:22 ; elapsed = 00:00:14 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22929 ; free virtual = 44545
+
+Phase 3 Detail Placement
+
+Phase 3.1 Commit Multi Column Macros
+Phase 3.1 Commit Multi Column Macros | Checksum: f2f03561
+
+Time (s): cpu = 00:00:22 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22774 ; free virtual = 44391
+
+Phase 3.2 Commit Most Macros & LUTRAMs
+Phase 3.2 Commit Most Macros & LUTRAMs | Checksum: 1ca352810
+
+Time (s): cpu = 00:00:23 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22774 ; free virtual = 44390
+
+Phase 3.3 Small Shape DP
+
+Phase 3.3.1 Small Shape Clustering
+Phase 3.3.1 Small Shape Clustering | Checksum: 177a2c855
+
+Time (s): cpu = 00:00:23 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22774 ; free virtual = 44390
+
+Phase 3.3.2 Flow Legalize Slice Clusters
+Phase 3.3.2 Flow Legalize Slice Clusters | Checksum: 172998f7b
+
+Time (s): cpu = 00:00:23 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22774 ; free virtual = 44390
+
+Phase 3.3.3 Slice Area Swap
+
+Phase 3.3.3.1 Slice Area Swap Initial
+Phase 3.3.3.1 Slice Area Swap Initial | Checksum: 1a896899b
+
+Time (s): cpu = 00:00:23 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22766 ; free virtual = 44383
+Phase 3.3.3 Slice Area Swap | Checksum: 1a896899b
+
+Time (s): cpu = 00:00:23 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22764 ; free virtual = 44381
+Phase 3.3 Small Shape DP | Checksum: 101d4e578
+
+Time (s): cpu = 00:00:24 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22760 ; free virtual = 44376
+
+Phase 3.4 Re-assign LUT pins
+Phase 3.4 Re-assign LUT pins | Checksum: 1486cb075
+
+Time (s): cpu = 00:00:24 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22760 ; free virtual = 44376
+
+Phase 3.5 Pipeline Register Optimization
+Phase 3.5 Pipeline Register Optimization | Checksum: 1656bf896
+
+Time (s): cpu = 00:00:24 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22752 ; free virtual = 44369
+Phase 3 Detail Placement | Checksum: 1656bf896
+
+Time (s): cpu = 00:00:24 ; elapsed = 00:00:15 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22752 ; free virtual = 44369
+
+Phase 4 Post Placement Optimization and Clean-Up
+
+Phase 4.1 Post Commit Optimization
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+
+Phase 4.1.1 Post Placement Optimization
+Post Placement Optimization Initialization | Checksum: 154021126
+
+Phase 4.1.1.1 BUFG Insertion
+
+Starting Physical Synthesis Task
+
+Phase 1 Physical Synthesis Initialization
+INFO: [Physopt 32-721] Multithreading enabled for phys_opt_design using a maximum of 8 CPUs
+INFO: [Physopt 32-619] Estimated Timing Summary | WNS=3.232 | TNS=0.000 |
+Phase 1 Physical Synthesis Initialization | Checksum: 642e51e8
+
+Time (s): cpu = 00:00:00.12 ; elapsed = 00:00:00.04 . Memory (MB): peak = 4406.316 ; gain = 0.000 ; free physical = 22949 ; free virtual = 44567
+INFO: [Place 46-56] BUFG insertion identified 0 candidate nets. Inserted BUFG: 0, Replicated BUFG Driver: 0, Skipped due to Placement/Routing Conflicts: 0, Skipped due to Timing Degradation: 0, Skipped due to Illegal Netlist: 0.
+Ending Physical Synthesis Task | Checksum: 142677fef
+
+Time (s): cpu = 00:00:00.14 ; elapsed = 00:00:00.06 . Memory (MB): peak = 4406.316 ; gain = 0.000 ; free physical = 22949 ; free virtual = 44567
+Phase 4.1.1.1 BUFG Insertion | Checksum: 154021126
+
+Time (s): cpu = 00:00:26 ; elapsed = 00:00:16 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22949 ; free virtual = 44567
+
+Phase 4.1.1.2 Post Placement Timing Optimization
+INFO: [Place 30-746] Post Placement Timing Summary WNS=3.232. For the most accurate timing information please run report_timing.
+Phase 4.1.1.2 Post Placement Timing Optimization | Checksum: 1f411ed22
+
+Time (s): cpu = 00:00:26 ; elapsed = 00:00:16 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22950 ; free virtual = 44569
+
+Time (s): cpu = 00:00:26 ; elapsed = 00:00:16 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22950 ; free virtual = 44569
+Phase 4.1 Post Commit Optimization | Checksum: 1f411ed22
+
+Time (s): cpu = 00:00:26 ; elapsed = 00:00:16 . Memory (MB): peak = 4406.316 ; gain = 698.504 ; free physical = 22950 ; free virtual = 44569
+
+Phase 4.2 Post Placement Cleanup
+Phase 4.2 Post Placement Cleanup | Checksum: 1f411ed22
+
+Time (s): cpu = 00:00:29 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 22914 ; free virtual = 44536
+
+Phase 4.3 Placer Reporting
+
+Phase 4.3.1 Print Estimated Congestion
+INFO: [Place 30-612] Post-Placement Estimated Congestion 
+ ________________________________________________________________________
+|           | Global Congestion | Long Congestion   | Short Congestion  |
+| Direction | Region Size       | Region Size       | Region Size       |
+|___________|___________________|___________________|___________________|
+|      North|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|      South|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|       East|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+|       West|                1x1|                1x1|                1x1|
+|___________|___________________|___________________|___________________|
+
+Phase 4.3.1 Print Estimated Congestion | Checksum: 1f411ed22
+
+Time (s): cpu = 00:00:29 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 22914 ; free virtual = 44536
+Phase 4.3 Placer Reporting | Checksum: 1f411ed22
+
+Time (s): cpu = 00:00:29 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 22913 ; free virtual = 44535
+
+Phase 4.4 Final Placement Cleanup
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 4483.312 ; gain = 0.000 ; free physical = 22913 ; free virtual = 44535
+
+Time (s): cpu = 00:00:29 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 22913 ; free virtual = 44535
+Phase 4 Post Placement Optimization and Clean-Up | Checksum: 22e2b650f
+
+Time (s): cpu = 00:00:29 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 22913 ; free virtual = 44534
+Ending Placer Task | Checksum: 175429a09
+
+Time (s): cpu = 00:00:29 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 22913 ; free virtual = 44535
+INFO: [Common 17-83] Releasing license: Implementation
+32 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+place_design completed successfully
+place_design: Time (s): cpu = 00:00:30 ; elapsed = 00:00:19 . Memory (MB): peak = 4483.312 ; gain = 775.500 ; free physical = 23059 ; free virtual = 44680
+# route_design
+Command: route_design
+Attempting to get a license for feature 'Implementation' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xczu7ev'
+Running DRC as a precondition to command route_design
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Vivado_Tcl 4-198] DRC finished with 0 Errors
+INFO: [Vivado_Tcl 4-199] Please refer to the DRC report (report_drc) for more information.
+
+
+Starting Routing Task
+INFO: [Route 35-254] Multithreading enabled for route_design using a maximum of 8 CPUs
+
+Phase 1 Build RT Design
+Checksum: PlaceDB: f7121d11 ConstDB: 0 ShapeSum: 7e307cf8 RouteDB: 0
+Nodegraph reading from file.  Time (s): cpu = 00:00:00.38 ; elapsed = 00:00:00.43 . Memory (MB): peak = 4483.312 ; gain = 0.000 ; free physical = 23080 ; free virtual = 44701
+WARNING: [Route 35-197] Clock port "ap_clk" does not have an associated HD.CLK_SRC. Without this constraint, timing analysis may not be accurate and upstream checks cannot be done to ensure correct clock placement.
+WARNING: [Route 35-198] Port "ap_rst_n" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "ap_rst_n". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[28]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[28]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[29]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[29]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[30]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[30]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[31]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[31]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[32]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[32]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[33]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[33]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[34]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[34]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[35]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[35]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[36]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[36]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[37]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[37]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[38]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[38]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[39]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[39]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[40]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[40]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[41]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[41]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tvalid" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tvalid". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[14]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[14]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[15]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[15]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[16]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[16]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[17]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[17]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[18]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[18]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[19]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[19]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[20]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[20]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[21]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[21]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[22]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[22]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[23]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[23]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[24]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[24]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[25]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[25]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[26]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[26]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[27]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[27]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[42]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[42]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[43]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[43]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[44]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[44]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[45]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[45]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[46]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[46]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[47]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[47]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[48]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[48]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[49]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[49]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[50]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[50]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[51]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[51]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[52]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[52]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[53]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[53]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[54]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[54]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[55]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[55]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "m_axis_0_tready" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "m_axis_0_tready". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[0]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[0]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[1]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[1]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[2]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[2]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[3]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[3]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[4]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[4]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[5]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[5]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[6]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[6]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[7]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[7]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[8]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[8]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[9]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[9]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[10]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[10]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[11]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[11]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[12]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[12]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[13]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[13]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[56]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[56]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[57]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[57]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[58]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[58]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[59]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[59]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[60]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[60]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[61]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[61]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[62]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[62]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+WARNING: [Route 35-198] Port "s_axis_0_tdata[63]" does not have an associated HD.PARTPIN_LOCS, which will prevent the partial routing of the signal "s_axis_0_tdata[63]". Without this partial route, timing analysis to/from this port will not be accurate, and no routing information for this port can be exported.
+Post Restoration Checksum: NetGraph: fae5b121 NumContArr: 29e3a454 Constraints: 0 Timing: 0
+Phase 1 Build RT Design | Checksum: 124c95575
+
+Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 4483.312 ; gain = 0.000 ; free physical = 23064 ; free virtual = 44685
+
+Phase 2 Router Initialization
+
+Phase 2.1 Fix Topology Constraints
+Phase 2.1 Fix Topology Constraints | Checksum: 124c95575
+
+Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 4483.312 ; gain = 0.000 ; free physical = 23009 ; free virtual = 44630
+
+Phase 2.2 Pre Route Cleanup
+Phase 2.2 Pre Route Cleanup | Checksum: 124c95575
+
+Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 4483.312 ; gain = 0.000 ; free physical = 23009 ; free virtual = 44630
+
+Phase 2.3 Global Clock Net Routing
+Phase 2.3 Global Clock Net Routing | Checksum: 124c95575
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:03 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22875 ; free virtual = 44496
+
+Phase 2.4 Update Timing
+Phase 2.4 Update Timing | Checksum: 16b08d9c1
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:03 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22875 ; free virtual = 44496
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=3.404  | TNS=0.000  | WHS=0.003  | THS=0.000  |
+
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 0 %
+  Global Horizontal Routing Utilization  = 0 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 3634
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 3554
+  Number of Partially Routed Nets     = 80
+  Number of Node Overlaps             = 0
+
+Phase 2 Router Initialization | Checksum: 148a34a62
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:04 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22817 ; free virtual = 44438
+
+Phase 3 Initial Routing
+
+Phase 3.1 Global Routing
+Phase 3.1 Global Routing | Checksum: 148a34a62
+
+Time (s): cpu = 00:00:05 ; elapsed = 00:00:04 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22817 ; free virtual = 44438
+Phase 3 Initial Routing | Checksum: 21407a909
+
+Time (s): cpu = 00:00:06 ; elapsed = 00:00:04 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22764 ; free virtual = 44385
+
+Phase 4 Rip-up And Reroute
+
+Phase 4.1 Global Iteration 0
+ Number of Nodes with overlaps = 243
+ Number of Nodes with overlaps = 1
+ Number of Nodes with overlaps = 0
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=2.791  | TNS=0.000  | WHS=0.021  | THS=0.000  |
+
+Phase 4.1 Global Iteration 0 | Checksum: 1b3a0232b
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22754 ; free virtual = 44374
+
+Phase 4.2 Additional Iteration for Hold
+Phase 4.2 Additional Iteration for Hold | Checksum: 1f736dc00
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22754 ; free virtual = 44374
+Phase 4 Rip-up And Reroute | Checksum: 1f736dc00
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22754 ; free virtual = 44374
+
+Phase 5 Delay and Skew Optimization
+
+Phase 5.1 Delay CleanUp
+Phase 5.1 Delay CleanUp | Checksum: 1f736dc00
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22754 ; free virtual = 44374
+
+Phase 5.2 Clock Skew Optimization
+Phase 5.2 Clock Skew Optimization | Checksum: 1f736dc00
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22754 ; free virtual = 44374
+Phase 5 Delay and Skew Optimization | Checksum: 1f736dc00
+
+Time (s): cpu = 00:00:07 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22754 ; free virtual = 44374
+
+Phase 6 Post Hold Fix
+
+Phase 6.1 Hold Fix Iter
+
+Phase 6.1.1 Update Timing
+Phase 6.1.1 Update Timing | Checksum: 21f9b72da
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22753 ; free virtual = 44374
+INFO: [Route 35-416] Intermediate Timing Summary | WNS=2.791  | TNS=0.000  | WHS=0.021  | THS=0.000  |
+
+Phase 6.1 Hold Fix Iter | Checksum: 21f9b72da
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22753 ; free virtual = 44374
+Phase 6 Post Hold Fix | Checksum: 21f9b72da
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22753 ; free virtual = 44374
+
+Phase 7 Route finalize
+
+Router Utilization Summary
+  Global Vertical Routing Utilization    = 0.119063 %
+  Global Horizontal Routing Utilization  = 0.185411 %
+  Routable Net Status*
+  *Does not include unroutable nets such as driverless and loadless.
+  Run report_route_status for detailed report.
+  Number of Failed Nets               = 0
+    (Failed Nets is the sum of unrouted and partially routed nets)
+  Number of Unrouted Nets             = 0
+  Number of Partially Routed Nets     = 0
+  Number of Node Overlaps             = 0
+
+Phase 7 Route finalize | Checksum: 1b6989c4d
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22746 ; free virtual = 44367
+
+Phase 8 Verifying routed nets
+
+ Verification completed successfully
+Phase 8 Verifying routed nets | Checksum: 1b6989c4d
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4533.461 ; gain = 50.148 ; free physical = 22746 ; free virtual = 44367
+
+Phase 9 Depositing Routes
+Phase 9 Depositing Routes | Checksum: 1b6989c4d
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4549.469 ; gain = 66.156 ; free physical = 22746 ; free virtual = 44367
+
+Phase 10 Resolve XTalk
+Phase 10 Resolve XTalk | Checksum: 1b6989c4d
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4549.469 ; gain = 66.156 ; free physical = 22746 ; free virtual = 44367
+
+Phase 11 Post Router Timing
+INFO: [Route 35-57] Estimated Timing Summary | WNS=2.791  | TNS=0.000  | WHS=0.021  | THS=0.000  |
+
+INFO: [Route 35-327] The final timing numbers are based on the router estimated timing analysis. For a complete and accurate timing signoff, please run report_timing_summary.
+Phase 11 Post Router Timing | Checksum: 1b6989c4d
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4549.469 ; gain = 66.156 ; free physical = 22746 ; free virtual = 44367
+INFO: [Route 35-16] Router Completed Successfully
+
+Time (s): cpu = 00:00:08 ; elapsed = 00:00:05 . Memory (MB): peak = 4549.469 ; gain = 66.156 ; free physical = 22746 ; free virtual = 44367
+
+Routing Is Done.
+INFO: [Common 17-83] Releasing license: Implementation
+12 Infos, 68 Warnings, 0 Critical Warnings and 0 Errors encountered.
+route_design completed successfully
+route_design: Time (s): cpu = 00:00:10 ; elapsed = 00:00:05 . Memory (MB): peak = 4549.469 ; gain = 66.156 ; free physical = 22746 ; free virtual = 44367
+# report_utilization -file "/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ooc_utilization.rpt"
+# report_timing_summary -file "/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ooc_timing.rpt"
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Temperature grade: E, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "ap_clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+# report_power -file "/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ooc_power.rpt"
+Command: report_power -file /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ooc_power.rpt
+Running Vector-less Activity Propagation...
+
+Finished Running Vector-less Activity Propagation
+0 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+report_power completed successfully
+# set fp [open "/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/ooc_metadata.txt" w]
+# puts $fp "clk_period_ns=5.0"
+# puts $fp "vivado_version=[version -short]"
+# close $fp
+# write_checkpoint -force /mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_design_routed.dcp
+INFO: [Timing 38-480] Writing timing data to binary archive.
+Writing XDEF routing.
+Writing XDEF routing logical nets.
+Writing XDEF routing special nets.
+Write XDEF Complete: Time (s): cpu = 00:00:00.42 ; elapsed = 00:00:00.21 . Memory (MB): peak = 4581.484 ; gain = 0.000 ; free physical = 22691 ; free virtual = 44322
+INFO: [Common 17-1381] The checkpoint '/mnt/data6/finn_plus_work/bench_sparse/w0/build/vivado_stitch_proj_MVAU_rtl_0_TLastMarker_0_f7hvefbj/finn_design_routed.dcp' has been generated.
+# close_project
+INFO: [Common 17-206] Exiting Vivado at Thu Dec  3 02:42:01 2026...
+[2026-12-03 02:42:02,703]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_synthesize_bitfile [8/10]
+[2026-12-03 02:42:02,703]WARNING: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow_steps.py:2348: DataflowOutputType.BITFILE not in requested outputs, skipping step_synthesize_bitfile.
+[2026-12-03 02:42:02,703]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_make_driver [9/10]
+[2026-12-03 02:42:02,703]WARNING: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow_steps.py:1988: Neither DataflowOutputType.PYNQ_DRIVER nor DataflowOutputType.CPP_DRIVER
+            in requested outputs, skipping step_make_driver.
+[2026-12-03 02:42:02,703]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow.py:96: Running step: step_deployment_package [10/10]
+[2026-12-03 02:42:02,703]INFO: /mnt/data6/prj/finn_cli_fork/src/finn/builder/build_dataflow_steps.py:2456: DataflowOutputType.DEPLOYMENT_PACKAGE not in requested outputs,
+            skipping step_deployment_package.

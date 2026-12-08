@@ -1,0 +1,53 @@
+STATUS: Starting FINN build with config build.yaml and model model.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           /mnt/data6/finn_plus_work/FINN_TMP     
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/prj/finn_cli_fork/src/finn/interface/external_dependencies.yaml
+STATUS: [NUM WORKERS]                    15                                     
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1
+─────────── Running FINN with config build.yaml on model model.onnx ────────────
+[2026-12-02 17:26:18] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/FINN_TMP
+[2026-12-02 17:26:18] Final outputs will be generated in /mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1
+[2026-12-02 17:26:18] Build log is at /mnt/data6/finn_plus_work/smoke_tfc_w1a1/output_tfc_w1a1/build_dataflow.log
+[2026-12-02 17:26:18] Building dataflow accelerator from /mnt/data6/finn_plus_work/smoke_tfc_w1a1/model.onnx
+[2026-12-02 17:26:18] Running step: step_qonnx_to_finn [1/21]
+[2026-12-02 17:26:18] Running step: step_tidy_up [2/21]
+[2026-12-02 17:26:18] Running step: step_streamline [3/21]
+[2026-12-02 17:26:19] Running step: step_convert_to_hw [4/21]
+[2026-12-02 17:26:19] Converting binary matmul layers...
+[2026-12-02 17:26:19] Converting label select layers...
+[2026-12-02 17:26:19] Converting high-bitwidth input quantization as requant...
+[2026-12-02 17:26:19] Converting threshold layers...
+[2026-12-02 17:26:19] Checking for graph forks (duplicate streams)...
+[2026-12-02 17:26:19] Running step: step_minimize_bit_width_initial [5/21]
+[2026-12-02 17:26:19] Running step: step_create_dataflow_partition [6/21]
+[2026-12-02 17:26:19] Running step: step_specialize_layers [7/21]
+[2026-12-02 17:26:19] Running step: step_target_fps_parallelization [8/21]
+[2026-12-02 17:26:19] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-02 17:26:19] Running step: step_apply_folding_config [9/21]
+[2026-12-02 17:26:19] Running step: step_minimize_bit_width [10/21]
+[2026-12-02 17:26:26] Running step: step_transpose_decomposition [11/21]
+[2026-12-02 17:26:26] Running step: step_generate_estimate_reports [12/21]
+[2026-12-02 17:26:26] Running step: step_assign_ddr_weight_offsets [13/21]
+[2026-12-02 17:26:26] Running step: step_generate_hardware [14/21]
+[2026-12-02 17:41:53] Running step: step_create_stitched_ip [15/21]
+[2026-12-02 17:43:25] Running step: step_measure_rtlsim_performance [16/21]
+[2026-12-02 17:43:26] Running step: step_out_of_context_synthesis [17/21]
+[2026-12-02 17:43:26] Running step: step_prepare_synthesis [18/21]
+[2026-12-02 17:43:26] Running step: step_synthesize_bitfile [19/21]
+[2026-12-02 17:43:26] Running step: step_make_driver [20/21]
+[2026-12-02 17:43:26] Running step: step_deployment_package [21/21]

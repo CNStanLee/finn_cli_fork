@@ -1,0 +1,110 @@
+[
+ {
+  "id": "图 3",
+  "title": "通道向 N:M 与短索引",
+  "exp": "—",
+  "contrib": "C1",
+  "status": "完成",
+  "comparison": "方法图",
+  "axes": "—"
+ },
+ {
+  "id": "图 4",
+  "title": "全展开链路与融合后的延迟拆解",
+  "exp": "X2",
+  "contrib": "C2",
+  "status": "完成",
+  "comparison": "带 FIFO 的链路对融合",
+  "axes": "延迟周期，按 FIFO、队列、阈值、运算分段"
+ },
+ {
+  "id": "图 5",
+  "title": "算子消融：资源比随稀疏率",
+  "exp": "X1",
+  "contrib": "C1 C4",
+  "status": "待做",
+  "comparison": "通道向 N:M（完整/短索引）、常规 N:M、非结构；折叠与 LUTsp；各尺寸",
+  "axes": "横轴稀疏率，纵轴相对稠密的 LUT 当量；每个尺寸一个小图"
+ },
+ {
+  "id": "图 6",
+  "title": "DA 优化与 FIFO 削减的消融梯度",
+  "exp": "X2",
+  "contrib": "C2 C3",
+  "status": "部分",
+  "comparison": "L0 到 L7 逐级",
+  "axes": "每一级的延迟和 LUT，按网络分组"
+ },
+ {
+  "id": "图 7",
+  "title": "设计时间对比",
+  "exp": "X3",
+  "contrib": "C3 C4",
+  "status": "部分",
+  "comparison": "HLS 流程、逐层 DA、融合",
+  "axes": "每个网络一组堆叠柱：HLS、IP 生成、FIFO 定深、综合与布局布线"
+ },
+ {
+  "id": "图 8",
+  "title": "所有网络的帕累托图（合并）",
+  "exp": "X4 X5 X6 X7",
+  "contrib": "C5",
+  "status": "部分",
+  "comparison": "本工作、FINN 稠密、既有工作同框",
+  "axes": "JSC、UNSW-NB15、LeNet-5 为精度—LUT；ResNet-18、MobileNet-V1、transformer 为 FPS—资源"
+ },
+ {
+  "id": "表 I",
+  "title": "算子消融汇总",
+  "exp": "X1",
+  "contrib": "C1 C4",
+  "status": "完成（256×64；12-07 加短索引 4 行）",
+  "comparison": "代表尺寸下各图样对稠密",
+  "axes": "LUT、FF、块 RAM、DSP、fmax、功耗"
+ },
+ {
+  "id": "表 II",
+  "title": "DA 与 FIFO 消融梯度",
+  "exp": "X2",
+  "contrib": "C2 C3",
+  "status": "部分",
+  "comparison": "逐级",
+  "axes": "延迟（周期、ns）、LUT、FF、fmax"
+ },
+ {
+  "id": "表 III",
+  "title": "UNSW-NB15 按 FPS 的对比（论文表 II）",
+  "exp": "X4",
+  "contrib": "C4",
+  "status": "完成（12-07 全部实测；1 万到 100 万档用时待单独重测）",
+  "comparison": "稠密流程对 FlowSparse，1 万 FPS 到最高",
+  "axes": "每层模式、II、LUT、FF、块 RAM、fmax、功耗、用时"
+ },
+ {
+  "id": "表 IV",
+  "title": "设计时间",
+  "exp": "X3",
+  "contrib": "C3 C4",
+  "status": "部分",
+  "comparison": "三条流程",
+  "axes": "各步用时和总用时"
+ },
+ {
+  "id": "表 V",
+  "title": "总表：全面对比既有工作",
+  "exp": "X5 X6 X7",
+  "contrib": "C5",
+  "status": "部分",
+  "comparison": "6 个基准的既有工作、FINN 稠密、原稿、本工作；12-07 填入 ResNet-18（HLS 稠密、RTL 稠密、1:4）和 MobileNet-V1（稠密、1:4）的实测，12-08 填入 transformer（ZCU104）的实测，transformer 稠密精度改为同一评测划分上的 71.31%，ResNet-18 1:4 行换成微调后模型的构建；12-08 填入 transformer 1:4 微调后 66.76%（同配方稠密 70.37%）；MobileNet-V1 的 1:4 精度待做",
+  "axes": "精度、器件、频率、延迟、FPS、功耗、LUT、FF、块 RAM、DSP"
+ },
+ {
+  "id": "表 VI",
+  "title": "大网络在同一器件上的 FPS",
+  "exp": "X6 X7",
+  "contrib": "C1 C5",
+  "status": "部分（12-07 ResNet-18 行按 RTL 稠密重估；12-08 RadioML 行换成实测：受块 RAM 限制，200 MHz 下稠密 86.8k、1:4 156k（195k 目标的构建，621/624 块 RAM），1.8×）",
+  "comparison": "稠密对 N:M，同器件",
+  "axes": "受限资源、最高 FPS、提升（延迟列 12-07 删去：流程的延迟估计是仿真值的 9–23 倍）"
+ }
+]

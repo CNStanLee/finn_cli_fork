@@ -1,0 +1,61 @@
+
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+source elab.tcl
+# lassign $argv src depth width
+# read_verilog -sv $src
+# synth_design -rtl -top fifo -part xcu55c-fsvh2892-2L-e -mode out_of_context -generic DEPTH=$depth -generic DATA_WIDTH=$width
+Command: synth_design -rtl -top fifo -part xcu55c-fsvh2892-2L-e -mode out_of_context -generic DEPTH=4096 -generic DATA_WIDTH=8
+Starting synth_design
+INFO: [Device 21-403] Loading part xcu55c-fsvh2892-2L-e
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Starting RTL Elaboration : Time (s): cpu = 00:00:01 ; elapsed = 00:00:02 . Memory (MB): peak = 2959.801 ; gain = 370.730 ; free physical = 7014 ; free virtual = 43552
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'fifo' [/mnt/data6/finn_plus_work/fifo_uram_repro/fifo_fix2.sv:36]
+	Parameter DEPTH bound to: 32'b00000000000000000001000000000000 
+	Parameter DATA_WIDTH bound to: 32'b00000000000000000000000000001000 
+INFO: [Synth 8-6157] synthesizing module 'fifo__parameterized0' [/mnt/data6/finn_plus_work/fifo_uram_repro/fifo_fix2.sv:36]
+	Parameter DEPTH bound to: 32'b00000000000000000000000000010001 
+	Parameter DATA_WIDTH bound to: 32'b00000000000000000000000000001000 
+INFO: [Synth 8-6155] done synthesizing module 'fifo__parameterized0' (0#1) [/mnt/data6/finn_plus_work/fifo_uram_repro/fifo_fix2.sv:36]
+INFO: [Synth 8-6155] done synthesizing module 'fifo' (0#1) [/mnt/data6/finn_plus_work/fifo_uram_repro/fifo_fix2.sv:36]
+WARNING: [Synth 8-4767] Trying to implement RAM 'genSRL.A_reg' in registers. Block RAM or DRAM implementation is not possible; see log for reasons.
+Reason is one or more of the following :
+	1: Write port has constant address. 
+	2: No valid read/write found for RAM. 
+RAM "genSRL.A_reg" dissolved into registers
+---------------------------------------------------------------------------------
+Finished RTL Elaboration : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 3023.770 ; gain = 434.699 ; free physical = 6938 ; free virtual = 43476
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 3041.582 ; gain = 452.512 ; free physical = 6939 ; free virtual = 43477
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 1 : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 3041.582 ; gain = 452.512 ; free physical = 6939 ; free virtual = 43477
+---------------------------------------------------------------------------------
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3041.582 ; gain = 0.000 ; free physical = 6939 ; free virtual = 43477
+INFO: [Project 1-570] Preparing netlist for logic optimization
+
+Processing XDC Constraints
+Initializing timing engine
+Completed Processing XDC Constraints
+
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3190.363 ; gain = 0.000 ; free physical = 6943 ; free virtual = 43481
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+RTL Elaboration Complete:  : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 3190.363 ; gain = 601.293 ; free physical = 6943 ; free virtual = 43481
+9 Infos, 1 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:07 ; elapsed = 00:00:08 . Memory (MB): peak = 3190.363 ; gain = 1904.109 ; free physical = 6943 ; free virtual = 43481
+# puts "ELAB_OK $src $depth $width"
+ELAB_OK fifo_fix2.sv 4096 8
+INFO: [Common 17-206] Exiting Vivado at Sun Dec  6 13:51:36 2026...

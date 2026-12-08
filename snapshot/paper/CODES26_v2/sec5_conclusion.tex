@@ -1,0 +1,26 @@
+\section{Conclusion}
+\label{sec:conclusion}
+This paper presents an end-to-end sparse FPGA accelerator design flow that translates sparsity into
+hardware-realisable performance gains while preserving the pipelined parallelism of dataflow accelerators.
+Folded layers are pruned with an N:M pattern aligned with the SIMD lanes of the folded unit, which keeps
+every lane busy and lets the stored indices shrink to the position inside a group; at 75\% sparsity such a
+layer with 256 inputs uses 0.30--0.58$\times$ the LUTs and 0.38--0.53$\times$ the block RAMs of the dense layer
+at the same throughput. Choosing the mode of each layer at a throughput target, the flow builds the 2-bit
+UNSW-NB15 MLP with 0.33--0.54$\times$ the LUTs of the dense flow from 10k to 5M~FPS: N:M units where the
+layers are folded, at 1.0 point of accuracy for the pruned model, and adder graphs where they are nearly
+unrolled. Unrolled layers keep unstructured sparsity and are fused into one pipelined adder graph, which
+eliminates the FIFOs between them and cuts the latency of unrolled MLPs from 52--66 to 7--11 cycles. With
+cross-layer arithmetic optimisation and a per-weight-precision training front end, the fully unrolled MLPs
+for the JSC and UNSW-NB15 tasks reach the design frontier of HGQ and da4ml designs: 74.8--76.2\% accuracy
+with 1.7k--5.9k LUTs on JSC, at 0.82--1.11$\times$ the LUTs of HGQ designs generated under the same
+conditions, and 90.6--91.3\% with 0.33k--0.61k LUTs on UNSW-NB15. For the folded ResNet-18 and
+MobileNet-V1 built through the complete flow for an Alveo U55C and a transformer encoder built for a ZCU104,
+the 1:4 pattern saves 15--22\% of the LUTs, 42--59\% of the block RAMs and 85--96\% of the DSPs against dense
+designs with the same matrix unit; the LUT saving is smaller than in the matrix layers alone (18--45\%),
+because sliding windows, thresholds and attention are not affected by weight sparsity.
+\draftnote{Add the accuracy of the N:M-trained MobileNet-V1 once available.}
+Future work will further extend this dataflow accelerator design framework by introducing
+pipeline-friendly dynamic activation sparsity. It will also integrate the fused back end and the
+implementation-aware training cost into the build flow, add a resource-budget-driven refinement of the
+folding, and combine per-weight precision for unrolled layers with lane-aligned patterns for folded layers
+in one training run.

@@ -1,0 +1,384 @@
+
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+source ../synth.tcl
+# set name [lindex $argv 0]
+# set top  [lindex $argv 1]
+# set clk  [lindex $argv 2]
+# set split [lsearch $argv "--"]
+# set sources  [lrange $argv 3 [expr {$split - 1}]]
+# set generics [lrange $argv [expr {$split + 1}] end]
+# foreach f $sources { read_verilog -sv $f }
+# set gargs {}
+# foreach g $generics { lappend gargs -generic $g }
+# synth_design -top $top -part xczu7ev-ffvc1156-2-e -mode out_of_context {*}$gargs
+Command: synth_design -top mvu_sfcsr_axi -part xczu7ev-ffvc1156-2-e -mode out_of_context -generic MW=64 -generic MH=32 -generic PE=4 -generic SIMD=8 -generic ACTIVATION_WIDTH=4 -generic WEIGHT_WIDTH=4 -generic ACCU_WIDTH=16 -generic SIGNED_ACTIVATIONS=0 -generic SIGNED_WEIGHTS=1 -generic MULT_STYLE=1
+Starting synth_design
+Attempting to get a license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xczu7ev'
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 4 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 164621
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+WARNING: [Synth 8-9661] initial value of parameter 'MW' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:58]
+WARNING: [Synth 8-9661] initial value of parameter 'MH' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:59]
+WARNING: [Synth 8-9661] initial value of parameter 'PE' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:60]
+WARNING: [Synth 8-9661] initial value of parameter 'SIMD' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:61]
+WARNING: [Synth 8-9661] initial value of parameter 'ACTIVATION_WIDTH' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:63]
+WARNING: [Synth 8-9661] initial value of parameter 'WEIGHT_WIDTH' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:64]
+WARNING: [Synth 8-9661] initial value of parameter 'ACCU_WIDTH' is omitted [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:65]
+---------------------------------------------------------------------------------
+Starting Synthesize : Time (s): cpu = 00:00:02 ; elapsed = 00:00:02 . Memory (MB): peak = 1660.832 ; gain = 327.828 ; free physical = 18884 ; free virtual = 46617
+Synthesis current peak Physical Memory [PSS] (MB): peak = 987.937; parent = 817.979; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2626.195; parent = 1660.836; children = 965.359
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'mvu_sfcsr_axi' [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:57]
+	Parameter MW bound to: 32'b00000000000000000000000001000000 
+	Parameter MH bound to: 32'b00000000000000000000000000100000 
+	Parameter PE bound to: 32'b00000000000000000000000000000100 
+	Parameter SIMD bound to: 32'b00000000000000000000000000001000 
+	Parameter ACTIVATION_WIDTH bound to: 32'b00000000000000000000000000000100 
+	Parameter WEIGHT_WIDTH bound to: 32'b00000000000000000000000000000100 
+	Parameter ACCU_WIDTH bound to: 32'b00000000000000000000000000010000 
+	Parameter SIGNED_ACTIVATIONS bound to: 1'b0 
+	Parameter SIGNED_WEIGHTS bound to: 1'b1 
+	Parameter MULT_STYLE bound to: 32'b00000000000000000000000000000001 
+INFO: [Synth 8-6155] done synthesizing module 'mvu_sfcsr_axi' (0#1) [/mnt/data6/prj/finn_cli_fork/finn-rtllib/mvu_sfcsr/mvu_sfcsr_axi.sv:57]
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[231] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[230] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[229] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[228] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[227] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[226] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[225] in module mvu_sfcsr_axi is either unconnected or has no load
+---------------------------------------------------------------------------------
+Finished Synthesize : Time (s): cpu = 00:00:02 ; elapsed = 00:00:03 . Memory (MB): peak = 1732.801 ; gain = 399.797 ; free physical = 18549 ; free virtual = 46283
+Synthesis current peak Physical Memory [PSS] (MB): peak = 987.937; parent = 817.979; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2698.164; parent = 1732.805; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 1750.613 ; gain = 417.609 ; free physical = 18548 ; free virtual = 46281
+Synthesis current peak Physical Memory [PSS] (MB): peak = 987.937; parent = 817.979; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2715.977; parent = 1750.617; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xczu7ev-ffvc1156-2-e
+INFO: [Synth 8-6742] Reading net delay rules and data
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 1767.523 ; gain = 434.520 ; free physical = 18547 ; free virtual = 46281
+Synthesis current peak Physical Memory [PSS] (MB): peak = 987.937; parent = 817.979; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2732.887; parent = 1767.527; children = 965.359
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[7].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[6].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[5].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[4].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[3].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[2].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[1].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[0].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 1767.523 ; gain = 434.520 ; free physical = 18543 ; free virtual = 46278
+Synthesis current peak Physical Memory [PSS] (MB): peak = 987.937; parent = 817.979; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2732.887; parent = 1767.527; children = 965.359
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input   16 Bit       Adders := 8     
+	   2 Input   13 Bit       Adders := 12    
+	   2 Input   11 Bit       Adders := 16    
+	   2 Input    5 Bit       Adders := 1     
+	   2 Input    4 Bit       Adders := 1     
+	   2 Input    3 Bit       Adders := 1     
++---Registers : 
+	               16 Bit    Registers := 12    
+	               13 Bit    Registers := 12    
+	               11 Bit    Registers := 16    
+	                9 Bit    Registers := 32    
+	                5 Bit    Registers := 3     
+	                4 Bit    Registers := 65    
+	                3 Bit    Registers := 1     
+	                2 Bit    Registers := 1     
+	                1 Bit    Registers := 6     
++---Multipliers : 
+	                4x5  Multipliers := 32    
++---RAMs : 
+	               64 Bit	(16 X 4 bit)          RAMs := 8     
++---Muxes : 
+	   2 Input   16 Bit        Muxes := 8     
+	   2 Input    2 Bit        Muxes := 4     
+	   2 Input    1 Bit        Muxes := 3     
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 1728 (col length:144)
+BRAMs: 624 (col length: RAMB18 144 RAMB36 72)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-7080] Parallel synthesis criteria is not met
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[7].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[6].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[5].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[4].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[3].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[2].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[1].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[0].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[231] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[230] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[229] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[228] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[227] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[226] in module mvu_sfcsr_axi is either unconnected or has no load
+WARNING: [Synth 8-7129] Port s_axis_weights_tdata[225] in module mvu_sfcsr_axi is either unconnected or has no load
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[7].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[6].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[5].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[4].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[3].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[2].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[1].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+INFO: [Synth 8-6904] The RAM "mvu_sfcsr_axi/genLane[0].Mem_reg" of size (depth=16 x width=4) is automatically implemented using LUTRAM. BRAM implementation would be inefficient 
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:07 ; elapsed = 00:00:08 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 15972 ; free virtual = 43727
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1797.347; parent = 1643.354; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Distributed RAM: Preliminary Mapping Report (see note below)
++--------------+--------------------+-----------+----------------------+---------------+
+|Module Name   | RTL Object         | Inference | Size (Depth x Width) | Primitives    | 
++--------------+--------------------+-----------+----------------------+---------------+
+|mvu_sfcsr_axi | genLane[7].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[6].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[5].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[4].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[3].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[2].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[1].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[0].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
++--------------+--------------------+-----------+----------------------+---------------+
+
+Note: The table above is a preliminary report that shows the Distributed RAMs at the current stage of the synthesis flow. Some Distributed RAMs may be reimplemented as non Distributed RAM primitives later in the synthesis flow. Multiple instantiated RAMs are reported only once.
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:07 ; elapsed = 00:00:08 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 15877 ; free virtual = 43632
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1799.913; parent = 1645.921; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Distributed RAM: Final Mapping Report
++--------------+--------------------+-----------+----------------------+---------------+
+|Module Name   | RTL Object         | Inference | Size (Depth x Width) | Primitives    | 
++--------------+--------------------+-----------+----------------------+---------------+
+|mvu_sfcsr_axi | genLane[7].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[6].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[5].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[4].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[3].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[2].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[1].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
+|mvu_sfcsr_axi | genLane[0].Mem_reg | Implied   | 16 x 4               | RAM32M16 x 4  | 
++--------------+--------------------+-----------+----------------------+---------------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:08 ; elapsed = 00:00:09 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 15631 ; free virtual = 43386
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1802.973; parent = 1648.984; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:09 ; elapsed = 00:00:10 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12490 ; free virtual = 40245
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1802.974; parent = 1648.987; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:09 ; elapsed = 00:00:10 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12488 ; free virtual = 40243
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1802.974; parent = 1648.987; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12476 ; free virtual = 40231
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1802.974; parent = 1648.987; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12457 ; free virtual = 40212
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1803.006; parent = 1649.022; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12538 ; free virtual = 40293
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1803.062; parent = 1649.079; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12520 ; free virtual = 40278
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1803.062; parent = 1649.079; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+
+Static Shift Register Report:
++--------------+-----------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|Module Name   | RTL Name        | Length | Width | Reset Signal | Pull out first Reg | Pull out last Reg | SRL16E | SRLC32E | 
++--------------+-----------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+|mvu_sfcsr_axi | LastPipe_reg[4] | 5      | 1     | YES          | NO                 | YES               | 1      | 0       | 
+|mvu_sfcsr_axi | VldPipe_reg[4]  | 5      | 1     | YES          | NO                 | YES               | 1      | 0       | 
++--------------+-----------------+--------+-------+--------------+--------------------+-------------------+--------+---------+
+
+
+Dynamic Shift Register Report:
++------------+--------------------------+--------+------------+--------+---------+--------+--------+--------+
+|Module Name | RTL Name                 | Length | Data Width | SRL16E | SRLC32E | Mux F7 | Mux F8 | Mux F9 | 
++------------+--------------------------+--------+------------+--------+---------+--------+--------+--------+
+|dsrl        | blkOutput.OBuf_reg[8][0] | 16     | 16         | 16     | 0       | 0      | 0      | 0      | 
+|dsrl__1     | blkOutput.OBuf_reg[8][1] | 16     | 16         | 16     | 0       | 0      | 0      | 0      | 
+|dsrl__2     | blkOutput.OBuf_reg[8][2] | 16     | 16         | 16     | 0       | 0      | 0      | 0      | 
+|dsrl__3     | blkOutput.OBuf_reg[8][3] | 16     | 16         | 16     | 0       | 0      | 0      | 0      | 
++------------+--------------------------+--------+------------+--------+---------+--------+--------+--------+
+
+---------------------------------------------------------------------------------
+Finished ROM, RAM, DSP, Shift Register and Retiming Reporting
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+-------+------+
+|      |Cell   |Count |
++------+-------+------+
+|1     |CARRY8 |    72|
+|2     |LUT1   |    35|
+|3     |LUT2   |   362|
+|4     |LUT3   |   133|
+|5     |LUT4   |    38|
+|6     |LUT5   |    42|
+|7     |LUT6   |   517|
+|8     |MUXF7  |   192|
+|9     |MUXF8  |    96|
+|10    |RAM32M |    32|
+|11    |SRL16E |    66|
+|12    |FDRE   |  1034|
+|13    |FDSE   |     6|
++------+-------+------+
+
+Report Instance Areas: 
++------+---------+-------+------+
+|      |Instance |Module |Cells |
++------+---------+-------+------+
+|1     |top      |       |  2625|
++------+---------+-------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12494 ; free virtual = 40267
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1803.062; parent = 1649.079; children = 169.958
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3594.551; parent = 2629.191; children = 965.359
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 22 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.188 ; gain = 1296.184 ; free physical = 12417 ; free virtual = 40209
+Synthesis Optimization Complete : Time (s): cpu = 00:00:09 ; elapsed = 00:00:11 . Memory (MB): peak = 2629.195 ; gain = 1296.184 ; free physical = 12408 ; free virtual = 40207
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00.01 ; elapsed = 00:00:00.01 . Memory (MB): peak = 2629.195 ; gain = 0.000 ; free physical = 12359 ; free virtual = 40115
+INFO: [Netlist 29-17] Analyzing 392 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+WARNING: [Netlist 29-101] Netlist 'mvu_sfcsr_axi' is not ideal for floorplanning, since the cellview 'mvu_sfcsr_axi' contains a large number of primitives.  Please consider enabling hierarchy in synthesis if you want to do floorplanning.
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2677.211 ; gain = 0.000 ; free physical = 11694 ; free virtual = 39451
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 32 instances were transformed.
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 32 instances
+
+Synth Design complete, checksum: ccd459b9
+INFO: [Common 17-83] Releasing license: Synthesis
+40 Infos, 23 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:13 ; elapsed = 00:00:13 . Memory (MB): peak = 2677.211 ; gain = 1344.211 ; free physical = 11815 ; free virtual = 39572
+# create_clock -period $clk -name clk [get_ports ap_clk]
+# report_utilization -file ${name}_util.rpt
+# report_timing_summary -file ${name}_timing.rpt
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Temperature grade: E, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "ap_clk" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+report_timing_summary: Time (s): cpu = 00:00:14 ; elapsed = 00:00:27 . Memory (MB): peak = 4101.996 ; gain = 1424.785 ; free physical = 11392 ; free virtual = 39282
+# set wns [get_property SLACK [get_timing_paths -max_paths 1 -nworst 1 -setup]]
+# puts "RESULT $name WNS=$wns"
+RESULT sparse_lut WNS=3.029
+INFO: [Common 17-206] Exiting Vivado at Wed Dec  2 22:25:52 2026...

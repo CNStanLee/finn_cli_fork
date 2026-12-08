@@ -1,0 +1,75 @@
+{
+ "model": "../latency/cybsec_trained_int.onnx",
+ "layer": 0,
+ "shape": [
+  600,
+  64
+ ],
+ "nonzero": 3386,
+ "rows": {
+  "alkaid, no tables": {
+   "cost": 3812.0,
+   "tables": 0,
+   "exact": true,
+   "depth": 10.04,
+   "seconds": 36.1,
+   "vs_alkaid": 0.529
+  },
+  "alkaid as it is (tables of 6 per output)": {
+   "cost": 7211.6,
+   "tables": 541,
+   "exact": true,
+   "depth": 10.53,
+   "seconds": 15.4,
+   "vs_alkaid": 1.0
+  },
+  "shared tables, consecutive inputs, 4": {
+   "cost": 5760.8,
+   "tables": 583,
+   "exact": true,
+   "depth": 10.15,
+   "seconds": 16.6,
+   "vs_alkaid": 0.799
+  },
+  "shared tables, inputs grouped by overlap, 4": {
+   "cost": 5268.6,
+   "tables": 580,
+   "exact": true,
+   "depth": 10.3,
+   "seconds": 15.7,
+   "vs_alkaid": 0.731
+  },
+  "shared tables, consecutive inputs, 5": {
+   "cost": 5943.8,
+   "tables": 654,
+   "exact": true,
+   "depth": 10.09,
+   "seconds": 17.3,
+   "vs_alkaid": 0.824
+  },
+  "shared tables, inputs grouped by overlap, 5": {
+   "cost": 5715.3,
+   "tables": 650,
+   "exact": true,
+   "depth": 10.41,
+   "seconds": 16.6,
+   "vs_alkaid": 0.793
+  },
+  "shared tables, consecutive inputs, 6": {
+   "cost": 6115.2,
+   "tables": 696,
+   "exact": true,
+   "depth": 10.37,
+   "seconds": 17.4,
+   "vs_alkaid": 0.848
+  },
+  "shared tables, inputs grouped by overlap, 6": {
+   "cost": 5973.8,
+   "tables": 678,
+   "exact": true,
+   "depth": 10.16,
+   "seconds": 16.5,
+   "vs_alkaid": 0.828
+  }
+ }
+}

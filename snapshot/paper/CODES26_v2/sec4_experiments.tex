@@ -1,0 +1,472 @@
+\section{Experimental Results}
+\label{sec:experiments}
+\input{results_large}
+\subsection{Experimental Setup}
+All model training and accelerator compilation are carried out on a workstation equipped with an NVIDIA
+RTX 4000 Ada GPU and an Intel U7-265K CPU, using Python 3.12, PyTorch 2.12, and Vivado 2022.2. We target
+two platforms: the ZCU104 (XCZU7EV) for small and medium networks and the Alveo U55C (XCU55C) for large
+ones. Unless marked otherwise, every reported number is a post-place-and-route result of the generated
+design in out-of-context mode at the stated clock target, and every design is checked against its integer
+model by RTL simulation. Latency in nanoseconds is the number of clock cycles from input to output,
+including the input register, divided by the achieved maximum frequency.
+
+The evaluation covers both micro-benchmarks and end-to-end neural network accelerators. At the operator
+level, we study a single matrix--vector unit under the three implementation modes. At the network level,
+we study six quantised neural networks: two MLPs (JSC-Cernbox and UNSW-NB15), LeNet-5 (MNIST), ResNet-18
+(CIFAR-100), MobileNet-V1 (ImageNet), and a transformer encoder. For the JSC-Cernbox task, the MLP adopts a four-layer fully
+connected architecture (16--64--32--32--5). For UNSW-NB15, the MLP employs a four-layer fully connected
+architecture (593--64--64--64--1, and a narrower 593--32--32--32--1) on the binarised features of the FINN
+cybersecurity example. LeNet-5 uses two $5 \times 5$ convolutions and three fully connected layers
+(400--120--84--10). ResNet-18 is the W3A3 CIFAR-100 model, MobileNet-V1 the W4A4 ImageNet model \cite{xilinx2025finnexamples}, and the
+transformer the RadioML encoder, all as distributed with FINN+ \cite{finnplus}.
+
+Unrolled layers are trained with a precision per weight (Section~\ref{sec:training}). For JSC we use
+fixed-point quantisation-aware training with magnitude pruning (85--93\% sparsity, 4- to 8-bit weights, 4-
+or 5-bit activations) and, as a reference on the same data, HGQ \cite{sun2024hgq}. For UNSW-NB15 and for
+the convolutions of LeNet-5 we use HGQ. The UNSW-NB15 training file contains 68\% attacks and its test file
+55\%; a model trained on it without correction reaches 94\% validation accuracy but only 83--88\% test
+accuracy, so the two classes are weighted equally in the loss, using the class shares of the training file
+only. Checkpoints are taken from the accuracy--cost Pareto front of a validation split of the training
+data, and the accuracy we report is that on the test data. For ResNet-18 the pretrained W3A3 model is
+pruned by magnitude to the lane-aligned pattern and fine-tuned for 30 epochs at the level of its QONNX
+graph (Section~\ref{sec:training}), with distillation from the dense model; as a control, the dense model
+is fine-tuned in the same way. Its accuracy is the top-1 accuracy of the exported graph, executed with
+QONNX, on the 10,000 test images. The transformer is pruned in the same way and fine-tuned in PyTorch for
+40 epochs with distillation from the dense model and its activation scales frozen, and the dense model is
+fine-tuned in the same way as a control; we report the accuracy
+on the evaluation split of the finn-transformers RadioML 2018 setup (186,778 frames, SNR from $-6$ to
+30\,dB). For MobileNet-V1 the 1:4 pattern is applied to the pretrained model without retraining, so that
+this experiment reports the hardware side only.
+\draftnote{Accuracy of the N:M-trained MobileNet-V1 (ImageNet) is pending; the dataset is not available on
+the build machine.}
+
+We conduct five case studies. (1) An ablation of N:M-MVAU and LUTsp-MVAU on a single layer against the
+dense layer. (2) For the 2-bit UNSW-NB15 MLP, designs under different target FPS constraints, compared with
+the dense flow, including the toolflow runtime. (3) The effect of layer fusion and of the arithmetic
+optimisations on unrolled networks. (4) Under the fully unfolded setting for small networks, the design
+frontier against state-of-the-art small-network implementations. (5) End-to-end accelerators of different
+scales, from MLPs to ResNet-18, MobileNet-V1 and a transformer encoder, compared at the same throughput and
+on the same device.
+
+\subsection{Case Study 1: Sparse Unit Ablation}
+In this case study, we consider a single fully connected layer of $256 \times 64$ with 2-bit and with 4-bit
+weights and activations, folded so that the dense layer needs 64 clock cycles per input vector. We compare
+N:M-MVAU under lane-aligned 1:4 and 1:8 patterns at the same throughput, and the fully unrolled LUTsp-MVAU
+at different sparsity levels, against the dense MVAU. The results are summarised in Table~\ref{tab:unit}.
+
+\begin{table*}[!t]
+\caption{Ablation of the sparse units on a $256 \times 64$ layer (ZCU104, 5\,ns clock target). The dense
+layer is folded to 64 cycles per input vector.}
+\label{tab:unit}
+\centering
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrrrrrrrrrrr}
+\toprule
+ & & \multicolumn{6}{c}{\textbf{W2A2}} & \multicolumn{6}{c}{\textbf{W4A4}} \\
+\cmidrule(lr){3-8} \cmidrule(lr){9-14}
+\textbf{Unit} & \textbf{Sparsity} & \textbf{Cycles} & \textbf{LUTs} & \textbf{FFs} & \textbf{BRAM$^{a}$} & \textbf{Fmax} & \textbf{Power$^{b}$}
+ & \textbf{Cycles} & \textbf{LUTs} & \textbf{FFs} & \textbf{BRAM$^{a}$} & \textbf{Fmax} & \textbf{Power$^{b}$} \\
+\midrule
+Dense-MVAU & 0\% & 64 & 3,356 & 3,707 & 15 & 234 & 0.85 & 64 & 4,877$^{c}$ & 7,529 & 29 & 300 & 0.98 \\
+\midrule
+\multirow{4}{*}{N:M-MVAU$^{d}$} & 75\%, 1:4 & 64 & 1,079 & 1,996 & 11 & 519 & 0.68 & 64 & 2,927 & 3,271 & 17 & 373 & 0.75 \\
+ & 75\%, 1:4, short & 64 & 1,012 & 1,739 & 8 & 546 & 0.66 & 64 & 2,826 & 2,881 & 11 & 293 & 0.72 \\
+ & 87.5\%, 1:8 & 64 & 711 & 1,171 & \textbf{0} & 348 & 0.62 & 64 & \textbf{1,486} & \textbf{1,667} & 9 & 441 & 0.67 \\
+ & 87.5\%, 1:8, short & 64 & \textbf{666} & \textbf{1,076} & \textbf{0} & 433 & \textbf{0.61} & 64 & 1,690 & 1,772 & \textbf{0} & 320 & \textbf{0.63} \\
+\midrule
+\multirow{3}{*}{LUTsp-MVAU} & 80\% & 1 & 7,463 & 5,595 & 0 & 282 & 1.02 & 1 & 18,014 & 12,371 & 0 & 254 & 1.74 \\
+ & 90\% & 1 & 4,343 & 2,704 & 0 & 334 & 0.83 & 1 & 10,026 & 8,744 & 0 & 301 & 1.14 \\
+ & 95\% & 1 & 2,035 & 2,315 & 0 & 284 & 0.70 & 1 & 4,669 & 4,673 & 0 & 281 & 0.82 \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{0.93\textwidth}
+\vspace{2pt}
+\footnotesize
+$^{a}$ In 18\,Kb block RAMs (a 36\,Kb block counts as two). $^{b}$ Total on-chip power in W estimated by
+Vivado after place and route. Fmax in MHz. $^{c}$ The dense W4A4 layer additionally uses 64 DSP blocks; no
+other design in this table uses DSPs. $^{d}$ Lane-aligned patterns, stored with the full index of the input word or, in the rows marked
+short, with the position of the weight inside its group. LUTsp-MVAU uses unstructured random masks.
+\end{minipage}
+\end{table*}
+
+For folded layers, N:M-MVAU saves in every resource while keeping the throughput. With a 1:4 pattern, i.e.\
+at only 75\% sparsity, the layer uses 0.32$\times$ and 0.60$\times$ the LUTs, 0.54$\times$ and 0.43$\times$
+the flip-flops and 0.73$\times$ and 0.59$\times$ the block RAMs of the dense layer, for 2-bit and 4-bit
+weights respectively, and no DSP blocks. At 1:8 the layer shrinks to 0.21$\times$ and 0.30$\times$ of the
+dense LUTs, and its 2-bit weights fit into distributed memory. Short indices cut the block RAMs further: at
+1:4 to 0.53$\times$ and 0.38$\times$ of the dense layer, with 0.30$\times$ and 0.58$\times$ its LUTs, and at
+1:8 the 4-bit weights move to distributed memory as well, for 14\% more LUTs than with full indices. At 4
+bits the shorter index lowers the maximum frequency to 293--320~MHz, still about that of the dense layer.
+The ratios hold for larger layers with the same number of multipliers (256$\times$256 at 256 and
+1024$\times$256 at 1024 cycles per vector): with short indices a 1:4 layer uses 0.31--0.39$\times$ (2 bit)
+and 0.58--0.94$\times$ (4 bit) of the dense LUTs and 0.38--0.53$\times$ of its block RAMs, a 1:8 layer
+0.16--0.48$\times$ and 0.23--0.34$\times$. The exception is the 4-bit 1:4 layer with 1024 inputs: its
+activation memory, 128 input words per lane, takes 2.3k LUTs of distributed RAM, which offsets the 1.2k
+LUTs of logic it saves; it still frees all 64 DSPs and 61\% of the block RAMs.
+Because every lane carries the same work, the
+unit keeps the 64 cycles per vector of the dense layer exactly, and with fewer multipliers it closes timing
+at 348--519~MHz instead of 234--300~MHz. The same unit fed with unstructured masks needs about 90\%
+sparsity for comparable savings, since the busiest lane sets the number of beats.
+
+LUTsp-MVAU serves the other end of the throughput range. It processes one vector per cycle, 64 times the
+throughput of the folded variants, and uses neither block RAMs nor DSPs. At 90\% sparsity this costs
+1.3$\times$ and 2.1$\times$ the LUTs of the folded dense layer, and at 95\% it costs 0.61$\times$ and
+0.96$\times$. LUTsp is therefore selected when the required throughput leaves the layer little folding
+anyway, or when its sparsity is very high, which is the trade-off Algorithm~\ref{alg:select} evaluates per
+layer. On the points of Table~\ref{tab:unit}, the estimated costs used by the selection are within $-14\%$
+to $+11\%$ of the implemented results, except for small weight memories that Vivado maps to distributed RAM.
+
+\subsection{Case Study 2: FPS-driven DSE}
+We compare two strategies on the 2-bit UNSW-NB15 MLP: (1) the dense flow, and (2) the proposed FlowSparse
+strategy, which jointly considers folding, N:M execution, and LUT-level sparse realisation. The model is
+the pretrained 2-bit network of the FINN cybersecurity example, which reaches 91.89\% on the test file;
+91\%, 80\%, 97\% and 61\% of the weights of its four layers are zero, without any N:M structure. For the
+folded designs we prune its first three layers to lane-aligned 1:4 and fine-tune them on the QONNX graph
+(Section~\ref{sec:training}); the output layer, with 64 weights, stays as it is. The pruned model reaches
+90.89\%, 0.9 points below the same fine-tuning without pruning (91.79\%) and 1.0 below the pretrained
+model. The results are summarised in Table~\ref{tab:fps} and illustrated in Fig.~\ref{fig:unswfps}.
+
+\begin{table*}[!t]
+\caption{Comparison between the dense flow and the proposed strategy on the 2-bit UNSW-NB15 MLP under
+different targeted throughput constraints (ZCU104, 5\,ns clock target).}
+\label{tab:fps}
+\centering
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllrrrrrrl}
+\toprule
+\textbf{Target FPS} & \textbf{Strategy} & \textbf{Modes of the four layers} & \textbf{II (cycles)} & \textbf{LUTs} & \textbf{FFs} & \textbf{BRAM$^{a}$} & \textbf{Fmax (MHz)} & \textbf{Throughput (FPS)} & \textbf{Power (W)$^{b}$} & \textbf{Design time} \\
+\midrule
+\multirow{2}{*}{10,000} & Dense & D, D, D, D & 19,205 & 1,922 & 1,905 & 12 & 280 & 14,589 & 0.6 & -- \\
+ & \textbf{Prop.} & N:M $\times 3$, LUTsp$^{c}$ & 978 & \textbf{807} & \textbf{1,062} & \textbf{3} & 613 & 626,529 & 0.6 & -- \\
+\midrule
+\multirow{2}{*}{100,000} & Dense & D, D, D, D & 1,925 & 1,670 & 2,317 & 7 & 326 & 169,267 & 0.6 & -- \\
+ & \textbf{Prop.} & N:M $\times 3$, LUTsp$^{c}$ & 978 & \textbf{807} & \textbf{1,062} & \textbf{3} & 613 & 626,529 & 0.6 & -- \\
+\midrule
+\multirow{2}{*}{1,000,000} & Dense & D, D, D, D & 133 & 5,305 & 6,382 & 22 & 278 & 2,088,555 & 0.9 & -- \\
+ & \textbf{Prop.} & N:M $\times 3$, LUTsp$^{c}$ & 120 & \textbf{1,767} & \textbf{2,601} & \textbf{10} & 508 & 4,232,267 & \textbf{0.7} & -- \\
+\midrule
+\multirow{2}{*}{5,000,000} & Dense & D, D, D, D & 37 & 16,781 & 19,078 & 72 & 246 & 6,656,903 & 1.6 & 44min44s \\
+ & \textbf{Prop.} & LUTsp $\times 4$ & 32 & \textbf{9,100} & \textbf{8,721} & \textbf{0} & 266 & 8,320,021 & \textbf{0.9} & \textbf{25min24s} \\
+\midrule
+\multirow{4}{*}{Maximum} & FINN \cite{blott2018finnr}$^{d}$ & embedded weights & 1 & 16,131 & -- & 0 & 518 & 518\,M & -- & 10h20min49s \\
+ & \textbf{Prop.} & fused, synthesised & 1 & \textbf{4,372} & \textbf{586} & 0 & 292 & 292\,M & 0.9 & 2min$^{e}$ \\
+ & \textbf{Prop.} & fused, DA & 1 & 5,280 & 3,272 & 0 & 363 & 363\,M & 0.9 & 2min$^{e}$ \\
+ & \textbf{Prop.} & fused, DA, 2\,ns target & 1 & 5,631 & 6,480 & 0 & \textbf{546} & \textbf{546\,M} & 1.2 & 2min$^{e}$ \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{0.97\textwidth}
+\vspace{2pt}
+\footnotesize
+$^{a}$ In 18\,Kb block RAMs. $^{b}$ Total on-chip power estimated by Vivado after place and route.
+Throughput is Fmax divided by the interval of the RTL simulation.
+$^{c}$ Lane-aligned 1:4 model, first three layers pruned and fine-tuned (90.89\% instead of 91.89\%); all
+other rows use the pretrained model.
+$^{d}$ Fully unrolled FINN design at its 1,000,000,000 FPS target, measured for the previous version of
+this work. $^{e}$ Adder-graph generation plus place and route of the fused network; not a full build of the
+flow. \draftnote{Design times of the 10k to 1M rows are pending: these builds include RTL verification and
+ran next to other builds; they will be timed alone, as the 5M rows were.}
+\end{minipage}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_unsw_fps.pdf}
+\caption{FPS-oriented DSE on the UNSW-NB15 MLP: LUT usage against throughput. Arrows connect the dense and
+the proposed design of the same target; the 10k and 100k targets give the same proposed design.}
+\label{fig:unswfps}
+\end{figure}
+
+At the 10k, 100k and 1M~FPS targets the layers are folded. The proposed flow maps the first three layers
+to the N:M-MVAU and unrolls the output layer into LUTsp, whose adder graph the solver estimates to be cheaper than any folded unit.
+At 10k and 100k~FPS the flow returns the same design: its sparse layers are already at their cheapest
+folding, which exceeds both targets, while the dense flow folds further. Against the dense designs it needs
+52--58\% fewer LUTs, 44--54\% fewer flip-flops and 3 instead of 7--12 block RAMs, and it closes timing at
+613~MHz instead of 280--326~MHz. At 1M~FPS it needs 1,767 LUTs against 5,305 ($-67\%$), 59\% fewer
+flip-flops and 10 instead of 22 block RAMs, and its throughput of 4.2M~FPS is twice that of the dense design.
+With the output layer left dense the design takes 1,761 LUTs at 410~MHz, so the N:M layers carry the
+saving. At the 5M~FPS target the layers would need little folding, and LUTsp takes over: all four layers of the pretrained model are unrolled, the design needs 46\% fewer LUTs and
+54\% fewer flip-flops than the dense one, no block RAM, and five fewer cycles per frame. At the highest
+throughput, where the network produces one result per clock cycle, the unrolled layers are fused into one
+graph. On the pretrained model this takes 4.4k to 5.6k LUTs at 292 to 546~MHz, against 16.1k LUTs for the
+fully unrolled FINN design, with a latency of 30 to 40~ns. For the same target throughput, the proposed
+strategy therefore outperforms the dense design in LUT utilisation, and it does so with a different mode
+in each regime.
+
+For design time, we measure the end-to-end accelerator generation time, from ONNX model import to the
+placed and routed stitched design. At the 5M~FPS target the proposed design is generated in 25 minutes
+against 45 minutes for the dense one, because unrolled adder-graph layers need no high-level synthesis.
+The fused design of the maximum-throughput target is generated and placed in about two minutes, against
+more than ten hours for the fully unrolled FINN design.
+
+\subsection{Case Study 3: Layer Fusion and Arithmetic Optimisation}
+\label{sec:exp-fusion}
+In this case study we isolate the effect of fusing unrolled layers. Networks A and B are four-layer MLPs of
+the JSC size (16--64--32--32--5) with random weights and 76--88\% random sparsity, with 2-bit (A) and 4-bit
+(B) weights and activations; the third network is the pretrained 2-bit UNSW-NB15 MLP. Each is implemented
+as the unrolled chain generated by the flow, with and without the FIFOs between the nodes, and as one fused
+graph, generated either by the DA solver or as constant-weight logic left to the synthesis tool. All fused
+designs are bit-exact with their chains in RTL simulation. Table~\ref{tab:fusion} and Fig.~\ref{fig:fifo}
+summarise the results.
+
+\begin{table}[!t]
+\caption{Unrolled chain against fused graph (ZCU104, 5\,ns clock target unless noted).}
+\label{tab:fusion}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Net} & \textbf{Implementation} & \textbf{Lat.} & \textbf{Lat.} & \textbf{LUTs} & \textbf{FFs} & \textbf{Fmax} \\
+ & & \textbf{(cyc.)} & \textbf{(ns)} & & & \textbf{(MHz)} \\
+\midrule
+\multirow{4}{*}{A} & Chain, with FIFOs & 52 & 205 & 3,925 & 6,642 & 254 \\
+ & Chain, no FIFOs & 36 & 108 & 3,191 & 5,388 & 333 \\
+ & Fused, DA & \textbf{7} & 20.5 & 1,959 & \textbf{861} & 342 \\
+ & Fused, synthesised & 9 & \textbf{20.4} & \textbf{1,778} & 916 & 442 \\
+\midrule
+\multirow{4}{*}{B} & Chain, with FIFOs & 66 & 222 & 9,738 & 16,828 & 297 \\
+ & Chain, no FIFOs & 50 & 198 & 8,758 & 14,989 & 252 \\
+ & Fused, DA & 11 & 36.1 & 7,458 & 3,296 & 305 \\
+ & Fused, synthesised & \textbf{9} & \textbf{34.7} & \textbf{6,339} & \textbf{1,555} & 259 \\
+\midrule
+\multirow{4}{*}{\shortstack[l]{UNSW\\2-bit}} & Chain, DA layers$^{a}$ & -- & -- & 9,100 & 8,721 & 266 \\
+ & Fused, DA & 11 & 30.3 & 5,280 & 3,272 & 363 \\
+ & Fused, DA, 2\,ns & 22 & 40.3 & 5,631 & 6,480 & \textbf{546} \\
+ & Fused, synthesised & \textbf{10} & 34.2 & \textbf{4,372} & \textbf{586} & 292 \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{0.98\columnwidth}
+\vspace{2pt}
+\footnotesize
+$^{a}$ Built by the flow at its 5M~FPS target (initiation interval 32 cycles, latency not reported); the
+fused designs have an initiation interval of one cycle.
+\end{minipage}
+\end{table}
+
+\textit{FIFO elimination.} Removing only the FIFOs from the chain saves 16 cycles but leaves 36 and 50:
+every layer and activation remains a separate node with its own queues, and the threshold nodes of the
+activations are the slowest nodes of the chain. In network B the three threshold nodes alone take 3,003
+LUTs and 9,833 flip-flops, 31\% and 58\% of the design. Fusion removes all of this. The latency falls from
+52 to 7 cycles in A and from 66 to 11 cycles in B, i.e.\ by 87\% and 83\%, and the design needs 50\% and
+23\% fewer LUTs and 87\% and 80\% fewer flip-flops. In nanoseconds the latency falls from 205 and 222~ns to
+20 and 36~ns. Because pipeline registers are placed on the critical path of the whole graph, the latency in
+nanoseconds hardly depends on the clock target: network A takes 20.4 to 22.6~ns for targets from 5 to
+1.25~ns.
+
+\textit{Arithmetic optimisation.} On the pretrained UNSW-NB15 MLP, fusion also removes the neurons that do
+not contribute to the output, 25 to 39 of the 64 neurons per hidden layer remain, and the LUT count falls
+from 9,100 for the chain of unrolled layers to 4,372--5,631. The choice of generator depends on the
+precision of the weights. On the 2-bit networks A and UNSW-NB15 and on the random 4-bit network B, the
+synthesis tool produces 9--17\% fewer LUTs than the adder graph. On the trained 4-bit JSC networks of Case
+Study~4 the adder graph is 18--27\% smaller, and on an HGQ model with per-weight precision it is 32\%
+smaller, while the synthesised version misses the 200~MHz target. Finally, on the same HGQ model the DA
+back end of FlowSparse produces exactly the adder-graph cost of the da4ml flow, so differences between the
+two in Case Study~4 come from the models, not from the generator. We also evaluated solving every output
+separately and removing the least significant nonzero digits of weights after training; neither gave a
+consistent gain ($-3\%$ to $+7\%$, and $-4.6\%$ of cost for 0.08 points of accuracy).
+
+\subsection{Case Study 4: Small Networks End-to-End Accelerator Test}
+In this case study, we compare the post-implementation results of our FlowSparse-designed JSC accelerators
+on the ZCU104 against prior implementations. The networks are fully unrolled and fused. In
+Fig.~\ref{fig:jsc}, the five designs of this work cover 74.8\% to 76.2\% accuracy with 1.7k to 5.9k LUTs.
+They lie in the region of the HGQ and da4ml designs, about one order of magnitude in LUTs to the left of
+the classical hls4ml and FINN designs of the same accuracy.
+
+\begin{table*}[!t]
+\caption{Comparison with prior FPGA implementations on the JSC task.}
+\label{tab:jsc}
+\centering
+\footnotesize
+\begin{tabular}{lrrrrrrrr}
+\toprule
+\textbf{Implementation} & \textbf{Acc (\%)} & \textbf{Latency (cycle)} & \textbf{Latency (ns)} & \textbf{LUT $\downarrow$} & \textbf{DSP} & \textbf{FF} & \textbf{Fmax (MHz)} & \textbf{II} \\
+\midrule
+AmigoLUT-NeuraLUT \cite{weng2025amigolut} & 72.9 & 5 & 5 & 1,243 & 0 & 1,240 & 1008 & 1 \\
+HGQ \cite{sun2024hgq} & 75.0 & 4 & 20 & 1,540 & 5 & 370 & $\sim$200 & 1 \\
+\textbf{Prop.} & 74.78 & 4 & 16.5 & 1,737 & 0 & 561 & 242 & 1 \\
+da4ml \cite{sun2025da4ml} & 75.9 & 3 & 14.7 & 2,485 & 0 & 683 & 204 & 1 \\
+\textbf{Prop.} & 75.32 & 4 & 18.3 & 2,647 & 0 & 607 & 219 & 1 \\
+ReducedLUT \cite{cassidy2025reducedlut} & 72.5 & -- & -- & 2,786 & 0 & N/A & 408.5 & -- \\
+HGQ \cite{sun2024hgq} & 75.9 & 4 & 20 & 3,162 & 6 & 550 & $\sim$200 & 1 \\
+\textbf{Prop.} & 75.79 & 4 & 18.2 & 3,625 & 0 & 854 & 219 & 1 \\
+da4ml \cite{sun2025da4ml} & 76.3 & 3 & 14.8 & 4,129 & 0 & 903 & 202 & 1 \\
+\textbf{Prop.} & 75.96 & 5 & 21.0 & 4,998 & 0 & 1,216 & 238 & 1 \\
+\textbf{Prop.} & 76.20 & 5 & 23.9 & 5,905 & 0 & 1,677 & 209 & 1 \\
+NeuraLUT-Assemble \cite{andronic2025neuralutassemble} & 75.0 & 7 & 7 & 8,535 & 0 & 2,717 & 994 & 1 \\
+QKeras \cite{coelho2021automatic} & 72.3 & 11 & 55 & 9,149 & 66 & 1,781 & $\sim$200 & 1 \\
+PolyLUT-Add \cite{lou2024polylutadd} & 75.0 & 5 & 15.9 & 36,484 & 0 & 1,209 & 315 & 1 \\
+LogicNets \cite{umuroglu2020logicnets} & 71.8 & 5 & 11.7 & 37,931 & 0 & 810 & 427 & 1 \\
+QKeras \cite{coelho2021automatic} & 74.8 & 11 & 55 & 39,782 & 124 & 8,128 & $\sim$200 & 1 \\
+AmigoLUT-NeuraLUT \cite{weng2025amigolut} & 74.4 & 5 & 9.6 & 42,742 & 0 & 4,717 & 520 & 1 \\
+FINN \cite{blott2018finnr} $^{*}$ & 73.9 & 46 & 110 & 57,893 & 0 & 82,750 & 417 & 1 \\
+ReducedLUT \cite{cassidy2025reducedlut} & 74.9 & -- & -- & 58,409 & 0 & N/A & 302.8 & -- \\
+NeuraLUT \cite{andronic2024neuralut} & 75.0 & 5 & 13.6 & 92,357 & 0 & 4,885 & 368 & 1 \\
+PolyLUT \cite{andronic2025polylut} & 75.1 & 5 & 24.6 & 246,071 & 0 & 12,384 & 203 & 1 \\
+\midrule
+\multicolumn{9}{l}{\textit{HGQ models trained on our setup and generated with the da4ml flow (same data, device and constraint as Prop.)}} \\
+HGQ + da4ml flow & 74.75 & 4 & 15.9 & 1,537 & 0 & 435 & 252 & 1 \\
+HGQ + da4ml flow & 75.49 & 4 & 18.0 & 2,580 & 0 & 711 & 222 & 1 \\
+HGQ + da4ml flow & 76.00 & 4 & 20.0 & 5,134 & 0 & 1,155 & 200 & 1 \\
+HGQ + da4ml flow & 76.17 & 4 & 21.0 & 6,786 & 0 & 1,214 & 190 & 1 \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{0.86\textwidth}
+\vspace{2pt}
+\footnotesize
+$^{*}$ Fully expanded dense FINN design of the same network architecture. Results of prior work are those
+reported by their authors on their devices; the rows of this work and the last four rows are on the
+ZCU104 at a 5\,ns clock target. The published HGQ and da4ml rows use models trained with the authors'
+recipe; the last four rows use HGQ trained on our setup and the da4ml flow, i.e.\ the same training data,
+device and constraint as the rows of this work.
+\end{minipage}
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_jsc_pareto.pdf}
+\caption{Accuracy--LUT Pareto frontier on the JSC classification task.}
+\label{fig:jsc}
+\end{figure}
+
+Table~\ref{tab:jsc} further quantifies this trade-off. Compared to the dense FINN implementation, the
+proposed design at 74.78\% reduces resource usage by $33\times$ while being 0.9 points more accurate, and
+delivers $6.7\times$ lower latency. Compared to the classical hls4ml designs, the proposed design at
+75.79\% uses $11\times$ fewer LUTs than the QKeras design at 74.8\% and no DSPs, with a third of its
+latency.
+
+The closest competitors are designs whose weights are trained with HGQ and generated with hls4ml or
+da4ml. Their hardware generation is the same as ours: on the same HGQ model, our back end produces an adder
+graph of exactly the same cost as da4ml (Case Study~3). To compare the complete flows, we trained HGQ on the
+same data and generated its checkpoints with the da4ml flow on the same device and constraint (last rows of
+Table~\ref{tab:jsc}). Across the accuracy range the proposed designs need 0.82$\times$ to 1.11$\times$ the
+LUTs of these designs at equal accuracy, with latencies of 16.5--20.0~ns against 15.9--21.0~ns: the two
+flows are on par. The designs published by the authors of da4ml use fewer LUTs at the same accuracy than
+both, because their models come from a tuned training recipe; with such models our back end would produce
+the same graphs. \draftnote{Optionally retrain with the published HGQ recipe to place both on the
+published frontier.}
+
+LUT-based networks and tree-based models reach lower latency on this task, and some of them fewer LUTs at
+lower accuracy. They map each neuron directly to LUTs and excel on fully unrolled small networks, but this
+also limits the use of folding, and the low-dimensional nature of LUT-defined networks restricts training
+efficiency for deeper models. FlowSparse instead covers both the unrolled small networks and the folded
+large ones with the same flow.
+
+\subsection{Case Study 5: End-to-End Accelerator Test}
+In this case study, we assess the proposed sparsity-aware flow as a general end-to-end sparse accelerator
+design tool for accelerators of different scales: the four-layer MLP for UNSW-NB15, LeNet-5, ResNet-18,
+MobileNet-V1 and a transformer encoder. A comparison with representative prior FPGA implementations is summarised in
+Table~\ref{tab:e2e}.
+
+\begin{table*}[!t]
+\caption{Comparison of FPGA implementations across different neural network models.}
+\label{tab:e2e}
+\centering
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrlrrrrrrrr}
+\toprule
+\textbf{N.} & \textbf{Design} & \textbf{Acc (\%)} & \textbf{Platform} & \textbf{$f$ (MHz)} & \textbf{Latency} & \textbf{FPS} & \textbf{Power (W)} & \textbf{LUTs} & \textbf{FFs} & \textbf{BRAM$^{a}$} & \textbf{DSPs} \\
+\midrule
+\multirow{7}{*}{\textbf{MLP}}
+ & LogicNets \cite{umuroglu2020logicnets} & 91.30 & XCVU9P & 471 & 10.5\,ns & 471\,M & -- & 15,949 & 1,274 & 0 & 0 \\
+ & PolyLUT \cite{andronic2023polylut} & 92 & XCVU9P & 529 & 9\,ns & 529\,M & -- & 3,336 & 686 & 0 & 0 \\
+ & TreeLUT \cite{khataei2025treelut} & \textbf{92.7} & XCVU9P & \textbf{681} & \textbf{1.5\,ns} & \textbf{681\,M} & -- & 345 & 33 & 0 & 0 \\
+ & q-InfoNEAT \cite{acharya2023quantization} & \textbf{94.70} & ZCU-104 & 100 & 113\,ns & 97.1\,M & -- & 6,943 & -- & -- & -- \\
+ & \textbf{Prop.} (2-bit pretrained) & 91.89 & ZCU-104 & 546 & 40.3\,ns & 546\,M & 1.24 & 5,631 & 6,480 & 0 & 0 \\
+ & \textbf{Prop.} (HGQ) & 91.25 & ZCU-104 & 517 & 17.4\,ns & 517\,M & 0.66 & 635 & 561 & 0 & 0 \\
+ & \textbf{Prop.} (HGQ) & 90.60 & ZCU-104 & 650 & 13.9\,ns & 650\,M & 0.63 & \textbf{353} & 369 & 0 & 0 \\
+\midrule
+\multirow{3}{*}{\textbf{LeNet-5}}
+ & Rama et al. \cite{yanamala2024empowering} & \textbf{98.89} & PYNQ-Z2 & 171 & 1,565\,$\mu$s & 995 & 2.37 & 35,644 & -- & -- & -- \\
+ & FPGA-QNN \cite{tasci2025fpgaqnn} & 95.4 & PYNQ-Z1 & 100 & 1,380\,$\mu$s & 6,816 & 2.05 & 44,000 & -- & -- & -- \\
+ & \textbf{Prop.}$^{b}$ & \est{98.0--98.3} & ZCU-104 & \est{200--250} & \est{5--13\,$\mu$s} & \est{190--240\,k} & \tbd{--} & \est{7--10\,k} & \tbd{--} & \est{4--8} & 0 \\
+\midrule
+\multirow{9}{*}{\textbf{MobileNet-V1}}
+ & FPL'19 \cite{wu2019high} & 68.1 & ZU9EG & 333 & -- & 809.8 & -- & $\sim$161,944 & -- & -- & -- \\
+ & Light-OPU \cite{yu2020lightopu} & 66.7 & XC7K325T & 200 & -- & 332.6 & 8.5$^{d}$ & 173,522 & -- & -- & -- \\
+ & FPL'21 \cite{yan2021fpga} & 70.8 & XC7V690T & 150 & -- & 302.3 & 11.35$^{d}$ & 308,449 & -- & -- & -- \\
+ & Mix \& Match \cite{chang2021mix} & 65.6 & XC7Z045 & 100 & -- & 549.3 & -- & 145,049 & -- & -- & -- \\
+ & FILM-QNN \cite{sun2022filmqnn} & 65.7 & ZU9EG & 150 & -- & 537.9 & 12.9 & 180,100 & -- & -- & -- \\
+ & Liu et al. \cite{liu2024efficient} & 69.3 & XC7V690T & 150 & 3.73\,ms & 267.8 & 11.24 & 308,449 & -- & -- & -- \\
+ & LUTMUL \cite{xie2025lutmul} & \textbf{70.95} & Alveo U280 & 333 & -- & 1,627.0 & 42.12 & 529,242 & -- & -- & -- \\
+ & FINN+ dense, RTL MVAU$^{f}$ & \MdAcc & Alveo U55C$^{e}$ & \MdF & \MdLat & \MdFps & \MdPow & \MdLut & \MdFf & \MdBram & \MdDsp \\
+ & \textbf{Prop.}, lane-aligned 1:4$^{c}$ & \MsAcc & Alveo U55C$^{e}$ & \MsF & \textbf{\MsLat} & \MsFps & \MsPow & \MsLut & \MsFf & \MsBram & \MsDsp \\
+\midrule
+\multirow{3}{*}{\textbf{ResNet-18}}
+ & FINN+ dense, HLS MVAU$^{f}$ & \RhAcc & Alveo U55C$^{e}$ & \RhF & \RhLat & \RhFps & \RhPow & \RhLut & \RhFf & \RhBram & \RhDsp \\
+ & FINN+ dense, RTL MVAU$^{f}$ & \RdAcc & Alveo U55C$^{e}$ & \RdF & \RdLat & \RdFps & \RdPow & \RdLut & \RdFf & \RdBram & \RdDsp \\
+ & \textbf{Prop.}, lane-aligned 1:4 & \RsAcc & Alveo U55C$^{e}$ & \RsF & \textbf{\RsLat} & \textbf{\RsFps} & \textbf{\RsPow} & \RsLut & \RsFf & \RsBram & \RsDsp \\
+\midrule
+\multirow{2}{*}{\textbf{Transformer}}
+ & FINN+ dense & \TdAcc & \TPlat & \TdF & \TdLat & \TdFps & \TdPow & \TdLut & \TdFf & \TdBram & \TdDsp \\
+ & \textbf{Prop.}, lane-aligned 1:4$^{h}$ & \TsAcc & \TPlat & \TsF & \TsLat & \TsFps & \TsPow & \TsLut & \TsFf & \TsBram & \TsDsp \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{0.97\textwidth}
+\vspace{2pt}
+\footnotesize
+$^{a}$ In 18\,Kb block RAMs. The U55C designs use in addition 30 (MobileNet-V1) and 69, 69 and 68
+(ResNet-18) and the transformer designs 1 UltraRAM each, all in the deepest FIFOs. $^{b}$ Not built as a whole: the two unrolled convolution kernels are
+implemented (Fig.~\ref{fig:lenet}), the folded dense layers and the remaining pipeline are estimated.
+$^{c}$ Pattern applied to the pretrained model without retraining, the
+accuracy of the retrained model is pending. $^{d}$ Measured system or board power as reported by the authors; the power of this work is
+the total on-chip power estimated by Vivado after place and route, at the clock target; the
+static power of the ZCU104 alone is 0.59\,W. $^{e}$ Built for a target of 500~FPS (U55C) or 97.6k~FPS (ZCU104, transformer);
+$f$ is the maximum frequency after place and route at a 5\,ns constraint, and FPS and latency are the frame
+interval and the first-frame latency in clock cycles from the RTL simulation of the whole design, divided by $f$.
+$^{f}$ Matrix unit of FINN+: HLS with the multipliers in LUTs, the default for 3-bit layers; RTL with the
+multipliers in DSPs, the default from 4 bits and forced for the second ResNet-18 row. $^{g}$ Fine-tuned for
+30 epochs at the level of its QONNX graph; the dense model fine-tuned in the same way reaches 74.34\%,
+without fine-tuning the pattern leaves 4.9\%. $^{h}$ Fine-tuned for 40 epochs with distillation from the dense
+model; the dense model fine-tuned in the same way reaches 70.37\%, without fine-tuning the pattern leaves 10.7\%.
+Values in \est{blue} are estimates of the flow, not post-implementation results; \tbd{red} marks
+values that are not available yet. Results of prior work are those reported by their authors.
+\end{minipage}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_unsw_pareto.pdf}
+\caption{UNSW-NB15: accuracy and latency against LUT usage. Large filled stars are the designs of this
+work that are not dominated; small ones are the other implemented checkpoints of the four trainings.}
+\label{fig:unsw}
+\end{figure*}
+
+\textit{MLP.} For UNSW-NB15 we trained the MLP four times with HGQ (three seeds of 593--64--64--64--1 and
+one 593--32--32--32--1) and implemented 16 checkpoints from the validation fronts. In the cost range of
+330 to 2,000 LUTs the test accuracy of the 14 checkpoints that are not over-compressed lies between
+90.41\% and 91.25\%, with a median of 90.66\%, and does not depend on the cost, so the cheapest designs
+are the ones to choose (Fig.~\ref{fig:unsw}). With a deeper pipeline they reach 517 to 650~MHz with 353 to
+635 LUTs and 14 to 17~ns latency. Against the fused design of the 2-bit pretrained model this is
+$9\times$ to $16\times$ fewer LUTs and less than half the latency, for 0.6 to 1.3 points of accuracy.
+Compared with the LUT-based networks, the designs use $5\times$ to $45\times$ fewer LUTs than PolyLUT
+\cite{andronic2023polylut} and LogicNets \cite{umuroglu2020logicnets} at 0.1 to 1.4 points lower accuracy;
+the tree-based TreeLUT \cite{khataei2025treelut} remains ahead in every metric, and q-InfoNEAT
+\cite{acharya2023quantization} in accuracy.
+\draftnote{The 91.25\% design is the best of the 14 checkpoints; the median is the safer number to quote.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_lenet_conv.pdf}
+\caption{LeNet-5: accuracy of the HGQ-trained network against the LUTs of its two unrolled convolution
+kernels.}
+\label{fig:lenet}
+\end{figure}
+
+\textit{LeNet-5.} LeNet-5 shows why the modes have to be mixed and why the training cost has to follow
+them. The network receives one pixel per cycle, so the two convolutions are unrolled and the three dense
+layers, which hold 96\% of the weights but are used once per frame, are folded. Unrolling everything is not
+an option: an HGQ model compressed until 98.4\% accuracy still needs an adder graph of cost 74k for the
+whole network, 56k of it for the first dense layer. With the default cost of HGQ, in which every layer
+counts once, the pressure falls on the dense layers and the convolution kernels stay dense (11.9k LUTs at
+98.7\%). Weighting the convolutions 50 times and training for 1,500 epochs brings the two kernels down to
+2.7k LUTs at 98.0\% and 3.8k at 98.3\% (Fig.~\ref{fig:lenet}). The dense layers cannot use the per-weight
+precision of HGQ once they are folded: stored at one width per layer they would take about 30 block RAMs,
+against 4 to 8 for a lane-aligned 1:8 pattern at 4 bits. The complete accelerator is therefore estimated
+at 7k to 10k LUTs and 4 to 8 block RAMs.
+\draftnote{The mixed training (HGQ convolutions, N:M dense layers) and the build of the whole LeNet-5 are
+not done; the row in Table~\ref{tab:e2e} is an estimate.}
+
+\input{text_large}

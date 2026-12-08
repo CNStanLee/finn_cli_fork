@@ -1,0 +1,83 @@
+% FlowSparse, revised draft (v2, 2026-12-04).
+% Same template as CODES26.pdf: IEEEtran journal mode, margin line numbers, algorithm2e.
+% Sections I-III keep the text of the previous draft; changes there are limited to the claims that
+% depend on the experiments. Section IV is rewritten with the results of the current framework.
+% Everything that is not a post-implementation measurement is marked with \est{} or \tbd{}.
+\documentclass[journal]{IEEEtran}
+
+% Times text with Computer Modern math, as the previous draft (pdfLaTeX: NimbusRomNo9L + CM). The T1 encoding also
+% makes XeTeX-based engines (tectonic) use the same Type 1 fonts instead of falling back to Latin Modern.
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage[switch]{lineno}
+\usepackage{ulem} % as in the previous draft: emphasised venue names in the references are underlined
+
+\graphicspath{{fig/}}
+
+% draft marks
+\newcommand{\tbd}[1]{\textcolor{red}{#1}}            % not available yet
+\newcommand{\est}[1]{\textcolor{blue}{#1}}           % estimate of the flow, not a post-implementation result
+\newcommand{\draftnote}[1]{\textcolor{red}{[#1]}}    % note to the authors, to be removed
+
+\SetKwInput{KwInput}{Input}
+\SetKwInput{KwOutput}{Output}
+
+\begin{document}
+
+\title{FlowSparse: Hybrid Unstructured Sparsity for Dataflow Quantised Deep Learning Accelerators}
+
+\author{Anonymous Author(s)}
+
+\maketitle
+\linenumbers
+
+\begin{abstract}
+Field-programmable gate arrays (FPGAs) are an attractive platform for deploying quantised neural networks
+(QNNs) at the edge, particularly for low-latency applications with tight energy budgets. However, as the
+complexity of models rises, highly quantised dataflow designs continue to exceed the compute and memory
+budgets on low to medium-scale FPGAs. Fine-grained pruning can substantially reduce model size while
+preserving accuracy, but the resulting sparsity remains difficult to exploit efficiently in hardware. In
+particular, end-to-end accelerator toolflows for folded, pipelined dataflow architectures still lack native
+support for it, and fully unrolled dataflow designs lose most of their latency in the FIFOs and handshakes
+between layers. In this work, we present FlowSparse to bridge this gap, an end-to-end framework that
+exposes hardware-usable sparsity for quantised dataflow accelerators. Starting from a pruned QONNX model,
+the proposed toolchain analyses the sparsity at the intermediate representation (IR) level and selects,
+per layer and under a throughput target, between a dense unit, an N:M-sparse folded unit and an unrolled
+adder graph. Folded layers are pruned with an N:M pattern aligned with the SIMD lanes of the unit, which
+keeps every lane busy and shortens the stored indices to the position inside a group. Unrolled layers keep
+unstructured sparsity, are generated as distributed-arithmetic adder graphs, and adjacent ones are fused
+into a single pipelined graph, which eliminates the FIFOs between them and enables cross-layer arithmetic
+optimisation. A 1:4 lane-aligned pattern uses 0.30--0.58$\times$ the LUTs and 0.38--0.53$\times$ the block
+RAMs of a dense layer with 256 inputs at the same throughput. Choosing the mode of each layer at the
+throughput target, the flow builds a 2-bit intrusion-detection MLP with 0.33--0.54$\times$ the LUTs of the
+dense flow from $10^4$ to $5 \times 10^6$~FPS. Fusion cuts the latency of unrolled MLPs from 52--66 to 7--11
+cycles. On jet-substructure classification the generated accelerators reach 74.8--76.2\% accuracy with
+1.7k--5.9k LUTs and 16--24\,ns latency, on par with HGQ and da4ml designs obtained under the same
+conditions, and on UNSW-NB15 they reach 90.6--91.3\% with 0.33k--0.61k LUTs and 12--17\,ns. Built
+through the complete flow, ResNet-18 and MobileNet-V1 for an Alveo U55C and a transformer encoder for a
+ZCU104, with a 1:4 pattern, use 15--22\% fewer LUTs, 42--59\% fewer block RAMs and 85--96\% fewer DSPs than
+the dense designs with the same matrix unit, at 33--47\% less power; fine-tuned to the pattern, ResNet-18 stays within 0.9 points of a
+dense model trained in the same way, and the transformer within 3.6 points.
+\draftnote{Accuracy of the N:M-trained MobileNet-V1 is pending.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+Accelerator, Unstructured Sparsity, Model Compression, Machine Learning, Field Programmable Gate Arrays,
+Quantised Neural Nets
+\end{IEEEkeywords}
+
+\input{sec1_intro}
+\input{sec2_background}
+\input{sec3_method}
+\input{sec4_experiments}
+\input{sec5_conclusion}
+\input{refs}
+
+\end{document}

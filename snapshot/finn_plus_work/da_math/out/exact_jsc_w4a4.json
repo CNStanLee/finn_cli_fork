@@ -1,0 +1,106 @@
+{
+ "model": "../latency/jsc_w4a4_int.onnx",
+ "layers": [
+  {
+   "layer": 0,
+   "shape": [
+    16,
+    64
+   ],
+   "shift_mode": false,
+   "nonzero": [
+    220,
+    220
+   ],
+   "digits": [
+    334,
+    325
+   ],
+   "milp_calls": 1690,
+   "seconds": 127.2
+  },
+  {
+   "layer": 1,
+   "shape": [
+    64,
+    32
+   ],
+   "shift_mode": false,
+   "nonzero": [
+    484,
+    484
+   ],
+   "digits": [
+    735,
+    735
+   ],
+   "milp_calls": 2408,
+   "seconds": 129.1
+  },
+  {
+   "layer": 2,
+   "shape": [
+    32,
+    32
+   ],
+   "shift_mode": false,
+   "nonzero": [
+    242,
+    228
+   ],
+   "digits": [
+    361,
+    339
+   ],
+   "milp_calls": 1290,
+   "seconds": 75.4
+  }
+ ],
+ "random_check": {
+  "inputs": 200000,
+  "identical": true
+ },
+ "matmul_cost": [
+  [
+   935.0,
+   937.0
+  ],
+  [
+   2441.0,
+   2441.0
+  ],
+  [
+   1198.0,
+   1122.0
+  ],
+  [
+   195.0,
+   195.0
+  ]
+ ],
+ "fused": {
+  "before": {
+   "da_cost": 4928.55,
+   "da_adders": 1820,
+   "da_depth": 30.73046875,
+   "da_ops": 6442,
+   "act_modes": [
+    "compare",
+    "compare",
+    "compare"
+   ]
+  },
+  "after": {
+   "da_cost": 4924.1,
+   "da_adders": 1761,
+   "da_depth": 31.560546875,
+   "da_ops": 6282,
+   "act_modes": [
+    "compare",
+    "compare",
+    "compare"
+   ]
+  }
+ },
+ "seconds": 393.4
+}

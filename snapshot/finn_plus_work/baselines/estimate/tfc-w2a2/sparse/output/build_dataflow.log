@@ -1,0 +1,34 @@
+[2026-12-03 04:07:45,331]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/baselines/estimate_v3/tfc-w2a2/sparse/FINN_TMP
+[2026-12-03 04:07:45,332]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/baselines/estimate_v3/tfc-w2a2/sparse/output
+[2026-12-03 04:07:45,332]INFO:Build log is at /mnt/data6/finn_plus_work/baselines/estimate_v3/tfc-w2a2/sparse/output/build_dataflow.log
+[2026-12-03 04:07:45,332]INFO:Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/bnn-pynq/tfc-w2a2_qonnx.onnx
+[2026-12-03 04:07:45,333]INFO:Running step: add_preproc_divide_by_255 [1/13]
+[2026-12-03 04:07:45,334]INFO:Running step: add_postproc_top1 [2/13]
+[2026-12-03 04:07:45,336]INFO:Running step: step_qonnx_to_finn [3/13]
+[2026-12-03 04:07:45,376]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:151: UserWarning: Assuming 4D input is NCHW
+  warnings.warn("Assuming 4D input is NCHW")
+
+[2026-12-03 04:07:45,393]INFO:Running step: step_tidy_up [4/13]
+[2026-12-03 04:07:45,406]INFO:Running step: step_streamline [5/13]
+[2026-12-03 04:07:45,880]INFO:Running step: step_convert_to_hw [6/13]
+[2026-12-03 04:07:45,880]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-03 04:07:45,880]INFO:Converting threshold layers (standalone)...
+[2026-12-03 04:07:45,881]INFO:Converting quantized matmul layers...
+[2026-12-03 04:07:45,883]INFO:Converting label select layers...
+[2026-12-03 04:07:45,885]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-03 04:07:45,890]INFO:Running step: step_minimize_bit_width_initial [7/13]
+[2026-12-03 04:07:45,892]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT10
+[2026-12-03 04:07:45,893]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT8
+[2026-12-03 04:07:45,895]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT8
+[2026-12-03 04:07:45,908]INFO:Running step: step_create_dataflow_partition [8/13]
+[2026-12-03 04:07:45,911]INFO:Running step: step_specialize_layers [9/13]
+[2026-12-03 04:07:45,913]INFO:Running step: step_target_fps_parallelization [10/13]
+[2026-12-03 04:07:45,933]INFO:MVAU_hls_0: keeping the MVAU_hls (PE=1, SIMD=28 with 1792 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:07:45,934]INFO:MVAU_hls_1: keeping the MVAU_hls (PE=1, SIMD=4 with 1024 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:07:45,935]INFO:MVAU_hls_2: keeping the MVAU_hls (PE=1, SIMD=4 with 1024 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:07:45,936]INFO:MVAU_hls_3: keeping the MVAU_hls (PE=1, SIMD=1 with 640 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-03 04:07:45,938]INFO:Running step: step_apply_folding_config [11/13]
+[2026-12-03 04:07:45,938]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-03 04:07:45,939]INFO:Running step: step_minimize_bit_width [12/13]
+[2026-12-03 04:07:45,956]INFO:Running step: step_generate_estimate_reports [13/13]
+[2026-12-03 04:07:45,975]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
