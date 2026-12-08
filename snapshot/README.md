@@ -12,4 +12,7 @@ Left out: FINN build trees (`FINN_TMP`, `intermediate_models`, `stitched_ip`, Vi
 datasets, Python environments, the cloned `finn-transformers` and `radioml-transformer` repositories, logs above 300 KB
 and any file above 1 MB.
 
+The Claude Code skill `skills/flowsparse-runbook/` (copy it or link it into `~/.claude/skills/`) explains where the raw
+results are and how to analyse them; `skills/flowsparse-runbook/scripts/collect_results.py` puts all builds in one table.
+
 The code is on the feature, fix and run branches of this fork; `run/paper-*` are the merge branches the paper builds ran from.
