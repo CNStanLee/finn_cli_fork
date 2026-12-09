@@ -1,0 +1,42 @@
+STATUS: Starting FINN build with config build_da.yaml and model model_int.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/jsc_chain/u4_a4_s95_i7/tmp_da
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/prj/finn_cli_fork/src/finn/interface/external_dependencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+WARNING: Skipping dependency updates! (Outdated dependencies: )
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/jsc_chain/u4_a4_s95_i7/out_da
+──────── Running FINN with config build_da.yaml on model model_int.onnx ────────
+[2026-12-09 02:20:03] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/jsc_chain/u4_a4_s95_i7/tmp_da
+[2026-12-09 02:20:03] Final outputs will be generated in /mnt/data6/finn_plus_work/jsc_chain/u4_a4_s95_i7/out_da
+[2026-12-09 02:20:03] Build log is at /mnt/data6/finn_plus_work/jsc_chain/u4_a4_s95_i7/out_da/build_dataflow.log
+[2026-12-09 02:20:03] Building dataflow accelerator from /mnt/data6/finn_plus_work/jsc_chain/u4_a4_s95_i7/model_int.onnx
+[2026-12-09 02:20:03] Running step: step_convert_to_hw [1/12]
+[2026-12-09 02:20:03] Converting high-bitwidth quantization as requant...
+[2026-12-09 02:20:03] Converting threshold layers (standalone)...
+[2026-12-09 02:20:03] Converting quantized matmul layers...
+[2026-12-09 02:20:03] Converting elementwise binary operations...
+[2026-12-09 02:20:03] Checking for graph forks (duplicate streams)...
+[2026-12-09 02:20:03] Running step: step_minimize_bit_width_initial [2/12]
+[2026-12-09 02:20:03] Running step: step_create_dataflow_partition [3/12]
+[2026-12-09 02:20:03] Running step: step_specialize_layers [4/12]
+[2026-12-09 02:20:03] Running step: step_target_fps_parallelization [5/12]
+[2026-12-09 02:20:03] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-09 02:20:03] Running step: step_apply_folding_config [6/12]
+[2026-12-09 02:20:03] Running step: step_minimize_bit_width [7/12]
+[2026-12-09 02:20:03] Running step: step_transpose_decomposition [8/12]
+[2026-12-09 02:20:03] Running step: step_generate_estimate_reports [9/12]
+[2026-12-09 02:20:03] Running step: step_assign_ddr_weight_offsets [10/12]
+[2026-12-09 02:20:03] Running step: step_generate_hardware [11/12]
+[2026-12-09 02:20:40] Running step: step_create_stitched_ip [12/12]

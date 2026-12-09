@@ -1,7 +1,7 @@
 """Hardware for an HGQ checkpoint: trace with alkaid, pipeline, RTL simulation on test vectors,
 place and route at 200 MHz.
 
-usage: hgq_hw2.py CKPT.keras OUTDIR [--data jsc|unsw] [--variant da4ml|finn] [--stages N] [--period NS] [--cost] [--nosyn]
+usage: hgq_hw2.py CKPT.keras OUTDIR [--data jsc|unsw] [--variant da4ml|finn] [--stages N | --cutoff X] [--period NS] [--cost] [--nosyn]
   unsw: 593 one-bit inputs (declared as such to the tracer), one output, accuracy by the sign of the output
   stock: the solver defaults of the library (what da4ml does with the model)
   finn:  the options and passes of FINN+'s DA core (hard_dc=2, all decompositions, ternary adders)
@@ -60,8 +60,11 @@ info = dict(ckpt=Path(ck).name, data=data, variant=variant, accuracy=acc, matche
             depth=float(comb.latency[1]), ops=len(comb.ops))
 out.mkdir(parents=True, exist_ok=True)
 if "--cost" not in args:
-    stages = int(opt("--stages", "3"))
-    fsm = ak["to_pipeline"](comb, n_stages=stages, verbose=False)
+    if "--cutoff" in args:  # per-stage adder delay budget, as da4ml and FINN+'s DA core derive it from the clock
+        fsm = ak["to_pipeline"](comb, latency_cutoff=float(opt("--cutoff")), verbose=False)
+    else:
+        stages = int(opt("--stages", "3"))
+        fsm = ak["to_pipeline"](comb, n_stages=stages, verbose=False)
     codes = ak["fsm_logic_gen"](fsm, "fused", print_latency=False)
     codes["fused_wrapper"] = ak["generate_io_wrapper"](fsm, "fused")
     src = Path(dc._primitive_source_dir())

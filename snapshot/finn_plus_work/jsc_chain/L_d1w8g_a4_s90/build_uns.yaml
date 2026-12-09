@@ -1,0 +1,28 @@
+fpga_part: xczu7ev-ffvc1156-2-e
+synth_clk_period_ns: 5.0
+mvau_wwidth_max: 100000
+standalone_thresholds: true
+auto_fifo_strategy: force_minimal_fifos
+save_intermediate_models: true
+verify_steps:
+- stitched_ip_rtlsim
+verify_input_npy: input.npy
+verify_expected_output_npy: expected_output.npy
+generate_outputs:
+- estimate_reports
+- stitched_ip
+steps:
+- step_convert_to_hw
+- step_minimize_bit_width_initial
+- step_create_dataflow_partition
+- step_specialize_layers
+- step_apply_folding_config
+- step_minimize_bit_width
+- step_transpose_decomposition
+- step_generate_estimate_reports
+- step_assign_ddr_weight_offsets
+- step_generate_hardware
+- step_create_stitched_ip
+output_dir: out_uns
+specialize_layers_config_file: /mnt/data6/finn_plus_work/jsc_chain/specialize_hls.json
+folding_config_file: folding_uns.json

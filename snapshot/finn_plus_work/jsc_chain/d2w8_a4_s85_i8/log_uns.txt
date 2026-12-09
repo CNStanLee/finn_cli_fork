@@ -1,0 +1,38 @@
+STATUS: Starting FINN build with config build_uns.yaml and model model_int.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/jsc_chain/d2w8_a4_s85_i8/tmp_uns
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/prj/finn_cli_fork/src/finn/interface/external_dependencies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+WARNING: Skipping dependency updates! (Outdated dependencies: )
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/jsc_chain/d2w8_a4_s85_i8/out_uns
+─────── Running FINN with config build_uns.yaml on model model_int.onnx ────────
+[2026-12-09 02:50:28] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/jsc_chain/d2w8_a4_s85_i8/tmp_uns
+[2026-12-09 02:50:28] Final outputs will be generated in /mnt/data6/finn_plus_work/jsc_chain/d2w8_a4_s85_i8/out_uns
+[2026-12-09 02:50:28] Build log is at /mnt/data6/finn_plus_work/jsc_chain/d2w8_a4_s85_i8/out_uns/build_dataflow.log
+[2026-12-09 02:50:28] Building dataflow accelerator from /mnt/data6/finn_plus_work/jsc_chain/d2w8_a4_s85_i8/model_int.onnx
+[2026-12-09 02:50:28] Running step: step_convert_to_hw [1/11]
+[2026-12-09 02:50:28] Converting high-bitwidth quantization as requant...
+[2026-12-09 02:50:28] Converting threshold layers (standalone)...
+[2026-12-09 02:50:28] Converting quantized matmul layers...
+[2026-12-09 02:50:28] Converting elementwise binary operations...
+[2026-12-09 02:50:28] Checking for graph forks (duplicate streams)...
+[2026-12-09 02:50:28] Running step: step_minimize_bit_width_initial [2/11]
+[2026-12-09 02:50:28] Running step: step_create_dataflow_partition [3/11]
+[2026-12-09 02:50:28] Running step: step_specialize_layers [4/11]
+[2026-12-09 02:50:28] Running step: step_apply_folding_config [5/11]
+[2026-12-09 02:50:28] Running step: step_minimize_bit_width [6/11]
+[2026-12-09 02:50:28] Running step: step_transpose_decomposition [7/11]
+[2026-12-09 02:50:28] Running step: step_generate_estimate_reports [8/11]
+[2026-12-09 02:50:28] Running step: step_assign_ddr_weight_offsets [9/11]
+[2026-12-09 02:50:28] Running step: step_generate_hardware [10/11]
+[2026-12-09 02:52:34] Running step: step_create_stitched_ip [11/11]
