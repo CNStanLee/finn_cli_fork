@@ -1,0 +1,36 @@
+simulation 1: /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_finn/funcheck/rtl_paced2304.txt (2 passes of the 4 frames; SIM_MESSAGES errors=208 warnings=0)
+  every pass equals pass 1 (the frames do not influence each other): True
+  first input beat accepted at cycle 0; first output beat at cycle 5986 (latency 5986 cycles); frame starts (input) [0, 2304, 4608, 6912, 9216, 11520, 13824, 16128]; frame ends (first output beat) [5986, 8292, 10596, 12900, 15204, 17508, 19812, 22116]
+  frame 0: last output beat at cycle 7090 (first input beat to last output beat 7090 cycles); output beat spacing in frame 0 [48]
+  output interval of frames 5..8 (steady state): [2304, 2304, 2304] cycles
+  frame 0 (label 11): simulation [-128, -128, -128, -128, -128, -128, -128, -128, -128, -94, 36, 63, -128, -31, -120, -23, -108, -128, -128, -128, -128, -128, -128, -128]
+           Python model        [-128, -128, -128, -128, -128, -128, -128, -128, -128, -88, 39, 66, -128, -31, -120, -23, -109, -128, -128, -128, -128, -128, -128, -128]
+           equal: False; elements that differ 4 of 24, max |diff| 6 LSB; argmax simulation 11, model 11
+  frame 1 (label 4): simulation [-128, -128, -128, -63, 127, -17, -21, -27, -35, -128, -118, -128, -101, -94, -124, -117, -128, -128, -128, -91, -87, -128, -128, -128]
+           Python model        [-128, -128, -128, -60, 127, -15, -20, -25, -35, -128, -120, -128, -103, -95, -127, -119, -128, -128, -128, -91, -88, -128, -128, -128]
+           equal: False; elements that differ 10 of 24, max |diff| 3 LSB; argmax simulation 4, model 4
+  frame 2 (label 21): simulation [-128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -74, -128, -128]
+           Python model        [-128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -128, -71, -128, -128]
+           equal: False; elements that differ 1 of 24, max |diff| 3 LSB; argmax simulation 21, model 21
+  frame 3 (label 17): simulation [17, 30, 30, -120, -87, -81, -82, -80, -87, -100, -90, -93, -91, -90, -98, -89, -95, 29, 29, -128, -128, -128, -76, -87]
+           Python model        [17, 30, 29, -121, -87, -79, -80, -77, -85, -99, -87, -91, -89, -89, -96, -87, -94, 28, 28, -128, -128, -128, -73, -86]
+           equal: False; elements that differ 18 of 24, max |diff| 3 LSB; argmax simulation 1, model 1
+  recorded reference expected_dense.npy (made with the model of build_dense): [-128, -128, -128, -128, -128, -128, -128, -128, -128, -88, 39, 66, -128, -31, -120, -23, -109, -128, -128, -128, -128, -128, -128, -128]
+  frame 0 equal to the recorded reference: False
+out.mem: the 96 output beats of simulation 1 (4 frames x 24 INT8 scores)
+
+Further simulations (designs/rml_common/run_stitched_sim.sh, results in build/rml_finn/funcheck/):
+  rtl.txt              input back to back, 2 passes: MVAU_rtl_1 reports "Overflowing output queue" and sends two
+                       unknown (X) beats at cycle 2317 (first X found by a monitor on all streams of the design);
+                       the unknown values spread (MVAU_rtl_0 output X at cycle 8301), frame 3 of pass 1 is all X,
+                       and frame 0 of pass 2 differs from frame 0 of pass 1: the results depend on the history.
+  rtl_paced2304.txt    (the expected values) whole frames one every 2304 cycles, 2 passes: the overflow assertion
+                       still fires (16 times in 8 frames) but there is no unknown value and both passes are identical.
+                       This is how the board build feeds the design (designs/rml_common/rml_framebuf.sv).
+Cause (finn-rtllib of the build, worktrees/paper-rml2): mvu_vvu_axi.sv sizes its output queue for
+3 + clog2(SIMD+1) results in flight, mvu.sv's pipeline is 3 + clog2(SIMD) + 1 deep; for SIMD = 96 and 384
+(MVAU_rtl_1..6 of this build) that is one result more than the queue holds when the output is back-pressured.
+(rml_ours also overflows, in MVAU_rtl_0 with SIMD = 32, but only once its input is back-pressured; so the depth
+mismatch is not the only way to overflow this queue.)
+Gate-level: the OOC netlist used for the bitstream was not simulated against the RTL; the board check compares the
+board with the RTL simulation.

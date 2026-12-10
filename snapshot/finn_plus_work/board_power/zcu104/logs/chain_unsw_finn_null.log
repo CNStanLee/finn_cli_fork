@@ -1,0 +1,57 @@
+##### unsw_finn_null chain started 2026-12-10 02:56:47 (frequencies: 500)
+##### unsw_finn_null presim 2026-12-10 02:56:47
+negative test: expected beat 100, bit 0 flipped
+RESULT scenario=real frames=6000 cycles=6002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=2 FAIL
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/unsw_finn_null/presim/sim_*.log
+##### unsw_finn_null step presim FAILED 2026-12-10 02:56:53
+##### unsw_finn_null chain started 2026-12-10 03:19:00 (frequencies: 500)
+##### unsw_finn_null presim 2026-12-10 03:19:00
+negative test: expected beat 100, bit 0 flipped
+RESULT scenario=real frames=573 cycles=6002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/unsw_finn_null/presim/sim_*.log
+##### unsw_finn_null build 2026-12-10 03:19:06
+=== unsw_finn_null at 500 MHz (default) 2026-12-10 03:19:06
+unsw_finn_null: 500000 kHz (MMCM M=15 D=1 O=3, VCO 1500 MHz), mode 1, NULL build, 1 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/unsw_finn_null
+BUILD_RESULT unsw_finn_null, DUT clock 500000 kHz, MMCM M=15 D=1 O=3, implementation 'default' WNS=0.325 TNS=0.000 WHS=0.006 WPWS=0.710 met=1
+BUILD DONE unsw_finn_null
+=== timing met at 500 MHz (default) 2026-12-10 03:25:45
+design=unsw_finn_null
+fclk_khz=500000
+clk_dut_period_ns=2.000
+mmcm=M=15 D=1 O=3
+impl=default
+wns_ns=0.325
+tns_ns=0.000
+whs_ns=0.006
+wpws_ns=0.710
+timing_met=1
+total_lut=3784
+total_ff=2794
+total_bram_tiles=0
+total_dsp=0
+dut_lut=204
+dut_ff=36
+dut_bram_tiles=0
+dut_dsp=0
+##### unsw_finn_null netlist 2026-12-10 03:25:45
+##### unsw_finn_null sim 2026-12-10 03:26:19
+negative test: expected beat 100, bit 0 flipped
+RESULT scenario=real frames=573 cycles=6002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=500000 edges=18156 min_high_ns=1.0000 min_low_ns=0.9990 min_period_ns=1.9990 tb_errors=0 PASS
+RESULT scenario=postroute frames=573 cycles=6003 mismatches=0 first_bad_valid=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/unsw_finn_null/evidence/sim_*.log
+##### unsw_finn_null sw 2026-12-10 03:26:45
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### unsw_finn_null hosttest 2026-12-10 03:26:45
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### unsw_finn_null package 2026-12-10 03:26:50
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/unsw_finn_null: 25 files, SHA256SUMS ok
+##### unsw_finn_null dryrun 2026-12-10 03:26:50
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### unsw_finn_null all steps done 2026-12-10 03:26:50

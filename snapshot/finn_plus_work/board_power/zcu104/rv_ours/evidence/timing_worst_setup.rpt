@@ -1,0 +1,437 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date              : Thu Dec 10 03:12:35 2026
+| Host              : changhong-Dell-Pro-Max-Tower-T2-FCT2250 running 64-bit Ubuntu 22.04.5 LTS
+| Command           : report_timing -setup -max_paths 5 -nworst 1 -file /mnt/data6/finn_plus_work/board_power/zcu104/build/rv_ours/reports/timing_worst_setup.rpt
+| Design            : pwr_board_top
+| Device            : xczu7ev-ffvc1156
+| Speed File        : -2  PRODUCTION 1.30 05-15-2022
+| Temperature Grade : E
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             0.188ns  (required time - arrival time)
+  Source:                 u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+                            (rising edge-triggered cell DSP_A_B_DATA clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[0]
+                            (rising edge-triggered cell DSP_OUTPUT clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.193ns  (logic 2.179ns (99.362%)  route 0.014ns (0.638%))
+  Logic Levels:           6  (DSP_ALU=2 DSP_M_DATA=1 DSP_MULTIPLIER=1 DSP_OUTPUT=1 DSP_PREADD_DATA=1)
+  Clock Path Skew:        -0.077ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.219ns = ( 6.719 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.979ns
+    Clock Pessimism Removal (CPR):    -0.317ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      1.727ns (routing 0.832ns, distribution 0.895ns)
+  Clock Net Delay (Destination): 1.486ns (routing 0.754ns, distribution 0.732ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.727     3.979    u_dut/dut/cpu/pcpi_mul/rd0/CLK
+    DSP48E2_X0Y100       DSP_A_B_DATA                                 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48E2_X0Y100       DSP_A_B_DATA (Prop_DSP_A_B_DATA_DSP48E2_CLK_B2_DATA[17])
+                                                      0.212     4.191 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/B2_DATA[17]
+                         net (fo=1, routed)           0.000     4.191    u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA.B2_DATA<17>
+    DSP48E2_X0Y100       DSP_PREADD_DATA (Prop_DSP_PREADD_DATA_DSP48E2_B2_DATA[17]_B2B1[17])
+                                                      0.073     4.264 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA_INST/B2B1[17]
+                         net (fo=1, routed)           0.000     4.264    u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA.B2B1<17>
+    DSP48E2_X0Y100       DSP_MULTIPLIER (Prop_DSP_MULTIPLIER_DSP48E2_B2B1[17]_V[43])
+                                                      0.609     4.873 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER_INST/V[43]
+                         net (fo=1, routed)           0.000     4.873    u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER.V<43>
+    DSP48E2_X0Y100       DSP_M_DATA (Prop_DSP_M_DATA_DSP48E2_V[43]_V_DATA[43])
+                                                      0.046     4.919 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA_INST/V_DATA[43]
+                         net (fo=1, routed)           0.000     4.919    u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA.V_DATA<43>
+    DSP48E2_X0Y100       DSP_ALU (Prop_DSP_ALU_DSP48E2_V_DATA[43]_ALU_OUT[47])
+                                                      0.571     5.490 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU_INST/ALU_OUT[47]
+                         net (fo=1, routed)           0.000     5.490    u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU.ALU_OUT<47>
+    DSP48E2_X0Y100       DSP_OUTPUT (Prop_DSP_OUTPUT_DSP48E2_ALU_OUT[47]_PCOUT[47])
+                                                      0.122     5.612 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_OUTPUT_INST/PCOUT[47]
+                         net (fo=1, routed)           0.014     5.626    u_dut/dut/cpu/pcpi_mul/rd_reg/PCIN[47]
+    DSP48E2_X0Y101       DSP_ALU (Prop_DSP_ALU_DSP48E2_PCIN[47]_ALU_OUT[0])
+                                                      0.546     6.172 r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU_INST/ALU_OUT[0]
+                         net (fo=1, routed)           0.000     6.172    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU.ALU_OUT<0>
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.486     6.719    u_dut/dut/cpu/pcpi_mul/rd_reg/CLK
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/CLK
+                         clock pessimism             -0.317     6.402    
+                         clock uncertainty           -0.057     6.344    
+    DSP48E2_X0Y101       DSP_OUTPUT (Setup_DSP_OUTPUT_DSP48E2_CLK_ALU_OUT[0])
+                                                      0.015     6.359    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST
+  -------------------------------------------------------------------
+                         required time                          6.359    
+                         arrival time                          -6.172    
+  -------------------------------------------------------------------
+                         slack                                  0.188    
+
+Slack (MET) :             0.188ns  (required time - arrival time)
+  Source:                 u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+                            (rising edge-triggered cell DSP_A_B_DATA clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[10]
+                            (rising edge-triggered cell DSP_OUTPUT clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.193ns  (logic 2.179ns (99.362%)  route 0.014ns (0.638%))
+  Logic Levels:           6  (DSP_ALU=2 DSP_M_DATA=1 DSP_MULTIPLIER=1 DSP_OUTPUT=1 DSP_PREADD_DATA=1)
+  Clock Path Skew:        -0.077ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.219ns = ( 6.719 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.979ns
+    Clock Pessimism Removal (CPR):    -0.317ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      1.727ns (routing 0.832ns, distribution 0.895ns)
+  Clock Net Delay (Destination): 1.486ns (routing 0.754ns, distribution 0.732ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.727     3.979    u_dut/dut/cpu/pcpi_mul/rd0/CLK
+    DSP48E2_X0Y100       DSP_A_B_DATA                                 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48E2_X0Y100       DSP_A_B_DATA (Prop_DSP_A_B_DATA_DSP48E2_CLK_B2_DATA[17])
+                                                      0.212     4.191 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/B2_DATA[17]
+                         net (fo=1, routed)           0.000     4.191    u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA.B2_DATA<17>
+    DSP48E2_X0Y100       DSP_PREADD_DATA (Prop_DSP_PREADD_DATA_DSP48E2_B2_DATA[17]_B2B1[17])
+                                                      0.073     4.264 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA_INST/B2B1[17]
+                         net (fo=1, routed)           0.000     4.264    u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA.B2B1<17>
+    DSP48E2_X0Y100       DSP_MULTIPLIER (Prop_DSP_MULTIPLIER_DSP48E2_B2B1[17]_V[43])
+                                                      0.609     4.873 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER_INST/V[43]
+                         net (fo=1, routed)           0.000     4.873    u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER.V<43>
+    DSP48E2_X0Y100       DSP_M_DATA (Prop_DSP_M_DATA_DSP48E2_V[43]_V_DATA[43])
+                                                      0.046     4.919 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA_INST/V_DATA[43]
+                         net (fo=1, routed)           0.000     4.919    u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA.V_DATA<43>
+    DSP48E2_X0Y100       DSP_ALU (Prop_DSP_ALU_DSP48E2_V_DATA[43]_ALU_OUT[47])
+                                                      0.571     5.490 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU_INST/ALU_OUT[47]
+                         net (fo=1, routed)           0.000     5.490    u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU.ALU_OUT<47>
+    DSP48E2_X0Y100       DSP_OUTPUT (Prop_DSP_OUTPUT_DSP48E2_ALU_OUT[47]_PCOUT[47])
+                                                      0.122     5.612 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_OUTPUT_INST/PCOUT[47]
+                         net (fo=1, routed)           0.014     5.626    u_dut/dut/cpu/pcpi_mul/rd_reg/PCIN[47]
+    DSP48E2_X0Y101       DSP_ALU (Prop_DSP_ALU_DSP48E2_PCIN[47]_ALU_OUT[10])
+                                                      0.546     6.172 r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU_INST/ALU_OUT[10]
+                         net (fo=1, routed)           0.000     6.172    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU.ALU_OUT<10>
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[10]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.486     6.719    u_dut/dut/cpu/pcpi_mul/rd_reg/CLK
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/CLK
+                         clock pessimism             -0.317     6.402    
+                         clock uncertainty           -0.057     6.344    
+    DSP48E2_X0Y101       DSP_OUTPUT (Setup_DSP_OUTPUT_DSP48E2_CLK_ALU_OUT[10])
+                                                      0.015     6.359    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST
+  -------------------------------------------------------------------
+                         required time                          6.359    
+                         arrival time                          -6.172    
+  -------------------------------------------------------------------
+                         slack                                  0.188    
+
+Slack (MET) :             0.188ns  (required time - arrival time)
+  Source:                 u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+                            (rising edge-triggered cell DSP_A_B_DATA clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[11]
+                            (rising edge-triggered cell DSP_OUTPUT clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.193ns  (logic 2.179ns (99.362%)  route 0.014ns (0.638%))
+  Logic Levels:           6  (DSP_ALU=2 DSP_M_DATA=1 DSP_MULTIPLIER=1 DSP_OUTPUT=1 DSP_PREADD_DATA=1)
+  Clock Path Skew:        -0.077ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.219ns = ( 6.719 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.979ns
+    Clock Pessimism Removal (CPR):    -0.317ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      1.727ns (routing 0.832ns, distribution 0.895ns)
+  Clock Net Delay (Destination): 1.486ns (routing 0.754ns, distribution 0.732ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.727     3.979    u_dut/dut/cpu/pcpi_mul/rd0/CLK
+    DSP48E2_X0Y100       DSP_A_B_DATA                                 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48E2_X0Y100       DSP_A_B_DATA (Prop_DSP_A_B_DATA_DSP48E2_CLK_B2_DATA[17])
+                                                      0.212     4.191 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/B2_DATA[17]
+                         net (fo=1, routed)           0.000     4.191    u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA.B2_DATA<17>
+    DSP48E2_X0Y100       DSP_PREADD_DATA (Prop_DSP_PREADD_DATA_DSP48E2_B2_DATA[17]_B2B1[17])
+                                                      0.073     4.264 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA_INST/B2B1[17]
+                         net (fo=1, routed)           0.000     4.264    u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA.B2B1<17>
+    DSP48E2_X0Y100       DSP_MULTIPLIER (Prop_DSP_MULTIPLIER_DSP48E2_B2B1[17]_V[43])
+                                                      0.609     4.873 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER_INST/V[43]
+                         net (fo=1, routed)           0.000     4.873    u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER.V<43>
+    DSP48E2_X0Y100       DSP_M_DATA (Prop_DSP_M_DATA_DSP48E2_V[43]_V_DATA[43])
+                                                      0.046     4.919 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA_INST/V_DATA[43]
+                         net (fo=1, routed)           0.000     4.919    u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA.V_DATA<43>
+    DSP48E2_X0Y100       DSP_ALU (Prop_DSP_ALU_DSP48E2_V_DATA[43]_ALU_OUT[47])
+                                                      0.571     5.490 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU_INST/ALU_OUT[47]
+                         net (fo=1, routed)           0.000     5.490    u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU.ALU_OUT<47>
+    DSP48E2_X0Y100       DSP_OUTPUT (Prop_DSP_OUTPUT_DSP48E2_ALU_OUT[47]_PCOUT[47])
+                                                      0.122     5.612 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_OUTPUT_INST/PCOUT[47]
+                         net (fo=1, routed)           0.014     5.626    u_dut/dut/cpu/pcpi_mul/rd_reg/PCIN[47]
+    DSP48E2_X0Y101       DSP_ALU (Prop_DSP_ALU_DSP48E2_PCIN[47]_ALU_OUT[11])
+                                                      0.546     6.172 r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU_INST/ALU_OUT[11]
+                         net (fo=1, routed)           0.000     6.172    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU.ALU_OUT<11>
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[11]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.486     6.719    u_dut/dut/cpu/pcpi_mul/rd_reg/CLK
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/CLK
+                         clock pessimism             -0.317     6.402    
+                         clock uncertainty           -0.057     6.344    
+    DSP48E2_X0Y101       DSP_OUTPUT (Setup_DSP_OUTPUT_DSP48E2_CLK_ALU_OUT[11])
+                                                      0.015     6.359    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST
+  -------------------------------------------------------------------
+                         required time                          6.359    
+                         arrival time                          -6.172    
+  -------------------------------------------------------------------
+                         slack                                  0.188    
+
+Slack (MET) :             0.188ns  (required time - arrival time)
+  Source:                 u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+                            (rising edge-triggered cell DSP_A_B_DATA clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[12]
+                            (rising edge-triggered cell DSP_OUTPUT clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.193ns  (logic 2.179ns (99.362%)  route 0.014ns (0.638%))
+  Logic Levels:           6  (DSP_ALU=2 DSP_M_DATA=1 DSP_MULTIPLIER=1 DSP_OUTPUT=1 DSP_PREADD_DATA=1)
+  Clock Path Skew:        -0.077ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.219ns = ( 6.719 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.979ns
+    Clock Pessimism Removal (CPR):    -0.317ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      1.727ns (routing 0.832ns, distribution 0.895ns)
+  Clock Net Delay (Destination): 1.486ns (routing 0.754ns, distribution 0.732ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.727     3.979    u_dut/dut/cpu/pcpi_mul/rd0/CLK
+    DSP48E2_X0Y100       DSP_A_B_DATA                                 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48E2_X0Y100       DSP_A_B_DATA (Prop_DSP_A_B_DATA_DSP48E2_CLK_B2_DATA[17])
+                                                      0.212     4.191 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/B2_DATA[17]
+                         net (fo=1, routed)           0.000     4.191    u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA.B2_DATA<17>
+    DSP48E2_X0Y100       DSP_PREADD_DATA (Prop_DSP_PREADD_DATA_DSP48E2_B2_DATA[17]_B2B1[17])
+                                                      0.073     4.264 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA_INST/B2B1[17]
+                         net (fo=1, routed)           0.000     4.264    u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA.B2B1<17>
+    DSP48E2_X0Y100       DSP_MULTIPLIER (Prop_DSP_MULTIPLIER_DSP48E2_B2B1[17]_V[43])
+                                                      0.609     4.873 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER_INST/V[43]
+                         net (fo=1, routed)           0.000     4.873    u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER.V<43>
+    DSP48E2_X0Y100       DSP_M_DATA (Prop_DSP_M_DATA_DSP48E2_V[43]_V_DATA[43])
+                                                      0.046     4.919 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA_INST/V_DATA[43]
+                         net (fo=1, routed)           0.000     4.919    u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA.V_DATA<43>
+    DSP48E2_X0Y100       DSP_ALU (Prop_DSP_ALU_DSP48E2_V_DATA[43]_ALU_OUT[47])
+                                                      0.571     5.490 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU_INST/ALU_OUT[47]
+                         net (fo=1, routed)           0.000     5.490    u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU.ALU_OUT<47>
+    DSP48E2_X0Y100       DSP_OUTPUT (Prop_DSP_OUTPUT_DSP48E2_ALU_OUT[47]_PCOUT[47])
+                                                      0.122     5.612 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_OUTPUT_INST/PCOUT[47]
+                         net (fo=1, routed)           0.014     5.626    u_dut/dut/cpu/pcpi_mul/rd_reg/PCIN[47]
+    DSP48E2_X0Y101       DSP_ALU (Prop_DSP_ALU_DSP48E2_PCIN[47]_ALU_OUT[12])
+                                                      0.546     6.172 r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU_INST/ALU_OUT[12]
+                         net (fo=1, routed)           0.000     6.172    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU.ALU_OUT<12>
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[12]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.486     6.719    u_dut/dut/cpu/pcpi_mul/rd_reg/CLK
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/CLK
+                         clock pessimism             -0.317     6.402    
+                         clock uncertainty           -0.057     6.344    
+    DSP48E2_X0Y101       DSP_OUTPUT (Setup_DSP_OUTPUT_DSP48E2_CLK_ALU_OUT[12])
+                                                      0.015     6.359    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST
+  -------------------------------------------------------------------
+                         required time                          6.359    
+                         arrival time                          -6.172    
+  -------------------------------------------------------------------
+                         slack                                  0.188    
+
+Slack (MET) :             0.188ns  (required time - arrival time)
+  Source:                 u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+                            (rising edge-triggered cell DSP_A_B_DATA clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[13]
+                            (rising edge-triggered cell DSP_OUTPUT clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.193ns  (logic 2.179ns (99.362%)  route 0.014ns (0.638%))
+  Logic Levels:           6  (DSP_ALU=2 DSP_M_DATA=1 DSP_MULTIPLIER=1 DSP_OUTPUT=1 DSP_PREADD_DATA=1)
+  Clock Path Skew:        -0.077ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.219ns = ( 6.719 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.979ns
+    Clock Pessimism Removal (CPR):    -0.317ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      1.727ns (routing 0.832ns, distribution 0.895ns)
+  Clock Net Delay (Destination): 1.486ns (routing 0.754ns, distribution 0.732ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.727     3.979    u_dut/dut/cpu/pcpi_mul/rd0/CLK
+    DSP48E2_X0Y100       DSP_A_B_DATA                                 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/CLK
+  -------------------------------------------------------------------    -------------------
+    DSP48E2_X0Y100       DSP_A_B_DATA (Prop_DSP_A_B_DATA_DSP48E2_CLK_B2_DATA[17])
+                                                      0.212     4.191 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA_INST/B2_DATA[17]
+                         net (fo=1, routed)           0.000     4.191    u_dut/dut/cpu/pcpi_mul/rd0/DSP_A_B_DATA.B2_DATA<17>
+    DSP48E2_X0Y100       DSP_PREADD_DATA (Prop_DSP_PREADD_DATA_DSP48E2_B2_DATA[17]_B2B1[17])
+                                                      0.073     4.264 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA_INST/B2B1[17]
+                         net (fo=1, routed)           0.000     4.264    u_dut/dut/cpu/pcpi_mul/rd0/DSP_PREADD_DATA.B2B1<17>
+    DSP48E2_X0Y100       DSP_MULTIPLIER (Prop_DSP_MULTIPLIER_DSP48E2_B2B1[17]_V[43])
+                                                      0.609     4.873 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER_INST/V[43]
+                         net (fo=1, routed)           0.000     4.873    u_dut/dut/cpu/pcpi_mul/rd0/DSP_MULTIPLIER.V<43>
+    DSP48E2_X0Y100       DSP_M_DATA (Prop_DSP_M_DATA_DSP48E2_V[43]_V_DATA[43])
+                                                      0.046     4.919 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA_INST/V_DATA[43]
+                         net (fo=1, routed)           0.000     4.919    u_dut/dut/cpu/pcpi_mul/rd0/DSP_M_DATA.V_DATA<43>
+    DSP48E2_X0Y100       DSP_ALU (Prop_DSP_ALU_DSP48E2_V_DATA[43]_ALU_OUT[47])
+                                                      0.571     5.490 f  u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU_INST/ALU_OUT[47]
+                         net (fo=1, routed)           0.000     5.490    u_dut/dut/cpu/pcpi_mul/rd0/DSP_ALU.ALU_OUT<47>
+    DSP48E2_X0Y100       DSP_OUTPUT (Prop_DSP_OUTPUT_DSP48E2_ALU_OUT[47]_PCOUT[47])
+                                                      0.122     5.612 r  u_dut/dut/cpu/pcpi_mul/rd0/DSP_OUTPUT_INST/PCOUT[47]
+                         net (fo=1, routed)           0.014     5.626    u_dut/dut/cpu/pcpi_mul/rd_reg/PCIN[47]
+    DSP48E2_X0Y101       DSP_ALU (Prop_DSP_ALU_DSP48E2_PCIN[47]_ALU_OUT[13])
+                                                      0.546     6.172 r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU_INST/ALU_OUT[13]
+                         net (fo=1, routed)           0.000     6.172    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_ALU.ALU_OUT<13>
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/ALU_OUT[13]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y4 (CLOCK_ROOT)    net (fo=1391, routed)        1.486     6.719    u_dut/dut/cpu/pcpi_mul/rd_reg/CLK
+    DSP48E2_X0Y101       DSP_OUTPUT                                   r  u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST/CLK
+                         clock pessimism             -0.317     6.402    
+                         clock uncertainty           -0.057     6.344    
+    DSP48E2_X0Y101       DSP_OUTPUT (Setup_DSP_OUTPUT_DSP48E2_CLK_ALU_OUT[13])
+                                                      0.015     6.359    u_dut/dut/cpu/pcpi_mul/rd_reg/DSP_OUTPUT_INST
+  -------------------------------------------------------------------
+                         required time                          6.359    
+                         arrival time                          -6.172    
+  -------------------------------------------------------------------
+                         slack                                  0.188    
+
+
+
+

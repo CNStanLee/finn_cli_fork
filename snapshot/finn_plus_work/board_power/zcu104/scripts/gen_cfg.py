@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026, Changhong Li
+# All rights reserved.
+# SPDX-License-Identifier: BSD-3-Clause
+"""Design description -> generated configuration of the board-power harness.
+
+usage: gen_cfg.py <design> <outdir> [FCLK_MHZ]
+reads  designs/<design>/design.cfg
+writes <outdir>/pwr_cfg_pkg.sv   package pwr_cfg (widths, ROM files, MMCM setting, clock in kHz, design id, mode)
+       <outdir>/cfg.tcl          the same for build.tcl (source lists, DUT instance, clock)
+       <outdir>/cfg.sh           the same for the shell scripts
+The MMCM setting is the integer solution of f = 100 MHz * M / (D * O) with the highest VCO frequency in
+800..1500 MHz (MMCME4, speed grade -2: 800..1600 MHz).
+
+Keys of design.cfg (paths are relative to the design directory unless absolute):
+  NAME, ID (4 ASCII characters), DESCRIPTION
+  IN_W, OUT_W, LATENCY, N_IN, N_OUT, FCLK_MHZ, ROM_STYLE (distributed | block)
+  MODE          0 free-running pipeline (default), 1 ready/valid stream, 2 self-running (restarts with the stimulus)
+  FILELIST      file with one source path per line (.v .sv .vh .svh); FILES  further sources, space separated
+  WRAPPER       the design's dut_wrap.sv;  IN_MEM, EXP_MEM  stimulus / expected ROM contents
+  DUT_INST      hierarchical name of the design instance below pwr_board_top
+  FRAMES_PER_MCYCLE  expected frames per million clock cycles of active time (optional)
+  NULL=1        null build (harness alone): NULL_OF=<design it belongs to>, NULL_IN_PERIOD, NULL_OUT_PERIOD
+  SIM_ACTIVE_CYCLES, SIM_SELFTEST_CYCLES, SIM_POST_ACTIVE_CYCLES   lengths of the simulated phases
+  SIM_EXTRA     further scenarios for run_sim.sh (e.g. "real2000")
+  POSTROUTE=0   skip the post-route netlist simulation
+  PRESIM=0      skip the presim step of scripts/all.sh (the sim step runs the same simulation)
+  SIM_FILELIST  sources for the RTL simulations (run_sim.sh) when they differ from those of the build (e.g. the build
+                takes a netlist, the simulations the RTL it was made from); the wrapper is added to both
+  SIM_LIBS      further xelab libraries for those simulations (e.g. "xpm floating_point_v7_1_15"); with SIM_LIBS set,
+                glbl is elaborated as well (UNISIM primitives in the RTL)"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+FIN_MHZ = 100
+
+
+def read_cfg(design):
+    d = ROOT / "designs" / design
+    cfg = {}
+    for line in (d / "design.cfg").read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            cfg[k.strip()] = v.strip()
+    return d, cfg
+
+
+def mmcm(f_mhz):
+    best = None
+    for dv in range(1, 5):
+        for m in range(2, 129):
+            vco = FIN_MHZ * m / dv
+            if not 800 <= vco <= 1500:
+                continue
+            o = vco / f_mhz
+            if abs(o - round(o)) < 1e-9 and 1 <= round(o) <= 128:
+                cand = (vco, -dv, m, dv, round(o))
+                if best is None or cand > best:
+                    best = cand
+    if best is None:
+        sys.exit(f"no integer MMCM setting for {f_mhz} MHz from {FIN_MHZ} MHz")
+    return best[2], best[3], best[4]
+
+
+def main():
+    design, out = sys.argv[1], Path(sys.argv[2]).resolve()
+    d, c = read_cfg(design)
+    f = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] else float(c["FCLK_MHZ"])
+    m, dv, o = mmcm(f)
+    f_khz = round(FIN_MHZ * 1000 * m / (dv * o))
+    ident = c["ID"]
+    assert len(ident) == 4 and ident.isascii(), "ID must be 4 ASCII characters"
+    ident_hex = "".join(f"{ord(ch):02x}" for ch in ident)
+    mode, null = int(c.get("MODE", 0)), int(c.get("NULL", 0))
+    assert mode in (0, 1, 2) and null in (0, 1)
+
+    def path(p):
+        p = Path(p)
+        return (p if p.is_absolute() else d / p).resolve()
+
+    files = []
+    if c.get("FILELIST"):
+        files += [str(path(p)) for p in path(c["FILELIST"]).read_text().split()]
+    files += [str(path(p)) for p in c.get("FILES", "").split()]
+    files.append(str(path(c["WRAPPER"])))
+    simfiles = files
+    if c.get("SIM_FILELIST"):
+        simfiles = [str(path(p)) for p in path(c["SIM_FILELIST"]).read_text().split()] + [str(path(c["WRAPPER"]))]
+    in_mem, exp_mem = path(c["IN_MEM"]), path(c["EXP_MEM"])
+    for p in files + simfiles + [in_mem, exp_mem]:
+        assert Path(p).is_file(), f"missing {p}"
+    n_in, n_out = int(c["N_IN"]), int(c["N_OUT"])
+    assert len(in_mem.read_text().split()) == n_in and len(exp_mem.read_text().split()) == n_out, "ROM depth"
+    nip, nop = int(c.get("NULL_IN_PERIOD", 1)), int(c.get("NULL_OUT_PERIOD", 1))
+    sim_act, sim_self = int(c.get("SIM_ACTIVE_CYCLES", 1000)), int(c.get("SIM_SELFTEST_CYCLES", 300))
+    sim_post = int(c.get("SIM_POST_ACTIVE_CYCLES", sim_act))
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "pwr_cfg_pkg.sv").write_text(f"""// generated by scripts/gen_cfg.py from designs/{design}/design.cfg -- do not edit
+package pwr_cfg;
+	localparam int unsigned  IN_W    = {int(c['IN_W'])};
+	localparam int unsigned  OUT_W   = {int(c['OUT_W'])};
+	localparam int unsigned  LATENCY = {int(c['LATENCY'])};
+	localparam int unsigned  N_IN    = {n_in};
+	localparam int unsigned  N_OUT   = {n_out};
+	localparam               IN_FILE   = "{in_mem}";
+	localparam               EXP_FILE  = "{exp_mem}";
+	localparam               ROM_STYLE = "{c.get('ROM_STYLE', 'distributed')}";
+	localparam int unsigned  FCLK_KHZ  = {f_khz};
+	localparam logic [31:0]  DESIGN_ID = 32'h{ident_hex};   // "{ident}"
+	localparam int unsigned  MODE      = {mode};   // 0 free-running pipeline, 1 ready/valid stream, 2 self-running
+	localparam bit           NULL_MODE = {null};   // 1: harness alone (null build)
+	localparam int unsigned  NULL_IN_PERIOD  = {nip};
+	localparam int unsigned  NULL_IN_PERIOD2 = {int(c.get('NULL_IN_PERIOD2', 0))};   // cycles per two beats, 0: unused
+	localparam int unsigned  NULL_OUT_PERIOD = {nop};
+	localparam real          MMCM_CLKIN_PERIOD_NS = {1000 / FIN_MHZ:.3f};
+	localparam int unsigned  MMCM_MULT   = {m};
+	localparam int unsigned  MMCM_DIVCLK = {dv};
+	localparam int unsigned  MMCM_DIV0   = {o};
+endpackage : pwr_cfg
+""")
+    (out / "cfg.tcl").write_text(f"""# generated by scripts/gen_cfg.py from designs/{design}/design.cfg -- do not edit
+set CFG(name)      {{{c['NAME']}}}
+set CFG(fclk_khz)  {f_khz}
+set CFG(mmcm)      {{M={m} D={dv} O={o}}}
+set CFG(dut_inst)  {{{c['DUT_INST']}}}
+set CFG(pkg)       {{{out / 'pwr_cfg_pkg.sv'}}}
+set CFG(dut_files) {{{' '.join(files)}}}
+set CFG(mem_files) {{{in_mem} {exp_mem}}}
+""")
+    (out / "cfg.sh").write_text(f"""# generated by scripts/gen_cfg.py from designs/{design}/design.cfg -- do not edit
+CFG_NAME='{c['NAME']}'
+CFG_FCLK_KHZ={f_khz}
+CFG_IN_W={int(c['IN_W'])}
+CFG_OUT_W={int(c['OUT_W'])}
+CFG_LATENCY={int(c['LATENCY'])}
+CFG_N_IN={n_in}
+CFG_N_OUT={n_out}
+CFG_IN_MEM='{in_mem}'
+CFG_EXP_MEM='{exp_mem}'
+CFG_DUT_FILES='{' '.join(simfiles)}'
+CFG_SIM_LIBS='{c.get('SIM_LIBS', '')}'
+CFG_MODE={mode}
+CFG_NULL={null}
+CFG_NULL_OF='{c.get('NULL_OF', '')}'
+CFG_SIM_ACTIVE={sim_act}
+CFG_SIM_SELFTEST={sim_self}
+CFG_SIM_POST_ACTIVE={sim_post}
+CFG_SIM_EXTRA='{c.get('SIM_EXTRA', '')}'
+CFG_POSTROUTE={int(c.get('POSTROUTE', 1))}
+""")
+    print(f"{design}: {f_khz} kHz (MMCM M={m} D={dv} O={o}, VCO {FIN_MHZ * m / dv:.0f} MHz), mode {mode}"
+          f"{', NULL build' if null else ''}, {len(files)} DUT files -> {out}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,120 @@
+##### rml_ours chain started 2026-12-10 05:15:33 (frequencies: default)
+##### rml_ours presim 2026-12-10 05:15:33
+negative test: expected beat 48, bit 4 flipped
+RESULT scenario=real frames=552 cycles=48002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_ours/presim/sim_*.log
+##### rml_ours build 2026-12-10 05:29:08
+=== rml_ours at 200 MHz (default) 2026-12-10 05:29:08
+rml_ours: 200000 kHz (MMCM M=14 D=1 O=7, VCO 1400 MHz), mode 1, 2 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_ours
+ERROR: [Synth 8-5832] source file was generated for simulation and is not permitted as input to synthesis [/mnt/data6/finn_plus_work/board_power/zcu104/designs/rml_ours/netlist/finn_design_wrapper_funcsim.v:104673]
+ERROR: [Common 17-69] Command failed: Synthesis failed - please see the console or run log file for details
+ERROR: synthesis failed
+BUILD FAILED at 200 MHz (exit 1), see /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_ours/vivado_200_default.log
+##### rml_ours step build FAILED 2026-12-10 05:30:25
+##### rml_ours chain started 2026-12-10 05:35:29 (frequencies: default)
+##### rml_ours presim: done before (2026-12-10 05:29:08)
+##### rml_ours build 2026-12-10 05:35:29
+=== rml_ours at 200 MHz (default) 2026-12-10 05:35:29
+rml_ours: 200000 kHz (MMCM M=14 D=1 O=7, VCO 1400 MHz), mode 1, 2 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_ours
+BUILD_RESULT rml_ours, DUT clock 200000 kHz, MMCM M=14 D=1 O=7, implementation 'default' WNS=0.445 TNS=0.000 WHS=0.009 WPWS=1.800 met=1
+BUILD DONE rml_ours
+=== timing met at 200 MHz (default) 2026-12-10 05:58:39
+design=rml_ours
+fclk_khz=200000
+clk_dut_period_ns=5.000
+mmcm=M=14 D=1 O=7
+impl=default
+wns_ns=0.445
+tns_ns=0.000
+whs_ns=0.009
+wpws_ns=1.800
+timing_met=1
+total_lut=111559
+total_ff=104347
+total_bram_tiles=167.5
+total_dsp=156
+dut_lut=111436
+dut_ff=103972
+dut_bram_tiles=159.5
+dut_dsp=156
+##### rml_ours netlist 2026-12-10 05:58:39
+post-route netlist simulation switched off in design.cfg
+##### rml_ours sim 2026-12-10 05:58:39
+negative test: expected beat 48, bit 4 flipped
+RESULT scenario=real frames=552 cycles=48002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=neg frames=552 cycles=48002 mismatches=6 expected_mismatches=6 first_bad_valid=1 first_bad_frame=48 tb_errors=0 PASS
+RESULT scenario=stream frames=1486 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart frames=998 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart_neg frames=998 cycles=3002 mismatches=666 expected_mismatches=>0 first_bad_valid=1 first_bad_frame=332 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=200000 edges=12060 min_high_ns=2.5000 min_low_ns=2.4990 min_period_ns=4.9990 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/rml_ours/evidence/sim_*.log
+##### rml_ours sw 2026-12-10 06:35:31
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### rml_ours hosttest 2026-12-10 06:35:31
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### rml_ours package 2026-12-10 06:35:37
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/rml_ours: 28 files, SHA256SUMS ok
+##### rml_ours dryrun 2026-12-10 06:35:37
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### rml_ours all steps done 2026-12-10 06:35:37
+##### rml_ours chain started 2026-12-10 07:44:27 (frequencies: default)
+##### rml_ours presim 2026-12-10 07:44:27
+negative test: expected beat 48, bit 4 flipped
+RESULT scenario=real frames=552 cycles=48002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_ours/presim/sim_*.log
+##### rml_ours build 2026-12-10 07:57:36
+=== rml_ours at 200 MHz (default) 2026-12-10 07:57:36
+rml_ours: 200000 kHz (MMCM M=14 D=1 O=7, VCO 1400 MHz), mode 1, 3 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/rml_ours
+BUILD_RESULT rml_ours, DUT clock 200000 kHz, MMCM M=14 D=1 O=7, implementation 'default' WNS=0.527 TNS=0.000 WHS=0.009 WPWS=1.800 met=1
+BUILD DONE rml_ours
+=== timing met at 200 MHz (default) 2026-12-10 08:19:45
+design=rml_ours
+fclk_khz=200000
+clk_dut_period_ns=5.000
+mmcm=M=14 D=1 O=7
+impl=default
+wns_ns=0.527
+tns_ns=0.000
+whs_ns=0.009
+wpws_ns=1.800
+timing_met=1
+total_lut=111648
+total_ff=104443
+total_bram_tiles=171.5
+total_dsp=156
+dut_lut=111420
+dut_ff=103972
+dut_bram_tiles=159.5
+dut_dsp=156
+##### rml_ours netlist 2026-12-10 08:19:45
+post-route netlist simulation switched off in design.cfg
+##### rml_ours sim 2026-12-10 08:19:45
+negative test: expected beat 48, bit 4 flipped
+RESULT scenario=real frames=552 cycles=48002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=neg frames=552 cycles=48002 mismatches=6 expected_mismatches=6 first_bad_valid=1 first_bad_frame=48 tb_errors=0 PASS
+RESULT scenario=stream frames=1486 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart frames=998 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart_neg frames=998 cycles=3002 mismatches=666 expected_mismatches=>0 first_bad_valid=1 first_bad_frame=332 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=200000 edges=12060 min_high_ns=2.5000 min_low_ns=2.4990 min_period_ns=4.9990 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/rml_ours/evidence/sim_*.log
+##### rml_ours sw 2026-12-10 08:45:25
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### rml_ours hosttest 2026-12-10 08:45:25
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### rml_ours package 2026-12-10 08:45:30
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/rml_ours: 28 files, SHA256SUMS ok
+##### rml_ours dryrun 2026-12-10 08:45:30
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### rml_ours all steps done 2026-12-10 08:45:30

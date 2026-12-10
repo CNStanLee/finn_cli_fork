@@ -1,0 +1,39 @@
+STATUS: Starting FINN build with config build.yaml and model 
+resnet18_w3a3_cifar100.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/paper-run/src/finn/interface/external_depend
+encies.yaml
+STATUS: [NUM WORKERS]                    4                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/output
+─── Running FINN with config build.yaml on model resnet18_w3a3_cifar100.onnx ───
+[2026-12-10 04:56:43] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/FINN_TMP
+[2026-12-10 04:56:43] Final outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/output
+[2026-12-10 04:56:43] Build log is at /mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/output/build_dataflow.log
+[2026-12-10 04:56:43] Building dataflow accelerator from intermediate checkpoint /mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/output/intermediate_models/step_out_of_context_synthesis.onnx
+[2026-12-10 04:56:43] Running step: step_prepare_synthesis [1/4]
+[2026-12-10 08:10:58] Running step: step_synthesize_bitfile [2/4]
+[2026-12-10 09:29:06] ERROR    Synthesis failed. Listing errors from Vivado's   
+                               logfile:                                         
+                      ERROR    ERROR: [v++ 60-661] v++ link run 'run_link'      
+                               failed                                           
+                      ERROR    ERROR: [v++ 60-626] Kernel link failed to        
+                               complete                                         
+                      ERROR    ERROR: [v++ 60-703] Failed to finish linking     
+                      ERROR    Synthesis likely failed. Try checking logs at    
+                               /mnt/data6/finn_plus_work/paper_builds/r18_dense_
+                               u55c/FINN_TMP/vitis_link_device_0_rqcz8s6i.      
+[2026-12-10 09:29:06] ERROR: FINN build failed. See the build log at 
+[2026-12-10 09:29:06] /mnt/data6/finn_plus_work/paper_builds/r18_dense_u55c/output/build_dataflow.log

@@ -1,0 +1,34 @@
+[2026-12-10 00:49:23,081]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/jsc_chain/unsw_pretrained_uns/tmp_uns
+[2026-12-10 00:49:23,081]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/jsc_chain/unsw_pretrained_uns/out_uns
+[2026-12-10 00:49:23,081]INFO:Build log is at /mnt/data6/finn_plus_work/jsc_chain/unsw_pretrained_uns/out_uns/build_dataflow.log
+[2026-12-10 00:49:23,081]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/jsc_chain/unsw_pretrained_uns/model_int.onnx
+[2026-12-10 00:49:23,081]INFO:Running step: step_convert_to_hw [1/11]
+[2026-12-10 00:49:23,081]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-10 00:49:23,082]INFO:Converting threshold layers (standalone)...
+[2026-12-10 00:49:23,083]INFO:Converting quantized matmul layers...
+[2026-12-10 00:49:23,085]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-10 00:49:23,089]INFO:Running step: step_minimize_bit_width_initial [2/11]
+[2026-12-10 00:49:23,091]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT9
+[2026-12-10 00:49:23,092]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT8
+[2026-12-10 00:49:23,093]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT7
+[2026-12-10 00:49:23,094]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT7
+[2026-12-10 00:49:23,104]INFO:Running step: step_create_dataflow_partition [3/11]
+[2026-12-10 00:49:23,106]INFO:Running step: step_specialize_layers [4/11]
+[2026-12-10 00:49:23,106]WARNING:
+No HW configuration for nodes: MVAU_0, Thresholding_0, MVAU_1, Thresholding_1, MVAU_2, Thresholding_2, MVAU_3, Thresholding_3
+[2026-12-10 00:49:23,108]INFO:Running step: step_apply_folding_config [5/11]
+[2026-12-10 00:49:23,110]INFO:Running step: step_minimize_bit_width [6/11]
+[2026-12-10 00:49:23,121]INFO:Running step: step_transpose_decomposition [7/11]
+[2026-12-10 00:49:23,121]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-10 00:49:23,121]INFO:Running step: step_generate_estimate_reports [8/11]
+[2026-12-10 00:49:23,147]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping
+[2026-12-10 00:49:23,149]INFO:Running step: step_assign_ddr_weight_offsets [9/11]
+[2026-12-10 00:49:23,149]INFO:Running step: step_generate_hardware [10/11]
+[2026-12-10 00:49:23,326]INFO:Codegen for the current model done, starting IP generation...
+[2026-12-10 11:03:38,054]INFO:IP generation for the current model done, starting FIFO sizing...
+[2026-12-10 11:03:38,054]WARNING:auto_fifo_strategy is set to force_minimal_fifos: no FIFO sizing is performed and all FIFOs are inserted with their minimal (default) depth. The resulting design may be throughput-limited or deadlock.
+[2026-12-10 11:03:39,578]INFO:FIFO sizing for the current model done.
+[2026-12-10 11:03:39,578]INFO:Running step: step_create_stitched_ip [11/11]
+[2026-12-10 11:04:13,963]INFO:Vivado stitched IP written into /mnt/data6/finn_plus_work/jsc_chain/unsw_pretrained_uns/out_uns/stitched_ip
+[2026-12-10 11:04:13,965]INFO:Running verification for stitched_ip_rtlsim
+[2026-12-10 11:04:31,811]INFO:Verification for stitched_ip_rtlsim : SUCCESS

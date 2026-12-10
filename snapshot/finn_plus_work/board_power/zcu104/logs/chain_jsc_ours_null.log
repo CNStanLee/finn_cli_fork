@@ -1,0 +1,61 @@
+##### jsc_ours_null chain started 2026-12-10 01:16:21 (frequencies: 500)
+##### jsc_ours_null build 2026-12-10 01:16:21
+=== jsc_ours_null at 500 MHz (default) 2026-12-10 01:16:21
+jsc_ours_null: 500000 kHz (MMCM M=15 D=1 O=3, VCO 1500 MHz), mode 0, NULL build, 1 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/jsc_ours_null
+ERROR: [DRC INBB-3] Black Box Instances: Cell 'u_dut/dut' of type 'pwr_null_sink' has undefined contents and is considered a black box.  The contents of this cell must be defined for opt_design to complete successfully.
+ERROR: [Vivado_Tcl 4-78] Error(s) found during DRC. Opt_design not run.
+ERROR: [Common 17-39] 'opt_design' failed due to earlier errors.
+ERROR: implementation failed
+BUILD FAILED at 500 MHz (exit 1), see /mnt/data6/finn_plus_work/board_power/zcu104/build/jsc_ours_null/vivado_500.log
+##### jsc_ours_null step build FAILED 2026-12-10 01:18:16
+##### jsc_ours_null chain started 2026-12-10 01:24:39 (frequencies: 500)
+##### jsc_ours_null presim 2026-12-10 01:24:39
+negative test: expected beat 100, bit 33 flipped
+RESULT scenario=real frames=3000 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/jsc_ours_null/presim/sim_*.log
+##### jsc_ours_null build 2026-12-10 01:24:44
+=== jsc_ours_null at 500 MHz (default) 2026-12-10 01:24:44
+jsc_ours_null: 500000 kHz (MMCM M=15 D=1 O=3, VCO 1500 MHz), mode 0, NULL build, 1 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/jsc_ours_null
+BUILD_RESULT jsc_ours_null, DUT clock 500000 kHz, MMCM M=15 D=1 O=3, implementation 'default' WNS=0.310 TNS=0.000 WHS=0.005 WPWS=0.710 met=1
+BUILD DONE jsc_ours_null
+=== timing met at 500 MHz (default) 2026-12-10 01:28:08
+design=jsc_ours_null
+fclk_khz=500000
+clk_dut_period_ns=2.000
+mmcm=M=15 D=1 O=3
+impl=default
+wns_ns=0.310
+tns_ns=0.000
+whs_ns=0.005
+wpws_ns=0.710
+timing_met=1
+total_lut=800
+total_ff=816
+total_bram_tiles=0
+total_dsp=0
+dut_lut=22
+dut_ff=10
+dut_bram_tiles=0
+dut_dsp=0
+##### jsc_ours_null netlist 2026-12-10 01:28:08
+##### jsc_ours_null sim 2026-12-10 01:28:42
+negative test: expected beat 100, bit 33 flipped
+RESULT scenario=real frames=3000 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=500000 edges=18156 min_high_ns=1.0000 min_low_ns=0.9990 min_period_ns=1.9990 tb_errors=0 PASS
+RESULT scenario=postroute frames=3001 cycles=3003 mismatches=0 first_bad_valid=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/jsc_ours_null/evidence/sim_*.log
+##### jsc_ours_null sw 2026-12-10 01:29:04
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### jsc_ours_null hosttest 2026-12-10 01:29:04
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### jsc_ours_null package 2026-12-10 01:29:09
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/jsc_ours_null: 25 files, SHA256SUMS ok
+##### jsc_ours_null dryrun 2026-12-10 01:29:09
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### jsc_ours_null all steps done 2026-12-10 01:29:09

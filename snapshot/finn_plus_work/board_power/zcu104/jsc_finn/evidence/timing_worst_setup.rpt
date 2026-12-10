@@ -1,0 +1,347 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date              : Thu Dec 10 02:03:28 2026
+| Host              : changhong-Dell-Pro-Max-Tower-T2-FCT2250 running 64-bit Ubuntu 22.04.5 LTS
+| Command           : report_timing -setup -max_paths 5 -nworst 1 -file /mnt/data6/finn_plus_work/board_power/zcu104/build/jsc_finn/reports/timing_worst_setup.rpt
+| Design            : pwr_board_top
+| Device            : xczu7ev-ffvc1156
+| Speed File        : -2  PRODUCTION 1.30 05-15-2022
+| Temperature Grade : E
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             0.123ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[12].Pf_reg[ptr][0]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        4.526ns  (logic 0.080ns (1.768%)  route 4.446ns (98.232%))
+  Logic Levels:           0  
+  Clock Path Skew:        -0.220ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    5.244ns = ( 10.244 - 5.000 ) 
+    Source Clock Delay      (SCD):    5.116ns
+    Clock Pessimism Removal (CPR):    -0.347ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.864ns (routing 1.438ns, distribution 1.426ns)
+  Clock Net Delay (Destination): 2.511ns (routing 1.304ns, distribution 1.207ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.864     5.116    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X85Y242        FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X85Y242        FDRE (Prop_BFF2_SLICEL_C_Q)
+                                                      0.080     5.196 f  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/Q
+                         net (fo=512, routed)         4.446     9.642    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope
+    SLICE_X77Y39         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[12].Pf_reg[ptr][0]/R  (IS_INVERTED)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.511    10.244    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X77Y39         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[12].Pf_reg[ptr][0]/C
+                         clock pessimism             -0.347     9.897    
+                         clock uncertainty           -0.057     9.839    
+    SLICE_X77Y39         FDRE (Setup_FFF_SLICEL_C_R)
+                                                     -0.074     9.765    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[12].Pf_reg[ptr][0]
+  -------------------------------------------------------------------
+                         required time                          9.765    
+                         arrival time                          -9.642    
+  -------------------------------------------------------------------
+                         slack                                  0.123    
+
+Slack (MET) :             0.132ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[12].Pf_reg[ptr][1]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        4.526ns  (logic 0.080ns (1.768%)  route 4.446ns (98.232%))
+  Logic Levels:           0  
+  Clock Path Skew:        -0.211ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    5.252ns = ( 10.252 - 5.000 ) 
+    Source Clock Delay      (SCD):    5.116ns
+    Clock Pessimism Removal (CPR):    -0.347ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.864ns (routing 1.438ns, distribution 1.426ns)
+  Clock Net Delay (Destination): 2.519ns (routing 1.304ns, distribution 1.215ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.864     5.116    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X85Y242        FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X85Y242        FDRE (Prop_BFF2_SLICEL_C_Q)
+                                                      0.080     5.196 f  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/Q
+                         net (fo=512, routed)         4.446     9.642    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope
+    SLICE_X77Y38         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[12].Pf_reg[ptr][1]/R  (IS_INVERTED)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.519    10.252    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X77Y38         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[12].Pf_reg[ptr][1]/C
+                         clock pessimism             -0.347     9.905    
+                         clock uncertainty           -0.057     9.848    
+    SLICE_X77Y38         FDRE (Setup_FFF_SLICEL_C_R)
+                                                     -0.074     9.774    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[12].Pf_reg[ptr][1]
+  -------------------------------------------------------------------
+                         required time                          9.774    
+                         arrival time                          -9.642    
+  -------------------------------------------------------------------
+                         slack                                  0.132    
+
+Slack (MET) :             0.138ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[9].Pf_reg[ptr][0]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        4.586ns  (logic 0.080ns (1.744%)  route 4.506ns (98.256%))
+  Logic Levels:           0  
+  Clock Path Skew:        -0.145ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    5.319ns = ( 10.319 - 5.000 ) 
+    Source Clock Delay      (SCD):    5.116ns
+    Clock Pessimism Removal (CPR):    -0.347ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.864ns (routing 1.438ns, distribution 1.426ns)
+  Clock Net Delay (Destination): 2.586ns (routing 1.304ns, distribution 1.282ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.864     5.116    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X85Y242        FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X85Y242        FDRE (Prop_BFF2_SLICEL_C_Q)
+                                                      0.080     5.196 f  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/Q
+                         net (fo=512, routed)         4.506     9.703    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope
+    SLICE_X98Y37         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[9].Pf_reg[ptr][0]/R  (IS_INVERTED)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.586    10.319    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X98Y37         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[9].Pf_reg[ptr][0]/C
+                         clock pessimism             -0.347     9.972    
+                         clock uncertainty           -0.057     9.914    
+    SLICE_X98Y37         FDRE (Setup_FFF_SLICEL_C_R)
+                                                     -0.074     9.840    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[3].genPE[9].Pf_reg[ptr][0]
+  -------------------------------------------------------------------
+                         required time                          9.840    
+                         arrival time                          -9.703    
+  -------------------------------------------------------------------
+                         slack                                  0.138    
+
+Slack (MET) :             0.163ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[20].Pf_reg[ptr][3]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        4.479ns  (logic 0.080ns (1.786%)  route 4.399ns (98.214%))
+  Logic Levels:           0  
+  Clock Path Skew:        -0.227ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    5.237ns = ( 10.237 - 5.000 ) 
+    Source Clock Delay      (SCD):    5.116ns
+    Clock Pessimism Removal (CPR):    -0.347ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.864ns (routing 1.438ns, distribution 1.426ns)
+  Clock Net Delay (Destination): 2.504ns (routing 1.304ns, distribution 1.200ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.864     5.116    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X85Y242        FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X85Y242        FDRE (Prop_BFF2_SLICEL_C_Q)
+                                                      0.080     5.196 f  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/Q
+                         net (fo=512, routed)         4.399     9.595    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope
+    SLICE_X73Y36         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[20].Pf_reg[ptr][3]/R  (IS_INVERTED)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.504    10.237    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X73Y36         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[20].Pf_reg[ptr][3]/C
+                         clock pessimism             -0.347     9.890    
+                         clock uncertainty           -0.057     9.832    
+    SLICE_X73Y36         FDRE (Setup_FFF_SLICEM_C_R)
+                                                     -0.074     9.758    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[20].Pf_reg[ptr][3]
+  -------------------------------------------------------------------
+                         required time                          9.758    
+                         arrival time                          -9.595    
+  -------------------------------------------------------------------
+                         slack                                  0.163    
+
+Slack (MET) :             0.189ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[1].Pf_reg[ptr][1]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        4.533ns  (logic 0.080ns (1.765%)  route 4.453ns (98.235%))
+  Logic Levels:           0  
+  Clock Path Skew:        -0.147ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    5.317ns = ( 10.317 - 5.000 ) 
+    Source Clock Delay      (SCD):    5.116ns
+    Clock Pessimism Removal (CPR):    -0.347ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.864ns (routing 1.438ns, distribution 1.426ns)
+  Clock Net Delay (Destination): 2.584ns (routing 1.304ns, distribution 1.280ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.864     5.116    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X85Y242        FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X85Y242        FDRE (Prop_BFF2_SLICEL_C_Q)
+                                                      0.080     5.196 f  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope_reg/Q
+                         net (fo=512, routed)         4.453     9.650    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[0].genPE[0].Scope
+    SLICE_X98Y35         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[1].Pf_reg[ptr][1]/R  (IS_INVERTED)
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y2 (CLOCK_ROOT)    net (fo=39055, routed)       2.584    10.317    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/ap_clk
+    SLICE_X98Y35         FDRE                                         r  u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[1].Pf_reg[ptr][1]/C
+                         clock pessimism             -0.347     9.970    
+                         clock uncertainty           -0.057     9.912    
+    SLICE_X98Y35         FDRE (Setup_FFF_SLICEL_C_R)
+                                                     -0.074     9.838    u_dut/dut/finn_design_i/Thresholding_rtl_2/inst/core/impl/genStages[2].genPE[1].Pf_reg[ptr][1]
+  -------------------------------------------------------------------
+                         required time                          9.838    
+                         arrival time                          -9.650    
+  -------------------------------------------------------------------
+                         slack                                  0.189    
+
+
+
+

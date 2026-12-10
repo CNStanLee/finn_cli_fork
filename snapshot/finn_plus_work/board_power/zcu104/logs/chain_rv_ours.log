@@ -1,0 +1,55 @@
+##### rv_ours chain started 2026-12-10 03:09:13 (frequencies: default)
+##### rv_ours presim 2026-12-10 03:09:13
+negative test: expected beat 20, bit 16 flipped
+RESULT scenario=real frames=120 cycles=221102 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/rv_ours/presim/sim_*.log
+##### rv_ours build 2026-12-10 03:09:19
+=== rv_ours at 400 MHz (default) 2026-12-10 03:09:19
+rv_ours: 400000 kHz (MMCM M=12 D=1 O=3, VCO 1200 MHz), mode 2, 4 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/rv_ours
+BUILD_RESULT rv_ours, DUT clock 400000 kHz, MMCM M=12 D=1 O=3, implementation 'default' WNS=0.188 TNS=0.000 WHS=0.009 WPWS=0.708 met=1
+BUILD DONE rv_ours
+=== timing met at 400 MHz (default) 2026-12-10 03:12:58
+design=rv_ours
+fclk_khz=400000
+clk_dut_period_ns=2.500
+mmcm=M=12 D=1 O=3
+impl=default
+wns_ns=0.188
+tns_ns=0.000
+whs_ns=0.009
+wpws_ns=0.708
+timing_met=1
+total_lut=1560
+total_ff=1279
+total_bram_tiles=4
+total_dsp=4
+dut_lut=1419
+dut_ff=880
+dut_bram_tiles=4
+dut_dsp=4
+##### rv_ours netlist 2026-12-10 03:12:58
+##### rv_ours sim 2026-12-10 03:13:32
+negative test: expected beat 20, bit 16 flipped
+RESULT scenario=real frames=120 cycles=221102 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=neg frames=120 cycles=221102 mismatches=3 expected_mismatches=3 first_bad_valid=1 first_bad_frame=20 tb_errors=0 PASS
+RESULT scenario=stream frames=1486 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart frames=998 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart_neg frames=998 cycles=3002 mismatches=666 expected_mismatches=>0 first_bad_valid=1 first_bad_frame=332 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=400000 edges=16123 min_high_ns=1.2500 min_low_ns=1.2500 min_period_ns=2.5000 tb_errors=0 PASS
+RESULT scenario=postroute frames=15 cycles=27598 mismatches=0 first_bad_valid=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/rv_ours/evidence/sim_*.log
+##### rv_ours sw 2026-12-10 03:14:25
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### rv_ours hosttest 2026-12-10 03:14:25
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### rv_ours package 2026-12-10 03:14:30
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/rv_ours: 29 files, SHA256SUMS ok
+##### rv_ours dryrun 2026-12-10 03:14:31
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### rv_ours all steps done 2026-12-10 03:14:31

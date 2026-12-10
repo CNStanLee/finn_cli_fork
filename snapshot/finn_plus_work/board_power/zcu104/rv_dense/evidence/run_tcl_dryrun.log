@@ -1,0 +1,44 @@
+DRYRUN of /mnt/data6/finn_plus_work/board_power/zcu104/rv_dense/run.tcl (stubs only, no hardware):
+BIT /mnt/data6/finn_plus_work/board_power/zcu104/rv_dense/pwr_rv_dense.bit
+ELF /mnt/data6/finn_plus_work/board_power/zcu104/rv_dense/pwr_app.elf
+PSU_INIT /mnt/data6/finn_plus_work/board_power/zcu104/rv_dense/psu_init.tcl
+  connect
+JTAG CABLES:
+  jtag targets
+  1  Xilinx HW-Z1-ZCU104 FT4232H XXXXXX
+     2  xczu7 (idcode 14730093 irlen 12 fpga)
+     5  arm_dap (idcode 5ba00477 irlen 4)
+TARGETS:
+  targets
+  1  PS TAP
+  5  PSU
+     9  APU
+       10  Cortex-A53 #0 (Running)
+  jtag targets
+USING CABLE: Xilinx HW-Z1-ZCU104 FT4232H XXXXXX
+  targets -set -nocase -filter name =~ "APU*" && jtag_cable_name =~ "*Xilinx HW-Z1-ZCU104 FT4232H XXXXXX*"
+  source psu_init.tcl
+  rst -system
+  after 3000
+  targets -set -nocase -filter name =~ "APU*" && jtag_cable_name =~ "*Xilinx HW-Z1-ZCU104 FT4232H XXXXXX*"
+PSU_INIT
+  psu_init
+  after 1000
+PROGRAM PL
+  fpga -no-revision-check /mnt/data6/finn_plus_work/board_power/zcu104/rv_dense/pwr_rv_dense.bit
+  targets -set -nocase -filter name =~ "APU*" && jtag_cable_name =~ "*Xilinx HW-Z1-ZCU104 FT4232H XXXXXX*"
+  psu_post_config
+  after 1000
+  psu_ps_pl_isolation_removal
+  after 1000
+  psu_ps_pl_reset_config
+  psu_protection
+  targets -set -nocase -filter name =~ "*A53*#0" && jtag_cable_name =~ "*Xilinx HW-Z1-ZCU104 FT4232H XXXXXX*"
+  rst -processor
+  mwr 0xFFFD0000 0
+DOWNLOAD APP
+  dow /mnt/data6/finn_plus_work/board_power/zcu104/rv_dense/pwr_app.elf
+  con
+APP RUNNING
+  disconnect
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con

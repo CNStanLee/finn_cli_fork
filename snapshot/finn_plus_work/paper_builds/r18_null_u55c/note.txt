@@ -1,0 +1,7 @@
+Null xclbin for the U55C board power runs (2026-12-10): the two DMA kernels of r18_1of4_ft_u55c (same .xo files,
+StreamingDataflowPartition_0 = input DMA, StreamingDataflowPartition_2 = output DMA) linked against the same platform
+at the same kernel clock (200 MHz), the input DMA's stream connected straight to the output DMA, no network.
+Used as the baseline of the measured card power: design power = card power with the design running minus card power
+with this xclbin loaded (the method of the ZCU104 null builds). Linked with v++ directly (run_link.sh), XILINX_XRT
+unset so that the xclbinutil shipped with Vitis packages the xclbin (this machine has no XRT).
+first attempt 06:11: OOM-killed at the 22 GB cap after 3 min (8 parallel block synthesis jobs); restarted with --jobs 4
