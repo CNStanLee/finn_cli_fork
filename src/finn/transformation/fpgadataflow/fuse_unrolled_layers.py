@@ -28,6 +28,7 @@ from finn.util.exception import FINNUserError
 from finn.util.logging import log
 
 THRESHOLD_OPS = ("Thresholding_hls", "Thresholding_rtl")
+ADD_OPS = ("ElementwiseAdd_hls", "ElementwiseAdd_rtl")
 
 
 def _is_unrolled_matmul(node: NodeProto, model: ModelWrapper) -> bool:
@@ -56,18 +57,42 @@ def _is_fusable_threshold(node: NodeProto, model: ModelWrapper) -> bool:
     )
 
 
+def _is_fusable_add(node: NodeProto, model: ModelWrapper) -> bool:
+    """Return True for an ElementwiseAdd of one integer constant per channel, such as the bias
+    of the last layer, which no thresholds absorb."""
+    if node.op_type not in ADD_OPS:
+        return False
+    inst = getCustomOp(node)
+    constant = model.get_initializer(node.input[1])
+    return (
+        constant is not None
+        and inst.lhs_style == "input"
+        and constant.size in (1, inst.lhs_shape[-1])
+        and constant.size == constant.shape[-1]
+        and all(dt.is_integer() for dt in (inst.lhs_dtype, inst.rhs_dtype, inst.out_dtype))
+    )
+
+
+def _input_vectors(node: NodeProto) -> list[int]:
+    """Return the shape of the input vectors per frame of a node that can be fused."""
+    inst = getCustomOp(node)
+    if node.op_type in ADD_OPS:
+        return list(inst.lhs_shape[:-1])
+    return list(inst.get_nodeattr("numInputVectors"))
+
+
 class FuseUnrolledLayers(Transformation):
     """Fuse every chain of consecutive fully unrolled layers into one ``FusedLayers_rtl``.
 
     A chain starts at an ``MVAU_rtl`` on the distributed-arithmetic core
     (``mem_mode=internal_embedded``, i.e. ``SIMD=MW`` and ``PE=MH``) and takes every following
-    node that is such an MVAU or a ``Thresholding`` node with constant thresholds, as long as
-    each feeds only the next one. A chain of at least two nodes becomes one node that
-    computes all of them in one adder graph: the solver shares subexpressions across the
-    layers, the pipeline registers go where the clock target needs them instead of after
-    every layer, and the streams, FIFOs and flow control between the layers disappear. A
-    threshold layer becomes a shift with saturation if its thresholds are equally spaced by
-    a power of two, else comparators. A folded Thresholding node is unrolled by this.
+    node that is such an MVAU, a ``Thresholding`` node with constant thresholds or the addition
+    of a constant bias, as long as each feeds only the next one. A chain of at least two nodes
+    becomes one node that computes all of them in one adder graph: the pipeline registers go
+    where the clock target needs them instead of after every layer, logic that does not reach
+    an output is removed, and the streams, FIFOs and flow control between the layers
+    disappear. A threshold layer becomes a shift with saturation if its thresholds are equally
+    spaced by a power of two, else comparators. A folded Thresholding node is unrolled by this.
 
     The fused node is solved right away, so that its cost is known to the estimates.
 
@@ -95,12 +120,12 @@ class FuseUnrolledLayers(Transformation):
                 break
             nxt = consumers[0]
             if nxt.input[0] != out or not (
-                _is_unrolled_matmul(nxt, model) or _is_fusable_threshold(nxt, model)
+                _is_unrolled_matmul(nxt, model)
+                or _is_fusable_threshold(nxt, model)
+                or _is_fusable_add(nxt, model)
             ):
                 break
-            if list(getCustomOp(nxt).get_nodeattr("numInputVectors")) != list(
-                getCustomOp(start).get_nodeattr("numInputVectors")
-            ):
+            if _input_vectors(nxt) != _input_vectors(start):
                 break
             chain.append(nxt)
         # a trailing pair of nodes is worth fusing, a lone MVAU is the DA MVAU already
@@ -113,6 +138,8 @@ class FuseUnrolledLayers(Transformation):
             inst = getCustomOp(node)
             if node.op_type == "MVAU_rtl":
                 kinds.append("matmul")
+            elif node.op_type in ADD_OPS:
+                kinds.append("add")
             else:
                 kinds.append("threshold")
                 act_vals.append(int(inst.get_nodeattr("ActVal")))
@@ -182,13 +209,14 @@ class FuseUnrolledLayers(Transformation):
 
 @dataclass
 class _Stage:
-    """An MVAU and the Thresholding node behind it, which are folded or unrolled together."""
+    """An MVAU with the Thresholding node and the constant addition behind it, which are folded
+    or unrolled together."""
 
     nodes: list[NodeProto]
     folded: float = 0.0
     """Cost of the nodes as they are: their resources as LUTs and the bits of their streams."""
     fused: float = float("inf")
-    """Cost of both as part of a fused adder graph, without the streams at its ends."""
+    """Cost of all of them as part of a fused adder graph, without the streams at its ends."""
     in_bits: int = 0
     """Bits of a whole input vector, the input stream of a fused node that starts here."""
     out_bits: int = 0
@@ -247,14 +275,14 @@ class UnrollFusedSegments(Transformation):
         """Return the stage that starts at an MVAU, with the costs of both forms."""
         inst = getCustomOp(mvau)
         nodes = [mvau]
-        threshold = self._only_consumer(model, mvau)
-        if (
-            threshold is not None
-            and _is_fusable_threshold(threshold, model)
-            and list(getCustomOp(threshold).get_nodeattr("numInputVectors"))
-            == list(inst.get_nodeattr("numInputVectors"))
-        ):
-            nodes.append(threshold)
+        for fusable in (_is_fusable_threshold, _is_fusable_add):
+            behind = self._only_consumer(model, nodes[-1])
+            if (
+                behind is not None
+                and fusable(behind, model)
+                and _input_vectors(behind) == _input_vectors(mvau)
+            ):
+                nodes.append(behind)
         insts = [getCustomOp(n) for n in nodes]
         mw, mh = inst.get_nodeattr("MW"), inst.get_nodeattr("MH")
         stage = _Stage(
@@ -285,15 +313,14 @@ class UnrollFusedSegments(Transformation):
             )
             return stage
         layers = [FusedLayer("matmul", weights)]
-        if len(nodes) == 2:
-            layers.append(
-                FusedLayer(
-                    "threshold",
-                    model.get_initializer(nodes[1].input[1]),
-                    int(insts[1].get_nodeattr("ActVal")),
-                    insts[1].get_output_datatype(),
-                )
-            )
+        for node, behind in zip(nodes[1:], insts[1:], strict=True):
+            params = model.get_initializer(node.input[1])
+            if node.op_type in ADD_OPS:
+                layers.append(FusedLayer("add", params.reshape(-1)))
+            else:
+                act_val = int(behind.get_nodeattr("ActVal"))
+                odt = behind.get_output_datatype()
+                layers.append(FusedLayer("threshold", params, act_val, odt))
         try:
             # runs the solver: the cost of the adder graph
             estimate = fused_cost_estimate(
@@ -329,9 +356,7 @@ class UnrollFusedSegments(Transformation):
             index = ends.pop(node.input[0], None)
             if index is not None:
                 before = chains[index][-1].nodes[-1]
-                same_frames = list(getCustomOp(before).get_nodeattr("numInputVectors")) == list(
-                    getCustomOp(node).get_nodeattr("numInputVectors")
-                )
+                same_frames = _input_vectors(before) == _input_vectors(node)
                 if not same_frames or self._only_consumer(model, before) is None:
                     index = None
             if index is None:

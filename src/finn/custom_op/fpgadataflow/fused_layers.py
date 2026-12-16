@@ -53,7 +53,8 @@ class FusedLayers(HWCustomOp):
     initializer per layer, in the order of ``layer_kinds``: the weights ``(rows, cols)`` of a
     ``matmul`` layer (``y = x @ W``, as an MVAU) and the thresholds ``(channels or 1, steps)``
     of a ``threshold`` layer (as a Thresholding node: the number of thresholds reached plus
-    its entry of ``act_vals``, as ``2 * y - 1`` if its entry of ``act_dtypes`` is BIPOLAR).
+    its entry of ``act_vals``, as ``2 * y - 1`` if its entry of ``act_dtypes`` is BIPOLAR) and
+    the constants of an ``add`` layer, one per channel or one for all.
 
     Alternatively the node computes a ``program``: an alkaid ``CombLogic`` traced from a
     whole quantized model (:func:`finn.util.hgq_import.import_hgq_model`), with the data input
@@ -75,7 +76,7 @@ class FusedLayers(HWCustomOp):
             "outputDataType": ("s", True, ""),
             # [1] for a single vector, [1, H, W] for the pixels of a feature map
             "numInputVectors": ("ints", False, [1]),
-            # "matmul" or "threshold" per layer, in the order of the inputs 1, 2, ...
+            # "matmul", "threshold" or "add" per layer, in the order of the inputs 1, 2, ...
             "layer_kinds": ("strings", False, []),
             # per threshold layer: the offset of its outputs and its output datatype
             "act_vals": ("ints", False, []),
@@ -132,6 +133,8 @@ class FusedLayers(HWCustomOp):
             params = model.get_initializer(name)
             if kind == "threshold":
                 layers.append(FusedLayer(kind, params, next(act_vals), DataType[next(act_dtypes)]))
+            elif kind == "add":
+                layers.append(FusedLayer(kind, params.reshape(-1)))
             else:
                 layers.append(FusedLayer(kind, params))
         return layers
@@ -233,6 +236,8 @@ class FusedLayers(HWCustomOp):
             params = np.asarray(context[name], dtype=np.float64)
             if kind == "matmul":
                 x = x @ params
+            elif kind == "add":
+                x = x + params.reshape(-1)
             else:
                 x = multithreshold(x, params, out_bias=next(act_vals), channels_last=True)
                 if DataType[next(act_dtypes)] == DataType["BIPOLAR"]:

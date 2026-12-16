@@ -51,6 +51,8 @@ def reference(layers: list[FusedLayer], x: np.ndarray, idt: str) -> np.ndarray:
     for layer in layers:
         if layer.kind == "matmul":
             v = v @ layer.params
+        elif layer.kind == "add":
+            v = v + layer.params
         else:
             t = np.broadcast_to(layer.params, (v.shape[1], layer.params.shape[-1]))
             v = (v[:, :, None] >= t[None]).sum(axis=2) + layer.act_val
@@ -426,3 +428,95 @@ def test_unrolling_by_the_cost_of_the_fused_graph(build_dir: Path) -> None:
     for _ in range(3):
         x = rng.integers(0, 16, (1, 64)).astype(np.float32)
         assert np.array_equal(run(fused, x), run(single, x))
+
+
+def bias_model(bias: np.ndarray) -> ModelWrapper:
+    """Return an MVAU on the distributed-arithmetic core with a constant addition behind it."""
+    weights = random_matrix(16, 8, 0.4, 5).astype(np.float32)
+    info = helper.make_tensor_value_info
+    mvau = helper.make_node(
+        "MVAU_rtl",
+        ["inp", "weights"],
+        ["product"],
+        domain="finn.custom_op.fpgadataflow.rtl",
+        backend="fpgadataflow",
+        MW=16,
+        MH=8,
+        SIMD=16,
+        PE=8,
+        inputDataType="UINT4",
+        weightDataType="INT4",
+        outputDataType="INT12",
+        ActVal=0,
+        binaryXnorMode=0,
+        noActivation=1,
+        mem_mode="internal_embedded",
+        resType="lut",
+        numInputVectors=[1],
+    )
+    add = helper.make_node(
+        "ElementwiseAdd_hls",
+        ["product", "bias"],
+        ["outp"],
+        domain="finn.custom_op.fpgadataflow.hls",
+        backend="fpgadataflow",
+        lhs_dtype="INT12",
+        rhs_dtype="INT8",
+        out_dtype="INT13",
+        lhs_shape=[1, 8],
+        rhs_shape=list(bias.shape),
+        out_shape=[1, 8],
+        rhs_style="const",
+        PE=2,
+    )
+    graph = helper.make_graph(
+        [mvau, add],
+        "bias",
+        [info("inp", TensorProto.FLOAT, [1, 16])],
+        [info("outp", TensorProto.FLOAT, [1, 8])],
+        value_info=[info("product", TensorProto.FLOAT, [1, 8])],
+    )
+    model = ModelWrapper(helper.make_model(graph))
+    model.set_initializer("weights", weights)
+    model.set_initializer("bias", bias.astype(np.float32))
+    for tensor, dtype in {
+        "inp": "UINT4",
+        "weights": "INT4",
+        "bias": "INT8",
+        "product": "INT12",
+        "outp": "INT13",
+    }.items():
+        model.set_tensor_datatype(tensor, DataType[dtype])
+    return model
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("shape", [(8,), (1, 8), (1,)])
+def test_a_constant_bias_is_fused(shape: tuple[int, ...]) -> None:
+    """The bias behind the last matrix becomes part of the adder graph."""
+    bias = np.random.default_rng(6).integers(-100, 100, shape)
+    model = bias_model(bias)
+    weights = model.get_initializer("weights")
+    fused = model.transform(FuseUnrolledLayers(clk_ns=5.0))
+    assert [n.op_type for n in fused.graph.node] == ["FusedLayers_rtl"]
+    inst = getCustomOp(fused.graph.node[0])
+    assert list(inst.get_nodeattr("layer_kinds")) == ["matmul", "add"]
+    assert inst.get_output_datatype() == DataType["INT13"]
+    x = np.random.default_rng(7).integers(0, 16, (200, 16)).astype(np.float64)
+    expected = x @ weights + bias.reshape(-1)
+    core = build_fused_core(
+        inst.get_layers(fused), DataType["UINT4"], DataType["INT13"], 16, "bias", clk_ns=5.0
+    )
+    assert np.array_equal(core.golden(x), expected)
+    one = {"inp": x[:1].astype(np.float32)}
+    got = oxe.execute_onnx(fused.transform(SetExecMode("cppsim")), one)["outp"]
+    assert np.array_equal(got, expected[:1])
+
+
+@pytest.mark.fpgadataflow
+def test_a_bias_per_pixel_is_not_fused() -> None:
+    """Only constants per channel can join the adder graph of every input vector."""
+    model = bias_model(np.zeros((1, 8)))
+    getCustomOp(model.graph.node[1]).set_nodeattr("lhs_shape", [2, 8])
+    fused = model.transform(FuseUnrolledLayers(clk_ns=5.0))
+    assert [n.op_type for n in fused.graph.node] == ["MVAU_rtl", "ElementwiseAdd_hls"]
