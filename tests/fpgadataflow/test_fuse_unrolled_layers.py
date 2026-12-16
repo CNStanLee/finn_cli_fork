@@ -3,6 +3,7 @@
 import pytest
 
 import copy
+import itertools
 import json
 import numpy as np
 import qonnx.core.onnx_exec as oxe
@@ -25,8 +26,13 @@ from finn.custom_op.fpgadataflow.rtl.da_codegen import (
     fused_cost_estimate,
     threshold_shifts,
 )
-from finn.transformation.fpgadataflow.fuse_unrolled_layers import FuseUnrolledLayers
+from finn.transformation.fpgadataflow.fuse_unrolled_layers import (
+    FuseUnrolledLayers,
+    UnrollFusedSegments,
+    _Stage,
+)
 from finn.transformation.fpgadataflow.set_exec_mode import SetExecMode
+from finn.transformation.fpgadataflow.specialize_layers import lut_equivalents
 from finn.util.basic import make_build_dir, robust_rmtree
 from tests.fpgadataflow.test_specialize_sparse_mvau import PART, PrunedMLP
 
@@ -339,3 +345,84 @@ def test_fused_node_rtlsim(act_mode: str, build_dir: Path) -> None:
         assert np.array_equal(got, run(unfused, x))
     latency = inst.get_nodeattr("da_latency_cycles")
     assert 0 < inst.get_nodeattr("cycles_rtlsim") <= latency + 8
+
+
+def chain_cost(chain: list[_Stage], unrolled: tuple[bool, ...]) -> float:
+    """Return the cost of a chain for a given choice: folded stages as they are, fused runs with
+    the streams at their two ends."""
+    cost = 0.0
+    for i, (stage, unroll) in enumerate(zip(chain, unrolled, strict=True)):
+        if not unroll:
+            cost += stage.folded
+            continue
+        cost += stage.fused
+        cost += 0 if i > 0 and unrolled[i - 1] else stage.in_bits
+        cost += 0 if i + 1 < len(chain) and unrolled[i + 1] else stage.out_bits
+    return cost
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_choice_of_fused_runs_is_the_cheapest(seed: int) -> None:
+    """The pass over the chain finds what trying every choice finds."""
+    rng = np.random.default_rng(seed)
+    chain = [
+        _Stage(
+            [],
+            folded=float(rng.integers(50, 400)),
+            fused=float("inf") if rng.random() < 0.2 else float(rng.integers(20, 400)),
+            in_bits=int(rng.integers(1, 200)),
+            out_bits=int(rng.integers(1, 200)),
+        )
+        for _ in range(int(rng.integers(1, 8)))
+    ]
+    unrolled, cost = UnrollFusedSegments.choose(chain)
+    choices = itertools.product([False, True], repeat=len(chain))
+    assert cost == pytest.approx(min(chain_cost(chain, choice) for choice in choices))
+    assert chain_cost(chain, tuple(unrolled)) == pytest.approx(cost)
+
+
+def test_streams_between_fused_stages_are_free() -> None:
+    """No stage is worth unrolling alone because of its streams, all together are."""
+    stage = _Stage([], folded=100, fused=60, in_bits=30, out_bits=30)
+    assert UnrollFusedSegments.choose([stage]) == ([False], 100)
+    assert UnrollFusedSegments.choose([stage] * 3) == ([True] * 3, 240)
+
+
+@pytest.mark.fpgadataflow
+def test_unrolling_by_the_cost_of_the_fused_graph(build_dir: Path) -> None:
+    """At this throughput the last layer, dense and small, stays folded if it is compared on
+    its own, but is cheaper as the end of the fused graph of the layers before it."""
+
+    def build_for_fps(directory: Path, by_fused_cost: bool) -> tuple[ModelWrapper, float]:
+        directory.mkdir(parents=True)
+        cfg = DataflowBuildConfig(
+            output_dir=str(directory / "output"),
+            synth_clk_period_ns=5.0,
+            fpga_part=PART,
+            standalone_thresholds=True,
+            target_fps=10_000_000,
+            mvau_wwidth_max=10000,
+            steps=build_cfg.estimate_only_dataflow_steps,
+            generate_outputs=[build_cfg.DataflowOutputType.ESTIMATE_REPORTS],
+            save_intermediate_models=True,
+            enable_da_mvau=True,
+            da_mvau_unroll=True,
+            enable_sparse_mvau=True,
+            fuse_unrolled_layers=True,
+            da_mvau_unroll_fused=by_fused_cost,
+        )
+        assert build.build_dataflow_cfg(str(export_mlp(directory)), cfg) == 0
+        output = directory / "output"
+        model = output / "intermediate_models" / "step_generate_estimate_reports.onnx"
+        total = json.loads((output / "report" / "estimate_layer_resources.json").read_text())
+        return ModelWrapper(str(model)), lut_equivalents(total["total"])
+
+    single, single_cost = build_for_fps(build_dir / "a", False)
+    fused, fused_cost = build_for_fps(build_dir / "b", True)
+    assert op_types(single) == ["FusedLayers_rtl", "MVAU_rtl"]
+    assert op_types(fused) == ["FusedLayers_rtl"]
+    assert fused_cost < single_cost
+    rng = np.random.default_rng(3)
+    for _ in range(3):
+        x = rng.integers(0, 16, (1, 64)).astype(np.float32)
+        assert np.array_equal(run(fused, x), run(single, x))

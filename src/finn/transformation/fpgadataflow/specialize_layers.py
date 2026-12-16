@@ -538,7 +538,7 @@ class SpecializeDAMVAU(Transformation):
         self.max_nonzeros = max_nonzeros
 
     @staticmethod
-    def _da_variant(node: NodeProto) -> tuple[NodeProto, "MVAU_rtl"]:
+    def da_variant(node: NodeProto) -> tuple[NodeProto, "MVAU_rtl"]:
         """Return the DA variant of an MVAU node and its instance."""
         new_node = helper.make_node(
             "MVAU_rtl",
@@ -571,7 +571,7 @@ class SpecializeDAMVAU(Transformation):
                 f"weights are more than the {self.max_nonzeros} an adder graph is tried for."
             )
             return None
-        new_node, new_inst = self._da_variant(node)
+        new_node, new_inst = self.da_variant(node)
         new_inst.set_nodeattr("PE", new_inst.get_nodeattr("MH"))
         new_inst.set_nodeattr("SIMD", new_inst.get_nodeattr("MW"))
         try:
@@ -636,7 +636,7 @@ class SpecializeDAMVAU(Transformation):
                 log.info(f"{node.name}: keeping the {node.op_type} since {reason}.")
                 continue
             if unrolled:
-                new_node, new_inst = self._da_variant(node)
+                new_node, new_inst = self.da_variant(node)
                 log.info(
                     f"{node.name}: using the distributed-arithmetic RTL MVU "
                     f"(MW={new_inst.get_nodeattr('MW')}, MH={new_inst.get_nodeattr('MH')})."

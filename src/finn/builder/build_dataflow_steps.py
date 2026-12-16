@@ -138,6 +138,7 @@ from finn.transformation.fpgadataflow.create_stitched_ip import CreateStitchedIP
 from finn.transformation.fpgadataflow.floorplan import Floorplan
 from finn.transformation.fpgadataflow.fuse_unrolled_layers import (
     FuseUnrolledLayers,
+    UnrollFusedSegments,
     fused_layers_report,
 )
 from finn.transformation.fpgadataflow.hlssynth_ip import HLSSynthIP
@@ -1488,7 +1489,15 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
                 )
             )
             model = model.transform(AnnotateCycles())
-        if cfg.enable_da_mvau and cfg.da_mvau_unroll:
+        unroll = cfg.enable_da_mvau and cfg.da_mvau_unroll
+        if unroll and cfg.fuse_unrolled_layers and cfg.da_mvau_unroll_fused:
+            # Unrolled layers that follow each other will be fused: choose them by the cost of
+            # the fused adder graph, not one by one.
+            model = model.transform(
+                UnrollFusedSegments(cfg._resolve_fpga_part(), cfg._resolve_hls_clk_period())
+            )
+            model = model.transform(AnnotateCycles())
+        elif unroll:
             # A layer with few nonzero weights can take fewer resources as an adder graph
             # of the fully unrolled layer than folded, dense or sparse: the solver tells
             # before any synthesis. Unrolled layers take one cycle per input vector.

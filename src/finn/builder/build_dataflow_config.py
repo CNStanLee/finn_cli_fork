@@ -701,6 +701,14 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: build writes fused_layers.json.
     fuse_unrolled_layers: bool = False
 
+    #: (Only relevant if da_mvau_unroll and fuse_unrolled_layers are set) Whether the layers to
+    #: unroll are chosen by what they cost fused: the bits of the streams between two unrolled
+    #: layers do not count against them, since fusing removes these streams, and the
+    #: Thresholding node between them counts as the logic it becomes. Without this, every MVAU
+    #: is compared on its own with its adder graph, so that a chain of layers can stay folded
+    #: although it would be smaller as one fused node.
+    da_mvau_unroll_fused: bool = True
+
     #: Whether folded MVAU layers with sparse constant weights are switched to the
     #: sparse RTL MVAU (MVAU_rtl with weight_format=sfcsr, see
     #: finn-rtllib/mvu_sfcsr/README.md). The sparse core only stores and processes

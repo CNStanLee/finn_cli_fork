@@ -113,6 +113,18 @@ fuse_unrolled_layers: true
 generate_outputs: [estimate_reports, stitched_ip, out_of_context_synth]
 ```
 
+With `da_mvau_unroll: true` as well, the layers to unroll are chosen by what
+they cost fused (`UnrollFusedSegments`, build option `da_mvau_unroll_fused`,
+default on). Compared on its own, an unrolled layer has to pay for the wide
+streams of whole vectors on both sides, and its thresholds stay a node of
+their own. Inside a fused run there are no such streams and the thresholds are
+part of the graph, so a run of layers can be worth unrolling although none of
+its layers is. Every MVAU with the Thresholding node behind it either stays
+folded, dense or on the sparse RTL MVU, or joins a fused run; only the two ends
+of a run count their streams. The cheapest choice for a chain of layers comes
+from one pass over it, with the costs of the solver and of the folded nodes
+as LUT equivalents. `da_mvau_unroll_fused: false` compares layer by layer.
+
 `FuseUnrolledLayers(clk_ns, act_mode, max_layers)` can also be applied to a
 model directly, after the folding has been decided and the MVAUs have been
 switched to the DA core (`SpecializeDAMVAU`). The fused graph is solved as a
