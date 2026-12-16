@@ -175,7 +175,7 @@ if FINN+ is going to fold it rather than unroll it.
 | Attribute | Default | Meaning |
 |---|---|---|
 | `da_hard_dc` | 2 | depth constraint of the adder trees passed to the solver (`-1`: unconstrained, fewer adders but deeper trees) |
-| `da_latency_cutoff` | 0 | per-stage latency budget in alkaid's surrogate units (roughly one unit per adder level); `0` derives it from the target clock period (`DA_LATENCY_CUTOFF_PER_NS` in `da_codegen.py`) |
+| `da_latency_cutoff` | 0 | per-stage latency budget in alkaid's surrogate units (roughly one unit per adder level); `0` derives it from the target clock period (`DA_LATENCY_CUTOFF_PER_NS` in `da_codegen.py`, `DA_FUSED_LATENCY_CUTOFF_PER_NS` for fused layers) |
 | `da_ternary_fuse` | 1 | fuse adder pairs into three-input adders (alkaid's default flow) |
 | `da_cost`, `da_adders`, `da_depth`, `da_latency_cycles` | – | written by the code generator: solver cost (active adder result bits), adder count, combinational depth and pipeline latency in cycles |
 

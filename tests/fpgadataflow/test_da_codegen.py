@@ -38,8 +38,11 @@ from qonnx.util.basic import calculate_matvec_accumulator_range, gen_finn_dt_ten
 from finn.custom_op.fpgadataflow.rtl.da_codegen import (
     ALKAID_LICENSE_FILES,
     DA_PRIMITIVE_MODULES,
+    FusedLayer,
+    _with_constant_adder_delay,
     alkaid_version,
     build_da_core,
+    build_fused_core,
     clear_da_solution_cache,
     da_cost_estimate,
     latency_cutoff_from_clk,
@@ -233,6 +236,48 @@ def test_da_codegen_latency_cutoff_controls_stages():
     assert fast.n_stages > slow.n_stages
     assert slow.n_stages == 1 and slow.latency_cycles == 2
     assert latency_cutoff_from_clk(5.0) > latency_cutoff_from_clk(2.0) >= 1.0
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_constant_adders_merged_and_timed(seed):
+    """The offsets of shift activations end up in the adders next to them, without a negation of
+    their own, and those that are left count for the pipeline depth."""
+    rng = np.random.default_rng(seed)
+    idt, adt = DataType["INT4"], DataType["UINT4"]
+    weights = [rng.integers(-7, 8, size=shape) for shape in ((8, 12), (12, 5))]
+    weights = [w * (rng.random(w.shape) < 0.5) for w in weights]
+    weights[0][0], weights[1][0] = 1, -1  # no empty row of the matrix product
+    weights[0][:, ::2] = -abs(weights[0][:, ::2])  # products that the solver gives negated
+    weights[0][0, ::2] = -1
+    bias, shift = rng.integers(-40, 40, size=12), 3
+    thresholds = (np.arange(1, 16)[None] << shift) - (1 << (shift - 1)) - bias[:, None]
+    out_bias = rng.integers(-50, 50, size=5)
+    layers = [
+        FusedLayer("matmul", weights[0]),
+        FusedLayer("threshold", thresholds, 0, adt),
+        FusedLayer("matmul", weights[1]),
+        FusedLayer("add", out_bias),
+    ]
+    core = build_fused_core(layers, idt, DataType["INT16"], 8, "fused_core", clk_ns=2.0)
+    assert core.act_modes == ["shift"]
+
+    x = rng.integers(idt.min(), idt.max() + 1, size=(200, 8))
+    act = np.clip((x @ weights[0] + bias + (1 << (shift - 1))) >> shift, 0, 15)
+    expected = act @ weights[1] + out_bias
+    assert (np.asarray(core.comb.predict(x.astype(float))).reshape(200, 5) == expected).all()
+
+    ops, refs = core.comb.ops, core.comb.ref_count
+    for op in ops:
+        if op.opcode == -2:  # a negation
+            assert not (ops[op.addr[0]].opcode == 4 and refs[op.addr[0]] == 1)
+
+    timed = _with_constant_adder_delay(core.comb)
+    assert timed.latency[1] >= core.comb.latency[1] and timed.cost == core.comb.cost
+    for op, old in zip(timed.ops, ops):
+        assert op._replace(latency=0) == old._replace(latency=0)
+        start = max((timed.ops[j].latency for j in op.addr), default=0)
+        assert op.latency >= start + (1 if op.opcode == -2 else 0)
 
 
 @pytest.mark.fpgadataflow
