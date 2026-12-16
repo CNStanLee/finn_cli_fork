@@ -784,6 +784,25 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: Enable saving waveforms from simulation-based FIFO sizing.
     fifosim_save_waveform: bool = False
 
+    #: (Only relevant when auto_fifo_strategy == AutoFIFOSizingMethod.DISTRIBUTED_SIMULATION)
+    #: Feed the input of the initial FIFO sizing simulation at the rate of the slowest layer,
+    #: one input frame every max(expected cycles of a layer) cycles, as upstream FINN's
+    #: largefifo_rtlsim does. Without it the input is fed as fast as the first layer takes
+    #: it, so the FIFOs in front of the slowest layer take up most of the input frames and
+    #: every one of them has to be shrunk by the search afterwards. The search and the final
+    #: validation simulation still feed the input as fast as it is taken, as a DMA does in
+    #: hardware, and must reach the throughput of the throttled initial simulation.
+    fifosim_input_throttle: bool = False
+
+    #: (Only relevant when auto_fifo_strategy == AutoFIFOSizingMethod.DISTRIBUTED_SIMULATION)
+    #: Shrink the FIFOs one at a time after the initial simulation, by a search that simulates
+    #: the whole design once per depth it tries. This gives the smallest FIFOs and dominates
+    #: the run time of large designs. When False, every FIFO keeps the peak occupancy of the
+    #: initial simulation (at least 32, rounded up to whole BRAM blocks like the searched
+    #: depths) and only the validation simulation is run; use it with fifosim_input_throttle,
+    #: since without throttling the peak occupancies hold most of the input frames.
+    fifosim_minimize: bool = True
+
     #: Enable FIFO debugging: the rtlsim verification steps use the fifo_gauge (behavioral
     #: FIFO model, implies verify_rtlsim_behavioral=True) which then writes per-FIFO
     #: transaction logs into <output_dir>/debug/fifo_logs.

@@ -60,7 +60,7 @@ class SimulationController {
                                                        RTLSimConfig::IsInputNode, RTLSimConfig::IsOutputNode, RTLSimConfig::preciseTimeout>& simulation)
         : sim(simulation) {}
 
-    void configure(const std::vector<std::size_t>& depths, const std::vector<std::size_t>& expected_first_valid_cycles, std::size_t maxCycles) {
+    void configure(const std::vector<std::size_t>& depths, const std::vector<std::size_t>& expected_first_valid_cycles, std::size_t maxCycles, std::size_t inputInterval = 0) {
         std::lock_guard<std::mutex> lock(state_mutex);
         if (state != SimulationState::IDLE && state != SimulationState::FINISHED) {
             throw std::runtime_error("Cannot configure while simulation is running");
@@ -91,6 +91,9 @@ class SimulationController {
             std::size_t cycles_idx = std::min(i, expected_first_valid_cycles.size() - 1);
             sim.setFIFOCyclesUntilExpectedFirstValid(i, expected_first_valid_cycles[cycles_idx]);
         }
+
+        // Input throttling, only used by the input node
+        sim.setInputInterval(inputInterval);
     }
 
     void start() {
@@ -279,7 +282,13 @@ void process_command(const json& request, json& response, SimulationController& 
                 max_cycles = payload["max_cycles"].get<std::size_t>();
             }
 
-            controller.configure(fifo_depths, expected_first_valid_cycles, max_cycles);
+            // One input frame per input_interval cycles (input node only); 0 or absent: none
+            std::size_t input_interval = 0;
+            if (payload.contains("input_interval")) {
+                input_interval = payload["input_interval"].get<std::size_t>();
+            }
+
+            controller.configure(fifo_depths, expected_first_valid_cycles, max_cycles, input_interval);
             response["status"] = "success";
             response["message"] = "Configuration successful";
         } else if (command == "start") {

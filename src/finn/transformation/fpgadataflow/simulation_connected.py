@@ -458,6 +458,7 @@ class NodeConnectedSimulationController(SimulationController):
         output_json: Path | None = None,
         max_cycles: int | None = None,
         fifo_first_valid_cycles: list[list[int]] | None = None,
+        input_interval: int | None = None,
     ) -> dict[str, list[int]]:
         """Run the simulation entirely with the given depth and sample count.
 
@@ -467,6 +468,8 @@ class NodeConnectedSimulationController(SimulationController):
             output_json: Optional path to write merged simulation data as JSON.
             max_cycles: Max cycles
             fifo_first_valid_cycles: First valid cycle for each FIFO (used for timeout detection)
+            input_interval: Feed one input frame per this many cycles (None: as fast as the
+                input node takes it). Only the input node uses it.
 
         Returns:
             Dictionary mapping simulation names to their FIFO utilization arrays.
@@ -513,6 +516,7 @@ class NodeConnectedSimulationController(SimulationController):
                             fifo_first_valid_cycles[i]
                             if fifo_first_valid_cycles is not None
                             else None,
+                            input_interval,
                         )
                     )
 
@@ -652,6 +656,7 @@ class NodeConnectedSimulationController(SimulationController):
         is_special_for_display: bool = False,
         max_cycles: int | None = None,
         fifo_first_valid_cycles: list[int] | None = None,
+        input_interval: int | None = None,
     ) -> tuple[str, list[int], int, int, list[int], bool, list[int], list[int], list[int]] | None:
         """Run the specified simulation binary in a new subprocess and communicate with it.
 
@@ -663,6 +668,7 @@ class NodeConnectedSimulationController(SimulationController):
             is_special_for_display: True if this node should get special color in logs
             max_cycles: Maximum cycles to simulate
             fifo_first_valid_cycles: First valid cycle for each FIFO (used for timeout detection)
+            input_interval: Cycles per input frame (sent to every node, used by the input node)
 
         Returns:
             Tuple of (simulation_name, fifo_utilization, cycles, samples, intervals, timeout,
@@ -709,6 +715,8 @@ class NodeConnectedSimulationController(SimulationController):
                     config_payload["max_cycles"] = max_cycles
                 if not is_last_node and fifo_first_valid_cycles is not None:
                     config_payload["fifo_first_valid_cycles"] = fifo_first_valid_cycles
+                if input_interval:
+                    config_payload["input_interval"] = input_interval
 
                 response = self._send_and_receive(proc_idx, "configure", config_payload)
 
@@ -973,10 +981,12 @@ class NodeConnectedSimulation(Simulation):
         depth: int | list[list[int]] | None = None,
         max_cycles: int | None = None,
         fifo_first_valid_cycles: list[list[int]] | None = None,
+        input_interval: int | None = None,
     ) -> tuple[list[dict[str, list[int]]], bool]:
         """Simulate the given number of samples for every layer. Layers are completely isolated
         and simulated in parallel.
         Simulation data is returned as a list of dicts (by node name as index).
+        With input_interval, the input node starts one input frame per input_interval cycles.
         """
         if self.simulation_type != SimulationType.NODE_BASED_CONNECTED:
             raise FINNInternalError(
@@ -1029,7 +1039,9 @@ class NodeConnectedSimulation(Simulation):
             poll_interval=0.1,
             with_progressbar=False,
         )
-        controller.run(adjusted_depth, output_json, max_cycles, fifo_first_valid_cycles)
+        controller.run(
+            adjusted_depth, output_json, max_cycles, fifo_first_valid_cycles, input_interval
+        )
         end = time.time()
         log.debug(f"Simulation took {end - start} seconds!")
 
@@ -1084,6 +1096,14 @@ class RunLayerParallelSimulation(Transformation):
         self.final_depths: dict[MinimizationOrder, list[list[int]] | None] = dict.fromkeys(
             self.minimization_orders
         )
+        # Cycles per input frame of the sizing simulations (None: not throttled), set in apply
+        self.input_interval: int | None = None
+
+    @staticmethod
+    def throttle_interval(model: ModelWrapper) -> int:
+        """Cycles per input frame at the rate of the slowest layer: the largest expected cycle
+        count of any node (as upstream FINN throttles its largefifo_rtlsim)."""
+        return max(int(getHWCustomOp(node).get_exp_cycles()) for node in model.graph.node)
 
     def create_starting_fifo_depths(
         self, initial_fifo_depths: list[dict[str, list[int]]]
@@ -1191,9 +1211,24 @@ class RunLayerParallelSimulation(Transformation):
                     df_data[node.name][-1][f"simulation_time_{min_order.name}"] = -1
                     df_data[node.name][-1][f"minimization_iterations_{min_order.name}"] = -1
 
+        self.input_interval = (
+            self.throttle_interval(model) if self.cfg.fifosim_input_throttle else None
+        )
+        if self.input_interval is not None:
+            log.info(
+                f"Throttling the input of the sizing simulations to one frame per "
+                f"{self.input_interval} cycles (the slowest layer)."
+            )
+        elif not self.cfg.fifosim_minimize:
+            log.warning(
+                "fifosim_minimize is off without fifosim_input_throttle: the FIFOs keep the "
+                "peak occupancies of an unthrottled simulation, which in front of the slowest "
+                "layer hold most of the input frames."
+            )
+
         # Running the initial simulation
         log.info("Running initial node-connected simulation.")
-        initial_fifo_depths, _ = sim.simulate()
+        initial_fifo_depths, _ = sim.simulate(input_interval=self.input_interval)
 
         # Store the initial sizes as a report
         initial_sizes_path = work_folder / "initial_fifo_sizes_sim_connected.json"
@@ -1254,7 +1289,14 @@ class RunLayerParallelSimulation(Transformation):
                 used_size = fifo_depths[node_idx][fifo_idx]
                 bw = bit_widths[node_idx][fifo_idx]
 
-                needs_minimization[node_idx][fifo_idx] = self._needs_minimization(used_size, bw)
+                needs_minimization[node_idx][fifo_idx] = self.cfg.fifosim_minimize and (
+                    self._needs_minimization(used_size, bw)
+                )
+        if not self.cfg.fifosim_minimize:
+            log.info(
+                "fifosim_minimize is off: every FIFO keeps the peak occupancy of the initial "
+                "simulation, no stream is searched."
+            )
 
         # Total minimizations
         total_minimizations = sum(len(streams) for streams in fifo_depths)
@@ -1289,10 +1331,11 @@ class RunLayerParallelSimulation(Transformation):
                         df_data[model.graph.node[node_idx].name][fifo_idx][
                             f"minimization_iterations_{minimization_order.name}"
                         ] = 0
-                        log.info(
-                            f"[ {node_idx}.{fifo_idx} / {len(fifo_depths) - 1} ] "
-                            f"Skipping minimization for this stream."
-                        )
+                        if self.cfg.fifosim_minimize:
+                            log.info(
+                                f"[ {node_idx}.{fifo_idx} / {len(fifo_depths) - 1} ] "
+                                f"Skipping minimization for this stream."
+                            )
                         done += 1
                         continue
 
@@ -1406,28 +1449,33 @@ class RunLayerParallelSimulation(Transformation):
                     _, max_d = calculate_bram_depth_range(blocks, bw)
                     fifo_depths[node_idx][fifo_idx] = max_d
 
-        log.info("Running final end-to-end validation simulation with minimised FIFO depths...")
+        log.info("Running final end-to-end validation simulation with the final FIFO depths...")
         validation_data, validation_timeout = sim.simulate(
             fifo_depths,
-            max_cycles=math.ceil(sim_cycles * 1.05),
+            max_cycles=math.ceil(sim_cycles * self._cycle_slack()),
             fifo_first_valid_cycles=fifo_first_valid_cycles,
         )
-        if validation_timeout:
-            raise FINNUserError(
-                "Final validation simulation timed out with the jointly-minimised FIFO depths. "
+        if self.cfg.fifosim_minimize:
+            hint = (
                 "The per-FIFO minimisation may have produced a configuration that is "
                 "collectively too small.  Re-run with a larger initial depth or fewer "
                 "minimisation orders."
+            )
+        else:
+            hint = (
+                "The peak occupancies of the initial simulation are too small when the input "
+                "is not throttled; size the FIFOs without fifosim_input_throttle."
+            )
+        if validation_timeout:
+            raise FINNUserError(
+                "Final validation simulation timed out with the final FIFO depths. " + hint
             )
         if self._check_performance(validation_data, initial_fifo_depths):
             raise FINNUserError(
                 "Final validation simulation detected throughput degradation with the "
-                "jointly-minimised FIFO depths (intervals exceeded baseline). "
-                "The per-FIFO minimisation may have produced a configuration that is "
-                "collectively too small.  Re-run with a larger initial depth or fewer "
-                "minimisation orders."
+                "final FIFO depths (intervals exceeded baseline). " + hint
             )
-        log.info("Final validation simulation passed - minimised depths are correct.")
+        log.info("Final validation simulation passed - final depths are correct.")
 
         # Write back results. By default write to output_dir / "fifo_config.json"
         writeback_path = work_folder / "fifo_config.json"
@@ -1440,6 +1488,12 @@ class RunLayerParallelSimulation(Transformation):
         model.set_metadata_prop("fifo_data", str(writeback_path))
 
         return model, False
+
+    def _cycle_slack(self) -> float:
+        """Cycle limit of the search and validation simulations, relative to the length of the
+        initial simulation. These feed the input as fast as it is taken; after a throttled
+        initial simulation their transient differs from it, so they get more room."""
+        return 1.05 if self.input_interval is None else 2.0
 
     def _check_performance(
         self, new_data: list[dict[str, list[int]]], initial_fifo_depths: list[dict[str, list[int]]]
@@ -1495,11 +1549,15 @@ class RunLayerParallelSimulation(Transformation):
         test_depths = deepcopy(current_depths)
         test_depths[node_idx][fifo_idx] = test_depth
 
+        if self.input_interval is None:
+            max_cycles = min(
+                math.ceil(sim_cycles * 1.05), math.ceil(sim_cycles) + 10 * len(test_depths)
+            )
+        else:
+            max_cycles = math.ceil(sim_cycles * self._cycle_slack())
         new_simulation_data, timeout = sim.simulate(
             test_depths,
-            max_cycles=min(
-                math.ceil(sim_cycles * 1.05), math.ceil(sim_cycles) + 10 * len(test_depths)
-            ),
+            max_cycles=max_cycles,
             fifo_first_valid_cycles=fifo_first_valid_cycles,
         )
 

@@ -152,6 +152,27 @@ class SingleNodeSimulation : public Simulation<IStreamsSize, OStreamsSize, Loggi
     std::size_t completedMaps = 0;
     std::array<FIFO, OStreamsSize> fifo;
 
+    // Input throttling (input node only). With inputInterval > 0, input frame n (job_size
+    // transfers) starts no earlier than inputInterval * n cycles after the throttle was set;
+    // with 0 the input valid stays high, so the design takes the input as fast as it can.
+    std::size_t inputInterval = 0;
+    std::array<std::size_t, IStreamsSize> inputJobStart{};
+    std::array<bool, IStreamsSize> inputValid{};
+
+    /// Input node, before the clock edge of this cycle: count the transfer of that edge and
+    /// prepare the input valid of the next edge (written back after this edge).
+    void throttleInputs() {
+        for (std::size_t i = 0; i < IStreamsSize; ++i) {
+            S_AXIS_Control& s = this->istreams[i];
+            if (inputValid[i] && s.getInputReady() && ++s.job_txns == s.job_size) {
+                s.job_txns = 0;
+                inputJobStart[i] += inputInterval;
+            }
+            inputValid[i] = cyclesRun + 1 >= inputJobStart[i];
+            s.setValid(inputValid[i]);  // deferred
+        }
+    }
+
     static bool _send_request(ConsumingChannel& ch, bool ready, std::stop_token stoken) {
         return std::visit([&](auto& c) { return c.send_request(CommData{ready}, stoken).data; }, ch);
     }
@@ -190,6 +211,11 @@ class SingleNodeSimulation : public Simulation<IStreamsSize, OStreamsSize, Loggi
     [[gnu::hot, gnu::always_inline]] bool runSingleCycle(std::stop_token stoken = {}) {
         ++cyclesRun;
         bool ret = false;
+        if constexpr (FirstNode) {
+            if (inputInterval != 0) {
+                throttleInputs();
+            }
+        }
         if constexpr (!FirstNode) {
             for (std::size_t i = 0; i < IStreamsSize; ++i) {
                 // Interface SHM <-> sim
@@ -403,6 +429,20 @@ class SingleNodeSimulation : public Simulation<IStreamsSize, OStreamsSize, Loggi
             throw std::out_of_range(error);
         }
         fifo[index].setMaxSize(depth);
+    }
+
+    /// Throttle the input (input node only; ignored elsewhere): one input frame per `interval`
+    /// cycles from now on, 0 for no throttling.
+    void setInputInterval(std::size_t interval) {
+        if constexpr (FirstNode) {
+            inputInterval = interval;
+            for (std::size_t i = 0; i < IStreamsSize; ++i) {
+                this->istreams[i].job_txns = 0;
+                inputJobStart[i] = cyclesRun;
+                inputValid[i] = true;
+                this->istreams[i].setInputValid(true);
+            }
+        }
     }
 
     void setFIFOCyclesUntilExpectedFirstValid(std::size_t index, std::size_t cycles) {
