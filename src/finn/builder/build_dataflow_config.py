@@ -689,6 +689,18 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: solver, before any synthesis. A folding from folding_config_file is never changed.
     da_mvau_unroll: bool = False
 
+    #: (Only relevant if enable_da_mvau is set) Whether every chain of consecutive fully
+    #: unrolled layers, MVAUs on the distributed-arithmetic core and the Thresholding
+    #: nodes between and after them, is fused into one node (FusedLayers_rtl) that
+    #: computes the whole chain in one pipelined adder graph: the solver shares
+    #: subexpressions across the layers, pipeline registers go only where the clock
+    #: target needs them, the streams and FIFOs between the layers disappear, and a
+    #: threshold layer with thresholds equally spaced by a power of two becomes a shift
+    #: with saturation instead of comparators. The throughput stays one input vector per
+    #: cycle; the latency and the LUTs of the chain go down. With ESTIMATE_REPORTS, the
+    #: build writes fused_layers.json.
+    fuse_unrolled_layers: bool = False
+
     #: Whether folded MVAU layers with sparse constant weights are switched to the
     #: sparse RTL MVAU (MVAU_rtl with weight_format=sfcsr, see
     #: finn-rtllib/mvu_sfcsr/README.md). The sparse core only stores and processes
@@ -698,7 +710,9 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: derived from target_fps, the layers with sparse weights are folded anew for
     #: the throughput of the network with the lowest estimated resources, and a layer
     #: is only switched if these do not exceed those of the dense layer. A folding
-    #: from folding_config_file is never changed.
+    #: from folding_config_file is never changed. With ESTIMATE_REPORTS, the build also
+    #: writes lane_nm_report.json: for every MVAU the lane N:M pattern of its weights at
+    #: its folding (see finn.util.lane_nm, which also masks weights during training).
     enable_sparse_mvau: bool = False
 
     #: (Only relevant if enable_sparse_mvau is set) How much a layer has to gain to be

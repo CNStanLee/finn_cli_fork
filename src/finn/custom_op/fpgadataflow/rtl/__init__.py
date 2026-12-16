@@ -52,6 +52,7 @@ import finn.custom_op.fpgadataflow.rtl.crop_rtl
 import finn.custom_op.fpgadataflow.rtl.elementwise_binary_rtl
 import finn.custom_op.fpgadataflow.rtl.finn_loop
 import finn.custom_op.fpgadataflow.rtl.fmpadding_rtl
+import finn.custom_op.fpgadataflow.rtl.fused_layers_rtl
 import finn.custom_op.fpgadataflow.rtl.hwsoftmax_rtl
 import finn.custom_op.fpgadataflow.rtl.hwwhere_rtl
 import finn.custom_op.fpgadataflow.rtl.inner_shuffle_rtl

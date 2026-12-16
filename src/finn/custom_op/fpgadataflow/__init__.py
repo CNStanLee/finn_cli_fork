@@ -60,6 +60,7 @@ import finn.custom_op.fpgadataflow.dnncontainer
 import finn.custom_op.fpgadataflow.duplicatestreams
 import finn.custom_op.fpgadataflow.elementwise_binary
 import finn.custom_op.fpgadataflow.fmpadding
+import finn.custom_op.fpgadataflow.fused_layers
 import finn.custom_op.fpgadataflow.globalaccpool
 import finn.custom_op.fpgadataflow.hwsoftmax
 import finn.custom_op.fpgadataflow.hwwhere
