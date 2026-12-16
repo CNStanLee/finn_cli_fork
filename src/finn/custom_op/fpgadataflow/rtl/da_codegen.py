@@ -91,6 +91,11 @@ DA_MAX_WEIGHT_BITS = 24
 # BIPOLAR weights): with 0.85 units per ns every design met timing, with a slack
 # of 0.2 ns for 64x64 INT8xINT8 up to 6.4 ns for the small 4-bit layers.
 DA_LATENCY_CUTOFF_PER_NS = 0.85
+# Fused layers: five sparse MLPs (JSC, UNSW-NB15; 2.7k to 6.6k LUTs) on an xczu7ev-2 met a 2 ns
+# clock with 1.05 and with 1.25 units per ns, once the constant adders and negations
+# that the activations bring had their delay (_with_constant_adder_delay). A single matrix keeps
+# the budget above, which was calibrated with larger dense matrices.
+DA_FUSED_LATENCY_CUTOFF_PER_NS = 1.25
 DA_MIN_LATENCY_CUTOFF = 1.0
 
 # LUT-per-cost-unit factor for resource estimation. alkaid's ``cost`` is the
@@ -260,10 +265,12 @@ library code and this notice does not apply to them.
 """
 
 
-def latency_cutoff_from_clk(clk_ns: float) -> float:
-    """Return alkaid's per-stage latency budget for a target clock period in ns."""
+def latency_cutoff_from_clk(clk_ns: float, fused: bool = False) -> float:
+    """Return alkaid's per-stage latency budget for a target clock period in ns, for a single
+    matrix or for fused layers."""
     _require(clk_ns > 0, f"Target clock period must be positive, got {clk_ns} ns.")
-    return max(DA_MIN_LATENCY_CUTOFF, DA_LATENCY_CUTOFF_PER_NS * float(clk_ns))
+    per_ns = DA_FUSED_LATENCY_CUTOFF_PER_NS if fused else DA_LATENCY_CUTOFF_PER_NS
+    return max(DA_MIN_LATENCY_CUTOFF, per_ns * float(clk_ns))
 
 
 def prefix_module_names(text: str, prefix: str, names: Iterable[str]) -> str:
@@ -307,6 +314,80 @@ def clear_da_solution_cache() -> None:
     """Forget all cached adder graphs."""
     with _solution_cache_lock:
         _solution_cache.clear()
+
+
+def _with_ops(comb: Any, ops: list[Any], out_idxs: list[int]) -> Any:
+    """Return ``comb`` with other operations and the indices of its outputs among them."""
+    from alkaid.types import CombLogic
+
+    return CombLogic(
+        comb.shape,
+        comb.inp_shifts,
+        out_idxs,
+        comb.out_shifts,
+        comb.out_negs,
+        ops,
+        comb.carry_size,
+        comb.adder_size,
+        comb.lookup_tables,
+    )
+
+
+def _merge_constant_adders(comb: Any) -> Any:
+    """Return ``comb`` with its constant adders merged into the adders next to them.
+
+    The matrix product of a layer often gives ``-y``, to which the trace adds the offset of the
+    activation and which it then negates: ``-(x + c)`` takes two carry chains, ``(-c) - x`` takes
+    one. Likewise ``(a + b) + c`` becomes a sum with a constant operand, which the ternary adder
+    fusion can take as one adder. Only values without another use are merged.
+    """
+    from alkaid.trace.passes.surrogate import cost_cadd
+    from alkaid.types import Op, QInterval
+
+    refs = comb.ref_count
+    negated = {  # constant adder -> the negation that is its only use
+        op.addr[0]
+        for op in comb.ops
+        if op.opcode == -2 and comb.ops[op.addr[0]].opcode == 4 and refs[op.addr[0]] == 1
+    }
+    ops: list[Any] = []
+    index = {-1: -1}
+
+    def constant(value: int, fractional: int) -> int:
+        """Append the constant ``value * 2**-fractional`` and return its index."""
+        zeros = (value & -value).bit_length() - 1 if value else 0
+        step = 2.0 ** (zeros - fractional)
+        number = value >> zeros
+        ops.append(Op((), 5, (number,), QInterval(number * step, number * step, step), 0.0, 0.0))
+        return len(ops) - 1
+
+    for i, op in enumerate(comb.ops):
+        if i in negated:
+            continue
+        if op.opcode == -2 and op.addr[0] in negated:
+            adder = comb.ops[op.addr[0]]
+            offset = constant(-adder.data[0], adder.data[1])
+            ops.append(op._replace(addr=(offset, index[adder.addr[0]]), opcode=1, data=(0,)))
+        elif (
+            op.opcode == 4
+            and refs[op.addr[0]] == 1
+            and comb.ops[op.addr[0]].opcode in (0, 1)
+            and cost_cadd(op.qint, op.data[0], op.data[1]) > 0
+        ):
+            offset = constant(op.data[0], op.data[1])
+            ops.append(op._replace(addr=(index[op.addr[0]], offset), opcode=0, data=(0,)))
+        else:
+            ops.append(op._replace(addr=tuple(index[j] for j in op.addr)))
+        index[i] = len(ops) - 1
+    return _with_ops(comb, ops, [index[i] for i in comb.out_idxs])
+
+
+def _fuse_adders(comb: Any) -> Any:
+    """Merge the constant adders of a traced graph, pair adders to ternary adders, drop unused
+    operations and count cost and delay anew."""
+    ak = _import_alkaid()
+    comb = ak["fuse_ternary_adders"](_merge_constant_adders(comb))
+    return ak["add_surrogate"](ak["dead_code_elimin"](comb), _skip_op8_cost=True)
 
 
 def _solve_adder_graph(
@@ -354,9 +435,7 @@ def _solve_adder_graph(
         out = out + bias
     comb = ak["trace"](inp, out)
     if ternary_fuse:
-        comb = ak["add_surrogate"](
-            ak["dead_code_elimin"](ak["fuse_ternary_adders"](comb)), _skip_op8_cost=True
-        )
+        comb = _fuse_adders(comb)
     with _solution_cache_lock:
         while len(_solution_cache) >= DA_SOLUTION_CACHE_SIZE:
             _solution_cache.pop(next(iter(_solution_cache)))
@@ -472,6 +551,30 @@ def build_da_core(
     return _emit_core(comb, top_name, latency_cutoff, idt, odt, mw, mh)
 
 
+def _with_constant_adder_delay(comb: Any) -> Any:
+    """Return ``comb`` with the delay of its constant adders and negations counted.
+
+    alkaid takes the addition of a constant and a negation to be absorbed by the logic around
+    them and gives them no delay. The offset of an activation that is built as a shift with
+    saturation is a carry chain of its own, though: it follows the last adder of the matrix
+    product, and the saturation needs its carry out. Without its delay, both adders and the
+    saturation end up in one pipeline stage, too much for clock targets around 2 ns. Only the
+    delays change, they decide where the pipeline registers go.
+    """
+    from alkaid.trace.passes.surrogate import cost_cadd, cost_lat_add
+
+    n_carry = comb.carry_size % 65535
+    ops: list[Any] = []
+    for op in comb.ops:
+        before = max((comb.ops[j].latency for j in op.input_ids), default=0.0)
+        delay = op.latency - before
+        if op.opcode == -2 or (op.opcode == 4 and cost_cadd(op.qint, op.data[0], op.data[1]) > 0):
+            delay = max(delay, cost_lat_add(op.qint, op.qint, 0, 1, n_carry)[1])
+        after = max((ops[j].latency for j in op.input_ids), default=0.0)
+        ops.append(op._replace(latency=after + delay))
+    return _with_ops(comb, ops, comb.out_idxs)
+
+
 def _emit_core(
     comb: Any,
     top_name: str,
@@ -493,7 +596,9 @@ def _emit_core(
     )
 
     # --- pipelining and codegen ---------------------------------------------
-    fsm = ak["to_pipeline"](comb, latency_cutoff=float(latency_cutoff), verbose=False)
+    fsm = ak["to_pipeline"](
+        _with_constant_adder_delay(comb), latency_cutoff=float(latency_cutoff), verbose=False
+    )
     codes = ak["fsm_logic_gen"](fsm, top_name, print_latency=False)
     wrapper_name = f"{top_name}_wrapper"
     codes[wrapper_name] = ak["generate_io_wrapper"](fsm, top_name)
@@ -771,12 +876,7 @@ def _solve_fused(
             if bipolar and not last:
                 x, bipolar = x * 2.0 - 1.0, False
     comb = ak["trace"](inp, x)
-    if ternary_fuse:
-        comb = ak["add_surrogate"](
-            ak["dead_code_elimin"](ak["fuse_ternary_adders"](comb)), _skip_op8_cost=True
-        )
-    else:
-        comb = ak["dead_code_elimin"](comb)
+    comb = _fuse_adders(comb) if ternary_fuse else ak["dead_code_elimin"](comb)
     with _solution_cache_lock:
         while len(_solution_cache) >= DA_SOLUTION_CACHE_SIZE:
             _solution_cache.pop(next(iter(_solution_cache)))
@@ -863,7 +963,7 @@ def build_fused_core(
     _check_fused_layers(layers, mw, top_name)
     if latency_cutoff <= 0:
         _require(clk_ns is not None, f"{top_name}: either latency_cutoff or clk_ns must be given.")
-        latency_cutoff = latency_cutoff_from_clk(clk_ns)
+        latency_cutoff = latency_cutoff_from_clk(clk_ns, fused=True)
     comb, modes = _solve_fused(
         layers, idt, mw, hard_dc, ternary_fuse, search_all_decompose_dc, act_mode
     )
