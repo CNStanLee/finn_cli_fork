@@ -80,8 +80,9 @@ build option `fuse_unrolled_layers: true` (on top of `enable_da_mvau`),
 node that computes the whole chain in one adder graph:
 
 * A chain starts at an MVAU on the DA core and takes every following node that
-  is such an MVAU or a `Thresholding_hls`/`Thresholding_rtl` with constant
-  thresholds, as long as each feeds only the next one. A chain of at least two
+  is such an MVAU, a `Thresholding_hls`/`Thresholding_rtl` with constant
+  thresholds or an `ElementwiseAdd` of a constant per channel, the bias of a
+  last layer without thresholds, as long as each feeds only the next one. A chain of at least two
   nodes (an MVAU and its thresholds, at least) is fused. A folded layer ends
   the chain, a folded Thresholding node in it is unrolled.
 * The layers are traced into one graph: the solver shares subexpressions

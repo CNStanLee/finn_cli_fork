@@ -626,11 +626,11 @@ class FusedLayer:
     """One layer of a chain of unrolled layers that :func:`build_fused_core` fuses."""
 
     kind: str
-    """``matmul`` (``y = x @ params``) or ``threshold`` (``y = number of thresholds in
-    params that x reaches + act_val``, per channel)."""
+    """``matmul`` (``y = x @ params``), ``threshold`` (``y = number of thresholds in
+    params that x reaches + act_val``, per channel) or ``add`` (``y = x + params``)."""
     params: np.ndarray
     """Weights ``(MW, MH)`` of a matmul, thresholds ``(channels or 1, steps)`` of a threshold
-    layer."""
+    layer, constants ``(channels or 1,)`` of an add."""
     act_val: int = 0
     """Threshold layer: the offset added to the number of thresholds reached."""
     odt: "BaseDataType | None" = None
@@ -756,6 +756,10 @@ def _solve_fused(
             else:
                 x = x @ weights.astype(np.float32)
             bipolar = False
+        elif layer.kind == "add":
+            if bipolar:
+                x, bipolar = x * 2.0 - 1.0, False
+            x = x + np.broadcast_to(np.asarray(layer.params, dtype=np.float64), x.shape)
         else:
             if bipolar:
                 x = x * 2.0 - 1.0
@@ -807,6 +811,12 @@ def _check_fused_layers(layers: list[FusedLayer], mw: int, top_name: str) -> Non
                 params.ndim == 2 and params.shape[0] in (1, width) and params.shape[1] > 0,
                 f"{top_name}: layer {pos} has thresholds of shape {params.shape} for {width} "
                 "channels.",
+            )
+        elif layer.kind == "add":
+            _require(
+                params.shape in ((1,), (width,)) and np.array_equal(params, np.round(params)),
+                f"{top_name}: layer {pos} needs an integer constant per channel, got shape "
+                f"{params.shape} for {width} channels.",
             )
         else:
             raise FINNUserError(f"{top_name}: layer {pos} is of unknown kind {layer.kind}.")
