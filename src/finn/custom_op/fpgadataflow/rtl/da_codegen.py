@@ -1061,11 +1061,9 @@ def build_program_core(
     ak = _import_alkaid()
     if latency_cutoff <= 0:
         _require(clk_ns is not None, f"{top_name}: either latency_cutoff or clk_ns must be given.")
-        latency_cutoff = latency_cutoff_from_clk(clk_ns)
+        latency_cutoff = latency_cutoff_from_clk(clk_ns, fused=True)
     comb = ak["dead_code_elimin"](program)
     if ternary_fuse:
-        comb = ak["add_surrogate"](
-            ak["dead_code_elimin"](ak["fuse_ternary_adders"](comb)), _skip_op8_cost=True
-        )
+        comb = _fuse_adders(comb)
     mw, mh = (int(v) for v in comb.shape)
     return _emit_core(comb, top_name, latency_cutoff, idt, odt, mw, mh, out_frac)
