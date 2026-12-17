@@ -19,6 +19,8 @@ from finn.analysis.fpgadataflow.empirical_qor_estimation import uncovered_varian
 from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import (
     SFCSR_LUT_BASE,
     SFCSR_LUT_PER_MULTIPLIER,
+    SFCSR_LUT_PER_REGROUPED_MULTIPLIER,
+    SFCSR_LUT_PER_SMALL_MULTIPLIER,
     MVAU_rtl,
 )
 from finn.util.exception import FINNFoldingError, FINNInternalError, FINNUserError
@@ -430,10 +432,11 @@ def test_sfcsr_resource_estimates(finn_test_seed: int) -> None:
     model, dsp = make_mvau(weights, resType="dsp", ram_style="block")
     dsp.prepare_sfcsr(model)
     assert dsp.dsp_estimation(PART) == PE * SIMD
-    # without the LUTs of the 4 x 4 bit multipliers: one per partial product bit and
-    # the share fitted to synthesis results
-    assert lut.lut_estimation(PART) - dsp.lut_estimation(PART) == PE * SIMD * (
-        4 * 4 + SFCSR_LUT_PER_MULTIPLIER
+    # with DSPs only the adder tree is left of the 4 x 4 bit multipliers, which take a LUT
+    # per partial product bit, their adder and the share fitted to synthesis results
+    adder_tree = PE * (SIMD - 1) * 10
+    assert lut.lut_estimation(PART) - dsp.lut_estimation(PART) == (
+        PE * SIMD * (4 * 4 + 8 + SFCSR_LUT_PER_MULTIPLIER) + PE * 10 - adder_tree
     )
     assert dsp.lut_estimation(PART) > SFCSR_LUT_BASE
 
@@ -567,6 +570,27 @@ def test_sfcsr_regroup_generated_files(regroup: int, finn_test_seed: int, tmp_pa
 
 
 @pytest.mark.fpgadataflow
+def test_sfcsr_small_products_are_single_luts(finn_test_seed: int) -> None:
+    """Products of up to six input bits are a LUT per result bit in the estimate."""
+    weights = np.clip(sparse_weights(finn_test_seed), -3, 3)
+
+    def estimate(idt: str) -> int:
+        model, inst = make_mvau(
+            weights, resType="lut", ram_style="block", weightDataType="INT3", inputDataType=idt
+        )
+        inst.prepare_sfcsr(model)
+        depth, _, block = inst._sfcsr_activation_memory()
+        assert not block
+        bits = DataType[idt].bitwidth()
+        memory = PE * SIMD * bits * (1 if depth <= 64 else 2 * depth // 64)
+        return inst.lut_estimation(PART) - memory
+
+    small = PE * SIMD * (6 + SFCSR_LUT_PER_SMALL_MULTIPLIER) + PE * 8
+    large = PE * SIMD * (3 * 4 + 7 + SFCSR_LUT_PER_MULTIPLIER) + PE * 9
+    assert estimate("UINT4") - estimate("UINT3") == large - small
+
+
+@pytest.mark.fpgadataflow
 def test_sfcsr_regroup_resource_estimates(finn_test_seed: int) -> None:
     """Regrouped rows take a memory per position for the results instead of the output
     queue, in block RAM once it is large."""
@@ -579,11 +603,13 @@ def test_sfcsr_regroup_resource_estimates(finn_test_seed: int) -> None:
         inst.get_instream_width(1) * -(-inst.get_nodeattr("sfcsr_beats") // 64)
         for inst in (plain, regrouped)
     ]
-    # 4 output words in a few banks of 16 bit results: distributed RAM instead of the queue
+    # 4 output words in a few banks of 16 bit results: distributed RAM instead of the queue,
+    # and longer indices at every multiplier
     difference = (regrouped.lut_estimation(PART) - weight_luts[1]) - (
         plain.lut_estimation(PART) - weight_luts[0]
     )
-    assert 0 < difference <= PE * 16
+    multipliers = PE * SIMD * SFCSR_LUT_PER_REGROUPED_MULTIPLIER
+    assert multipliers < difference <= multipliers + PE * 16
     assert regrouped.bram_estimation(PART) == plain.bram_estimation(PART) == 0
 
     # 1024 output words of 16 bits fill more than half a RAMB18 per position

@@ -55,6 +55,7 @@ Bus layout between FINN and the generated core (see also ``mvu_da_axi_wrapper.v`
 
 import hashlib
 import importlib.metadata
+import math
 import numpy as np
 import re
 import threading
@@ -106,6 +107,20 @@ DA_MIN_LATENCY_CUTOFF = 1.0
 # bracket, the rest is the TLastMarker and stitching overhead outside the node.
 DA_LUT_PER_COST_BIT = 1.0
 
+# LUTs per bit of the adders of a fused graph, see :func:`adder_graph_luts`: for two and three
+# operands (widest adder, LUTs per bit) in steps. The smallest adders share LUTs with the logic
+# around them, wide ones are carry chains, three operands of 4 to 8 bits are added in LUTs
+# without one. Calibrated with 20 fused cores after place and route: classifiers for JSC and
+# UNSW-NB15 (0.3k to 6.5k LUTs, uniform and per-weight bit widths) and four 576 x 64
+# convolution kernels of a ResNet-18 (24k to 27k LUTs). The estimate is 0.91 to 1.23 of the
+# measured LUTs, up to 1.39 for the five cores below 650 LUTs; alkaid's cost is 0.82 to 1.74.
+FUSED_LUT_PER_BIT = {
+    2: ((5, 0.5), (math.inf, 1.0)),
+    3: ((3, 0.8), (8, 1.7), (math.inf, 1.2)),
+}
+# A comparison with a constant, of which only the sign is used: 0.7 LUTs for 6 bits, 1.8 for 10
+FUSED_LUT_PER_COMPARED_BIT = 0.15
+
 
 @dataclass
 class DACore:
@@ -131,6 +146,8 @@ class DACore:
     core_out_width: int
     cost: float
     """alkaid's cost estimate (active adder result bits) for the graph."""
+    luts: float
+    """LUT estimate from the widths of the adders, see :func:`adder_graph_luts`."""
     adders: int
     """Number of two- and three-input adders in the graph (incl. constant adds)."""
     depth: float
@@ -575,6 +592,46 @@ def build_da_core(
     return _emit_core(comb, top_name, latency_cutoff, idt, odt, mw, mh)
 
 
+def adder_graph_luts(comb: Any) -> float:
+    """Estimate the LUTs of a solved graph from the widths of its adders.
+
+    An adder counts the bits from the first position where two operands overlap up to its
+    result, with the LUTs per bit of :data:`FUSED_LUT_PER_BIT`, a comparison with a threshold
+    those of :data:`FUSED_LUT_PER_COMPARED_BIT`. Everything else in the graph is absorbed by
+    the adders around it.
+    """
+    from alkaid.codegen.rtl.verilog.ternary import ternary_layout
+
+    kifs = [op.qint.kif for op in comb.ops]
+    widths = [int(sum(kif)) for kif in kifs]
+    comparisons = _comparisons(comb)
+    luts = 0.0
+    for i, (op, references) in enumerate(zip(comb.ops, comb.ref_count, strict=True)):
+        if references == 0 or op.opcode not in (0, 1, 4, 11):
+            continue
+        if op.opcode == 11:
+            operands = 3
+            pads = sorted(term.pad for term in ternary_layout(comb, i, kifs, widths).terms)
+            bits = max(1, widths[i] - pads[1])
+        else:
+            operands = 2
+            a = op.addr[0]
+            if op.opcode == 4:
+                value, fractional = op.data
+                width, shift = int(abs(value)).bit_length(), kifs[a][2] - fractional
+            else:
+                b = op.addr[1]
+                width, shift = widths[b], op.data[0] + kifs[a][2] - kifs[b][2]
+            top = max(widths[a] + max(-shift, 0), width + max(shift, 0))
+            bits = max(0, min(top - abs(shift), widths[i]))
+        if i in comparisons:
+            luts += bits * FUSED_LUT_PER_COMPARED_BIT
+        else:
+            steps = FUSED_LUT_PER_BIT[operands]
+            luts += bits * next(per_bit for widest, per_bit in steps if bits <= widest)
+    return float(luts)
+
+
 def _with_constant_adder_delay(comb: Any) -> Any:
     """Return ``comb`` with the delay of its constant adders and negations counted.
 
@@ -719,6 +776,7 @@ def _emit_core(
         out_shift_left=out_shift_left,
         core_out_width=mh * out_slot_width,
         cost=float(comb.cost),
+        luts=adder_graph_luts(comb),
         adders=int(n_adders),
         depth=float(comb.latency[1]),
         latency_cutoff=float(latency_cutoff),
@@ -1015,6 +1073,7 @@ def fused_cost_estimate(
     comb, modes = _solve_fused(layers, idt, mw, hard_dc, ternary_fuse, True, act_mode)
     return {
         "da_cost": float(comb.cost),
+        "da_luts": adder_graph_luts(comb),
         "da_adders": int(sum(op.opcode in (0, 1, 4, 11) for op in comb.ops)),
         "da_depth": float(comb.latency[1]),
         "da_ops": len(comb.ops),

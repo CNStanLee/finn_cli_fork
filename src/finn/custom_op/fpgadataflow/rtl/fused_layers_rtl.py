@@ -20,7 +20,6 @@ from finn.custom_op.fpgadataflow.rtl import register_custom_op
 from finn.custom_op.fpgadataflow.rtl.da_codegen import (
     ALKAID_LICENSE_FILES,
     ALKAID_NOTICE_FILE,
-    DA_LUT_PER_COST_BIT,
     DACore,
     build_fused_core,
     build_program_core,
@@ -96,6 +95,7 @@ class FusedLayers_rtl(FusedLayers, RTLBackend):
                 f"not MW={self.mw} and MH={self.mh}"
             )
         self.set_nodeattr("da_cost", core.cost)
+        self.set_nodeattr("da_luts", core.luts)
         self.set_nodeattr("da_adders", core.adders)
         self.set_nodeattr("da_depth", core.depth)
         self.set_nodeattr("da_latency_cycles", core.latency_cycles)
@@ -226,12 +226,12 @@ class FusedLayers_rtl(FusedLayers, RTLBackend):
         )
 
     def lut_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
-        """Estimate LUTs: the calibrated cost of the adder graph and the output queue of the
-        stream bracket, as for the distributed-arithmetic MVU."""
+        """Estimate LUTs: those of the adder graph, from the widths of its adders, and the
+        output queue of the stream bracket."""
         queue_luts = self.mh * self.get_output_datatype().bitwidth()
-        da_cost = cast("float", self.get_nodeattr("da_cost"))
-        if da_cost > 0:
-            return math.ceil(da_cost * DA_LUT_PER_COST_BIT) + queue_luts
+        da_luts = cast("float", self.get_nodeattr("da_luts"))
+        if da_luts > 0:
+            return math.ceil(da_luts) + queue_luts
         # coarse estimate as long as the solver has not run: the bits of the input and
         # output vectors of every layer, as a stand-in for its weights
         width = self.mw * self.get_input_datatype().bitwidth()

@@ -118,12 +118,16 @@ _RTL_SOURCES_SFCSR = ["mvu_sfcsr_axi.sv"]
 _SFCSR_MULT_STYLE = {"auto": 0, "lut": 1, "dsp": 2}
 
 # LUT estimate of the sparse MVU core beyond the structure of its datapath: the control
-# of the banks, the output queue and the memstream, and per multiplier its pipeline
-# and index logic. Fitted to the 14 LUT multiplier runs of ci/cfg/microbenchmark_sparse.yml
-# (out-of-context synthesis of the stitched node, xczu7ev, 5 ns), which the estimate then
-# matches within 5 %.
+# of the banks, the output queue and the memstream, and per multiplier with its share of the
+# adder tree the pipeline and index logic. A product of up to six input bits is a LUT per result
+# bit, a larger one a LUT per partial product bit and an adder. Regrouped rows have longer
+# indices and more banks. Fitted to 42 units with LUT multipliers, 32 of 2 and 4 bits alone
+# (xczu7ev, 5 ns) and ten of 3 bits in a placed ResNet-18 (xcu55c), which the estimate matches
+# within 20 %.
 SFCSR_LUT_BASE = 200
-SFCSR_LUT_PER_MULTIPLIER = 7
+SFCSR_LUT_PER_SMALL_MULTIPLIER = 6
+SFCSR_LUT_PER_MULTIPLIER = 10
+SFCSR_LUT_PER_REGROUPED_MULTIPLIER = 2.5
 
 # Depth up to which a RAMB18 in SDP mode has the given width (UG573 Table 1-10)
 _RAMB18_ASPECT_RATIOS = ((512, 36), (1024, 18), (2048, 9), (4096, 4), (8192, 2), (16384, 1))
@@ -766,12 +770,17 @@ class MVAU_rtl(MVAU, RTLBackend):
         # to 64 entries and two per 64 entries beyond (synthesis results of the core)
         depth, _, block = self._sfcsr_activation_memory()
         activation_luts = 0 if block else p * q * a * (1 if depth <= 64 else 2 * depth // 64)
-        # one LUT per partial product bit unless the multipliers are mapped to DSPs
-        mult_luts = 0 if self.res_type == "dsp" else p * q * (w * a + SFCSR_LUT_PER_MULTIPLIER)
-        addertree_luts = p * (q - 1) * (w + a + 2)
+        # multipliers and adder tree, unless the multipliers are mapped to DSPs
+        if self.res_type == "dsp":
+            mult_luts = p * (q - 1) * (w + a + 2)
+        elif w + a <= 6:
+            mult_luts = p * q * (w + a + SFCSR_LUT_PER_SMALL_MULTIPLIER) + p * (w + a + 2)
+        else:
+            mult_luts = p * q * (w * a + w + a + SFCSR_LUT_PER_MULTIPLIER) + p * (w + a + 2)
         # accumulator and SRL output queue
         acc_luts = 2 * p * acc
         if self._sfcsr_regroup():
+            mult_luts += p * q * SFCSR_LUT_PER_REGROUPED_MULTIPLIER
             # accumulator, and instead of the queue a memory per position with the table
             # of its output words: in distributed RAM about 8 LUTs per 7 bits up to 64
             # entries and two LUTs per bit and 64 entries beyond
@@ -783,9 +792,7 @@ class MVAU_rtl(MVAU, RTLBackend):
         weight_luts = 0
         if self._weights_in_lutram(fpgapart):
             weight_luts = self.get_instream_width(1) * math.ceil(self._sfcsr_beats() / 64)
-        return int(
-            SFCSR_LUT_BASE + activation_luts + mult_luts + addertree_luts + acc_luts + weight_luts
-        )
+        return int(SFCSR_LUT_BASE + activation_luts + mult_luts + acc_luts + weight_luts)
 
     def adapt_for_loop_body(self, input_types: "list[LoopBodyInputType]") -> None:  # noqa: ARG002
         """Adapt MVAU_rtl for loop body execution.
