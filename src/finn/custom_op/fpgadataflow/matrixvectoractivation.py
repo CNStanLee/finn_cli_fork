@@ -53,7 +53,7 @@ from typing import TYPE_CHECKING, cast
 
 from finn.custom_op.fpgadataflow import register_custom_op
 from finn.custom_op.fpgadataflow.hwcustomop import NodeAttrTypes
-from finn.custom_op.fpgadataflow.memstream import MemStreamOp
+from finn.custom_op.fpgadataflow.memstream import MemStreamOp, memstream_in_lutram
 from finn.util.basic import fifo_rtl_files, is_versal
 from finn.util.data_packing import numpy_to_hls_code, pack_innermost_dim_as_hex_string
 from finn.util.exception import FINNInternalError, FINNUserError
@@ -523,6 +523,13 @@ class MVAU(MemStreamOp):
         width = self.simd * self.get_input_datatype(1).bitwidth() * self.pe
         return depth, width
 
+    def _weights_in_lutram(self, fpgapart: str) -> bool:
+        """Return whether the weights are held in a memstream of distributed RAM, by request
+        or, with ``ram_style`` "auto", by the choice of synthesis."""
+        return self.mem_mode == "internal_decoupled" and memstream_in_lutram(
+            fpgapart, self.ram_style, *self._weight_memory_shape()
+        )
+
     def uram_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
         """Estimate the number of URAMs used for weight storage."""
         omega, mem_width = self._weight_memory_shape()
@@ -539,7 +546,7 @@ class MVAU(MemStreamOp):
         depth_multiplier = math.ceil(omega / 4096)
         return width_multiplier * depth_multiplier
 
-    def bram_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
+    def bram_estimation(self, fpgapart: str) -> int:
         """Calculate resource estimation for BRAM based on:
         - FINN-R: An End-to-End Deep-Learning Framework for Fast
         Exploration of Quantized Neural Networks
@@ -552,7 +559,8 @@ class MVAU(MemStreamOp):
         mmode = self.mem_mode
         mstyle = self.ram_style
         if (
-            (mmode == "internal_decoupled" and mstyle in ["distributed", "ultra"])
+            (mmode == "internal_decoupled" and mstyle == "ultra")
+            or self._weights_in_lutram(fpgapart)
             or (mmode == "internal_embedded" and self.calc_wmem() <= 128)
             or (mmode == "external")
             or (mmode == "external_mem")

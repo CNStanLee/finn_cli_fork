@@ -88,7 +88,7 @@ class MVAU_hls(MVAU, HLSBackend):
             width = width * self.simd
         return width
 
-    def lut_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
+    def lut_estimation(self, fpgapart: str) -> int:
         """Calculate resource estimations for LUTs based on:
         - FINN-R: An End-to-End Deep-Learning Framework for Fast
         Exploration of Quantized Neural Networks
@@ -108,10 +108,8 @@ class MVAU_hls(MVAU, HLSBackend):
         c0 = 300
         c1 = 1.1
         c2 = 0
-        mmode = self.mem_mode
-        mstyle = self.ram_style
-        if (mmode == "internal_decoupled" and mstyle == "distributed") or (
-            mmode == "internal_embedded" and self.calc_wmem() <= 128
+        if self._weights_in_lutram(fpgapart) or (
+            self.mem_mode == "internal_embedded" and self.calc_wmem() <= 128
         ):
             c2 = (p * q * w) * math.ceil(self.calc_wmem() / 64)
 

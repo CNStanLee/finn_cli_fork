@@ -749,7 +749,7 @@ class MVAU_rtl(MVAU, RTLBackend):
                     brams += count * each
         return brams
 
-    def _lut_estimation_sfcsr(self) -> int:
+    def _lut_estimation_sfcsr(self, fpgapart: str) -> int:
         """Estimate the LUTs of the sparse core from its structure.
 
         The terms follow the datapath of ``mvu_sfcsr_axi.sv``, with a base and a share per
@@ -781,7 +781,7 @@ class MVAU_rtl(MVAU, RTLBackend):
             table_luts = out_word_width(groups) * math.ceil(groups / 64)
             acc_luts = p * acc + p * math.ceil(memory_luts + table_luts)
         weight_luts = 0
-        if self.ram_style == "distributed":
+        if self._weights_in_lutram(fpgapart):
             weight_luts = self.get_instream_width(1) * math.ceil(self._sfcsr_beats() / 64)
         return int(
             SFCSR_LUT_BASE + activation_luts + mult_luts + addertree_luts + acc_luts + weight_luts
@@ -904,15 +904,16 @@ class MVAU_rtl(MVAU, RTLBackend):
                 f'must be one of ("cppsim", "rtlsim")'
             )
 
-    def lut_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
+    def lut_estimation(self, fpgapart: str) -> int:
         """Estimate LUT resource usage.
 
         Follows the same decomposition as the HLS MVAU's model, from FINN-R
         (Blott et al., 2018), restricted to the parts an RTL MVU actually builds
         out of LUTs:
 
-        * **weight memory** -- with `internal_decoupled` + `distributed`, or a
-          small `internal_embedded` array, the weights live in LUTRAM. This term
+        * **weight memory** -- with `internal_decoupled` + `distributed`, with
+          `auto` for a shallow memory, or in a small `internal_embedded` array,
+          the weights live in LUTRAM. This term
           dominates everything else and is the reason returning 0 here was so
           costly: a layer holding a 4608x512 weight matrix in distributed RAM
           measures over 100k LUTs, and anything sized from the estimates (SLR
@@ -935,7 +936,7 @@ class MVAU_rtl(MVAU, RTLBackend):
             Estimated number of LUTs needed
         """
         if self._is_sfcsr_mode():
-            return self._lut_estimation_sfcsr()
+            return self._lut_estimation_sfcsr(fpgapart)
         if self._is_da_mode():
             # the flow-control bracket keeps an SRL output queue of one LUT per output bit
             queue_luts = self.mh * self.get_output_datatype().bitwidth()
@@ -963,10 +964,8 @@ class MVAU_rtl(MVAU, RTLBackend):
 
         # Weights held in LUTRAM rather than block RAM.
         weight_luts = 0
-        mmode = self.get_nodeattr("mem_mode")
-        mstyle = self.get_nodeattr("ram_style")
-        if (mmode == "internal_decoupled" and mstyle == "distributed") or (
-            mmode == "internal_embedded" and self.calc_wmem() <= 128
+        if self._weights_in_lutram(fpgapart) or (
+            self.mem_mode == "internal_embedded" and self.calc_wmem() <= 128
         ):
             weight_luts = (p * q * w) * math.ceil(self.calc_wmem() / 64)
 
