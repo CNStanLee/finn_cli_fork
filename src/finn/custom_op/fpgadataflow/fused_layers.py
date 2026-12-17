@@ -71,6 +71,7 @@ class FusedLayers(HWCustomOp):
             # results of the solver: cost, adders, depth, pipeline latency and how each
             # threshold layer was built ("shift" or "compare")
             "da_cost": ("f", False, 0.0),
+            "da_luts": ("f", False, 0.0),
             "da_adders": ("i", False, 0),
             "da_depth": ("f", False, 0.0),
             "da_latency_cycles": ("i", False, 0),

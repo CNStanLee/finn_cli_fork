@@ -46,6 +46,7 @@ from finn.custom_op.fpgadataflow.rtl.da_codegen import (
     build_fused_core,
     clear_da_solution_cache,
     da_cost_estimate,
+    fused_cost_estimate,
     latency_cutoff_from_clk,
     module_names_in,
     pack_input_beat,
@@ -353,3 +354,52 @@ def test_prefix_module_names():
     )
     # already prefixed names are left alone
     assert prefix_module_names("top_logic0", "top_", ["top_logic0"]) == "top_logic0"
+
+
+@pytest.mark.parametrize("bits,levels", [(3, 7), (4, 15)])
+def test_adder_graph_luts_follow_the_adder_widths(bits, levels):
+    """The LUT estimate of a fused graph counts the widths that its Verilog has."""
+    rng = np.random.default_rng(bits)
+    W = rng.integers(-7, 8, size=(24, 12)) * (rng.random((24, 12)) < 0.4)
+    steps = np.arange(1, levels + 1) * 8 - 40
+    layers = [
+        FusedLayer("matmul", W.astype(np.float32)),
+        FusedLayer("threshold", np.tile(steps, (12, 1)), 0, DataType[f"UINT{bits}"]),
+    ]
+    core = build_fused_core(
+        layers,
+        DataType["UINT4"],
+        DataType[f"UINT{bits}"],
+        24,
+        "fused",
+        latency_cutoff=1000.0,  # one stage: a comparison and the use of its sign stay together
+        act_mode="compare",
+    )
+    expected, compared = 0.0, 0
+    # the signals are numbered anew in every module
+    for module in "".join(core.files.values()).split("endmodule"):
+        for kind, values, operands, name in re.findall(
+            r"fused_(shift_adder|ternary_adder) #\(([-0-9,]+)\) op_\d+ \((.*),(v\d+)\[\d+:0\]\);",
+            module,
+        ):
+            p = [int(v) for v in values.split(",")]
+            if kind == "ternary_adder":
+                width = max(1, p[12] - sorted([p[3], p[7], p[11]])[1])
+                expected += width * (0.8 if width <= 3 else 1.7 if width <= 8 else 1.2)
+                continue
+            shift, top = p[6], p[4] - 1
+            last = max(p[0] + max(-shift, 0), p[1] + max(shift, 0))
+            width = max(0, min(last - abs(shift), p[4]))
+            # the value itself or its negation
+            negated = re.search(rf"fused_negative #\([^)]*\) op_\d+ \({name}, (v\d+)", module)
+            name = negated.group(1) if negated else name
+            uses = set(re.findall(rf"\b{name}(\[[\d:]+\])", module)) - {f"[{top}:0]"}
+            if "'b" in operands and uses == {f"[{top}:{top}]"}:
+                expected += width * 0.15
+                compared += 1
+            else:
+                expected += width * (0.5 if width <= 5 else 1.0)
+    assert expected > 0 and compared > 0
+    assert core.luts == pytest.approx(expected)
+    estimate = fused_cost_estimate(layers, DataType["UINT4"], 24, act_mode="compare")
+    assert estimate["da_luts"] == pytest.approx(core.luts)

@@ -14,11 +14,7 @@ from qonnx.custom_op.registry import getCustomOp
 from qonnx.transformation.base import Transformation
 from typing import cast
 
-from finn.custom_op.fpgadataflow.rtl.da_codegen import (
-    DA_LUT_PER_COST_BIT,
-    FusedLayer,
-    fused_cost_estimate,
-)
+from finn.custom_op.fpgadataflow.rtl.da_codegen import FusedLayer, fused_cost_estimate
 from finn.transformation.fpgadataflow.specialize_layers import (
     SpecializeDAMVAU,
     _mvu_rtl_da_possible,
@@ -329,7 +325,7 @@ class UnrollFusedSegments(Transformation):
         except FINNUserError as e:
             log.info(f"{mvau.name}: not considered for a fused adder graph: {e}")
             return stage
-        stage.fused = estimate["da_cost"] * DA_LUT_PER_COST_BIT
+        stage.fused = estimate["da_luts"]
         return stage
 
     @staticmethod
@@ -428,6 +424,7 @@ def fused_layers_report(model: ModelWrapper) -> dict[str, dict]:
             "MW": int(inst.get_nodeattr("MW")),
             "MH": int(inst.get_nodeattr("MH")),
             "da_cost": float(inst.get_nodeattr("da_cost")),
+            "da_luts": float(inst.get_nodeattr("da_luts")),
             "da_adders": int(inst.get_nodeattr("da_adders")),
             "da_depth": float(inst.get_nodeattr("da_depth")),
             "da_latency_cycles": int(inst.get_nodeattr("da_latency_cycles")),
