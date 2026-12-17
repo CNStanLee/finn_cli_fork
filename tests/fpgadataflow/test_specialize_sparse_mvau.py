@@ -467,10 +467,11 @@ def test_specialize_sparse_mvau_folding_by_resources_differs_from_fewest_multipl
 @pytest.mark.fpgadataflow
 def test_specialize_sparse_mvau_keeps_layer_that_would_need_more_resources() -> None:
     """Weights of two bits are stored with an index of several bits each: at a moderate
-    sparsity the weight memory of the sparse variant outgrows what the multipliers save."""
+    sparsity the weight memory of the sparse variant outgrows what the multipliers save, if
+    it has to be block RAM."""
     rng = np.random.default_rng(0)
     weights = (rng.choice([-1, 1], size=(MW, MH)) * (rng.random((MW, MH)) < 0.3)).astype(np.float32)
-    model = make_layer(weights, wdt="INT2")
+    model = make_layer(weights, wdt="INT2", ram_style="block")
     dense = getCustomOp(model.graph.node[0]).node_res_estimation(PART)
     # by the multipliers alone the layer is switched ...
     fewest = model.transform(SpecializeSparseMVAU(target_cycles_per_frame=DENSE_STEPS))
@@ -484,7 +485,7 @@ def test_specialize_sparse_mvau_keeps_layer_that_would_need_more_resources() -> 
     )
     assert not modified
     assert kept.graph.node[0] == model.graph.node[0]
-    assert cheapest_by_resources(weights, DENSE_STEPS, wdt="INT2") is None
+    assert cheapest_by_resources(weights, DENSE_STEPS, wdt="INT2", ram_style="block") is None
 
 
 @pytest.mark.fpgadataflow

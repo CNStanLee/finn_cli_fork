@@ -72,6 +72,11 @@ module memstream #(
 	// Generation of the Primary Read Address Sequence
 	typedef logic [ADDR_WIDTH-1:0]  addr_t;
 
+	// Synthesis splits a distributed RAM whose depth is not a power of two into smaller
+	// primitives and a mux: 24 words take more LUTs than 32. Up to 128 words round up.
+	localparam int unsigned  MEM_DEPTH =
+		(RAM_STYLE == "distributed") && (SETS*DEPTH <= 128)? 2**ADDR_WIDTH : SETS*DEPTH;
+
 	uwire addr_t  ptr0;
 	uwire  vld0;
 	uwire  got0;
@@ -210,7 +215,7 @@ module memstream #(
 		// Execute Memory Operation (memory datapath without reset)
 		if(CASCADE_HEIGHT == 0) begin : genFreeCascade
 			(* RAM_STYLE = RAM_STYLE *)
-			data_t  Mem[SETS*DEPTH];
+			data_t  Mem[MEM_DEPTH];
 			if(INIT_FILE != "")  initial $readmemh(INIT_FILE, Mem);
 
 			data_t  Dat2 = 'x; /* absorbed register */
@@ -222,7 +227,7 @@ module memstream #(
 		end : genFreeCascade
 		else begin : genBoundCascade
 			(* RAM_STYLE = RAM_STYLE, CASCADE_HEIGHT = CASCADE_HEIGHT *)
-			data_t  Mem[SETS*DEPTH];
+			data_t  Mem[MEM_DEPTH];
 			if(INIT_FILE != "")  initial $readmemh(INIT_FILE, Mem);
 
 			data_t  Dat2 = 'x; /* absorbed register */

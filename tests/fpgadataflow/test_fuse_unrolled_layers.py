@@ -392,8 +392,8 @@ def test_streams_between_fused_stages_are_free() -> None:
 
 @pytest.mark.fpgadataflow
 def test_unrolling_by_the_cost_of_the_fused_graph(build_dir: Path) -> None:
-    """At this throughput the last layer, dense and small, stays folded if it is compared on
-    its own, but is cheaper as the end of the fused graph of the layers before it."""
+    """At this throughput every layer stays folded if it is compared on its own, but the
+    first two are cheaper as one fused graph."""
 
     def build_for_fps(directory: Path, by_fused_cost: bool) -> tuple[ModelWrapper, float]:
         directory.mkdir(parents=True)
@@ -421,8 +421,8 @@ def test_unrolling_by_the_cost_of_the_fused_graph(build_dir: Path) -> None:
 
     single, single_cost = build_for_fps(build_dir / "a", False)
     fused, fused_cost = build_for_fps(build_dir / "b", True)
-    assert op_types(single) == ["FusedLayers_rtl", "MVAU_rtl"]
-    assert op_types(fused) == ["FusedLayers_rtl"]
+    assert op_types(single) == ["MVAU_rtl", "Thresholding_rtl"] * 2 + ["MVAU_rtl"]
+    assert op_types(fused) == ["FusedLayers_rtl", "MVAU_rtl"]
     assert fused_cost < single_cost
     rng = np.random.default_rng(3)
     for _ in range(3):

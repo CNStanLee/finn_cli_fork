@@ -55,7 +55,7 @@ def build_dir() -> Iterator[Path]:
 def test_da_unroll_takes_a_layer_with_few_nonzero_weights(impl: str) -> None:
     """The adder graph of a few nonzero weights is smaller than the folded layer with its
     multipliers and its weight memory."""
-    weights = sparse_weights(density=0.03)
+    weights = sparse_weights(density=0.01)
     model = make_layer(weights, impl)
     folded = getCustomOp(model.graph.node[0])
     folded_resources = folded.node_res_estimation(PART)
