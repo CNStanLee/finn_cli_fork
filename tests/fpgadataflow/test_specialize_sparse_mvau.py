@@ -23,6 +23,7 @@ from torch import nn
 
 import finn.builder.build_dataflow as build
 import finn.builder.build_dataflow_config as build_cfg
+import finn.transformation.fpgadataflow.specialize_layers as specialize_layers
 from finn.builder.build_dataflow_config import DataflowBuildConfig
 from finn.builder.build_dataflow_steps import (
     step_apply_folding_config,
@@ -1219,3 +1220,47 @@ def test_specialize_sparse_mvau_folds_underfull_windows_with_short_indices() -> 
     assert lut_equivalents(short.node_res_estimation(PART)) <= lut_equivalents(
         plain.node_res_estimation(PART)
     )
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_prices_a_folding_as_it_builds_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The price of every folding is the estimate of the layer with that folding. Regrouping
+    the rows takes fewer beats of long indices for some foldings of these weights, but not of
+    short ones, so that the layer is built without it and must not be charged for it."""
+    kept = np.ascontiguousarray(lane_weights().T).reshape(MH, MW // 8 // 4, 4, 8)
+    # some groups have lost their weight, as quantization leaves them
+    kept = kept * (np.random.default_rng(0).random((MH, MW // 8 // 4, 1, 8)) < 0.7)
+    weights = np.ascontiguousarray(kept.reshape(MH, MW).T).astype(np.float32)
+    prices: dict[tuple[int, int], float] = {}
+
+    def record(matrix: np.ndarray, max_cycles: int, **kwargs: object) -> tuple | None:
+        cost = kwargs.pop("cost")
+
+        def recorded(pe: int, simd: int, beats: int) -> float:
+            prices[pe, simd] = cost(pe, simd, beats)
+            return prices[pe, simd]
+
+        return cheapest_sfcsr_folding(matrix, max_cycles, cost=recorded, **kwargs)
+
+    monkeypatch.setattr(specialize_layers, "cheapest_sfcsr_folding", record)
+    transform = SpecializeSparseMVAU(
+        1.0,
+        target_cycles_per_frame=DENSE_STEPS,
+        fpgapart=PART,
+        regroup=True,
+        short_index=True,
+    )
+    model = make_layer(weights).transform(transform)
+    inst = getCustomOp(model.graph.node[0])
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    short_without_regrouping = 0
+    for (pe, simd), price in prices.items():
+        transform._set_folding(inst, model, pe, simd)
+        if np.isfinite(price):
+            assert price == lut_equivalents(inst.node_res_estimation(PART)), (pe, simd)
+        fewer = sfcsr_group_beats(weights.T, pe, simd, True).sum()
+        if fewer < sfcsr_group_beats(weights.T, pe, simd).sum() and np.isfinite(price):
+            short_without_regrouping += not inst.get_nodeattr("sfcsr_regroup")
+    assert short_without_regrouping
