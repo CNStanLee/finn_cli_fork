@@ -180,6 +180,40 @@ def kernel_xdc_package_tcl(block_name: str) -> list[str]:
 # scope of the last XPM instance it constrained, and an appended query runs there.
 
 
+def holds_packaged_ip(path: str | Path) -> bool:
+    """Whether an IP repository path has a packaged IP (``component.xml``) below it."""
+    return next(Path(path).rglob("component.xml"), None) is not None
+
+
+def order_create_cmds(cmds: list[str]) -> list[str]:
+    """Order the commands that create the cells so that Vivado scans the project once.
+
+    Every ``create_bd_cell -type module`` updates the source hierarchy, after a
+    ``save_bd_design`` also that of every saved cell, and every ``add_files`` invalidates
+    it. With the files added cell by cell and a save after each MVAU, the time per cell
+    grew from 3 s to more than 100 s over the 394 cells of a ResNet-18, 4.6 h in all.
+    With all files added first, each once, and no save in between they take three minutes.
+
+    Block designs of their own among the commands (the loop bodies of `FINNLoop`)
+    depend on the order: such commands are returned as they are.
+    """
+    prefix = "add_files -norecurse "
+    if any("create_bd_design" in cmd or "current_bd_design" in cmd for cmd in cmds):
+        return cmds
+    files = dict.fromkeys(
+        cmd.split()[-1] for cmd in cmds if cmd.startswith(prefix) and len(cmd.split()) == 3
+    )
+    if not files:
+        return cmds
+    cells = [
+        cmd
+        for cmd in cmds
+        if cmd.strip() != "save_bd_design"
+        and not (cmd.startswith(prefix) and len(cmd.split()) == 3)
+    ]
+    return [f"{prefix}[list {' '.join(files)}]", *cells]
+
+
 class CreateStitchedIP(Transformation):
     """Create a Vivado IP Block Design project from all the generated IPs of a
     graph. All nodes in the graph must have the fpgadataflow backend attribute,
@@ -779,7 +813,9 @@ class CreateStitchedIP(Transformation):
                 raise FINNInternalError(
                     f"IP generation directory doesn't exist in node {node.name}."
                 )
-            ip_dirs += [ip_dir_value]
+            # every repository is loaded again for every cell: only those with an IP in them
+            if holds_packaged_ip(ip_dir_value):
+                ip_dirs += [ip_dir_value]
             filter_str = "add_files -norecurse"
             ipi_commands = node_inst.code_generation_ipi()
             for cmd in ipi_commands:
@@ -905,7 +941,7 @@ class CreateStitchedIP(Transformation):
             ]
         )
         # Add commands and validate design
-        tcl.extend(self.create_cmds)
+        tcl.extend(order_create_cmds(self.create_cmds))
         tcl.extend(self.connect_cmds)
 
         fclk_mhz = 1 / (self.clk_ns * 0.001)
