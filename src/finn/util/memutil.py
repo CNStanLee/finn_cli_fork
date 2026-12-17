@@ -6,6 +6,9 @@ on Versal FPGAs, including URAM and BRAM configurations.
 
 from qonnx.util.basic import roundup_to_integer_multiple
 
+# Depth up to which a RAMB18 in SDP mode has the given width (UG573 Table 1-10)
+RAMB18_ASPECT_RATIOS = ((512, 36), (1024, 18), (2048, 9), (4096, 4), (8192, 2), (16384, 1))
+
 mem_primitives_versal = {
     "URAM_72x4096": (72, 4096),
     "URAM_36x8192": (36, 8192),

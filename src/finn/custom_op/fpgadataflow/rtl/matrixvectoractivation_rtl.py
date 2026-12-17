@@ -55,6 +55,7 @@ from finn.custom_op.fpgadataflow.rtlbackend import RTLBackend
 from finn.util.basic import get_dsp_block, get_dsp_datapath_limits
 from finn.util.data_packing import npy_to_rtlsim_input, rtlsim_output_to_npy
 from finn.util.exception import FINNInternalError, FINNUserError
+from finn.util.memutil import RAMB18_ASPECT_RATIOS
 from finn.util.settings import get_settings
 from finn.util.sfcsr import (
     SFCSRWeights,
@@ -128,9 +129,6 @@ SFCSR_LUT_BASE = 200
 SFCSR_LUT_PER_SMALL_MULTIPLIER = 6
 SFCSR_LUT_PER_MULTIPLIER = 10
 SFCSR_LUT_PER_REGROUPED_MULTIPLIER = 2.5
-
-# Depth up to which a RAMB18 in SDP mode has the given width (UG573 Table 1-10)
-_RAMB18_ASPECT_RATIOS = ((512, 36), (1024, 18), (2048, 9), (4096, 4), (8192, 2), (16384, 1))
 
 # An activation memory of the sparse MVU core goes to block RAM if it holds more bits than
 # half a RAMB18, to distributed RAM otherwise (ACT_MEM_STYLE in mvu_sfcsr_axi.sv)
@@ -748,7 +746,7 @@ class MVAU_rtl(MVAU, RTLBackend):
                 memories.append((self.pe, *self._sfcsr_output_memory()))
             for count, depth, width, block in memories:
                 if block:
-                    ratio = next((w for d, w in _RAMB18_ASPECT_RATIOS if depth <= d), None)
+                    ratio = next((w for d, w in RAMB18_ASPECT_RATIOS if depth <= d), None)
                     each = math.ceil(width / ratio) if ratio else width * math.ceil(depth / 16384)
                     brams += count * each
         return brams
