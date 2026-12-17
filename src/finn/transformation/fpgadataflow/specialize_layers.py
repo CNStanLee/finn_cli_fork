@@ -779,15 +779,24 @@ class SpecializeSparseMVAU(Transformation):
             def estimated_luts(pe: int, simd: int, beats: int) -> float:
                 """Return the resources of a folding as LUTs, infinity if it is not to be
                 used."""
-                # the rows are regrouped where that takes fewer beats, as in _set_folding
-                regroup = int(self.regroup and beats < sfcsr_group_beats(matrix, pe, simd).sum())
                 inst.set_nodeattr("PE", pe)
                 inst.set_nodeattr("SIMD", simd)
-                inst.set_nodeattr("sfcsr_regroup", regroup)
+                inst.set_nodeattr("sfcsr_regroup", 0)
                 inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
                 inst.set_nodeattr("sfcsr_max_beats", max_cycles)
                 # with short indices the layer may take more beats, within the cycles
-                inst.set_sfcsr_beats(matrix, beats)
+                plain_beats = int(sfcsr_group_beats(matrix, pe, simd).sum())
+                inst.set_sfcsr_beats(matrix, plain_beats)
+                if self.regroup and beats < plain_beats:
+                    # the rows are regrouped where that takes fewer beats, as in _set_folding:
+                    # with short indices both may take the same, and then nothing is put back
+                    # in order
+                    unregrouped = inst.get_nodeattr("sfcsr_beats")
+                    inst.set_nodeattr("sfcsr_regroup", 1)
+                    inst.set_sfcsr_beats(matrix, beats)
+                    if inst.get_nodeattr("sfcsr_beats") >= unregrouped:
+                        inst.set_nodeattr("sfcsr_regroup", 0)
+                        inst.set_sfcsr_beats(matrix, plain_beats)
                 beats = inst.get_nodeattr("sfcsr_beats")
                 if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
                     return math.inf
