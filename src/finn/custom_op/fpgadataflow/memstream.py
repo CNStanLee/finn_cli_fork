@@ -53,9 +53,9 @@ def memstream_in_lutram(fpgapart: str, ram_style: str, depth: float, width: int)
     width: in out-of-context runs of memstream (U55C, Vivado 2022.2, 22 depths of 12 to 477
     words, 9 to 3073 bits wide) no memory below 28 words was put into block RAM, however
     wide, and from there on a memory was as soon as ``depth**2 * width`` reached 2**20 for a
-    power of two and about 1.5 * 2**20 otherwise. This rule has the result of all runs but
-    those of 29 x 1921 bits and reproduces the weight memories of the placed designs it was
-    checked against. Other families are taken as block RAM, as before.
+    power of two and about 1.5 * 2**20 otherwise. This rule has the result of 206 of the 209
+    runs, the others lie at its edge (29 x 1921, 65 x 257 and 477 x 9 bits). Other families
+    are taken as block RAM, as before.
     """
     if ram_style != "auto":
         return ram_style == "distributed"
