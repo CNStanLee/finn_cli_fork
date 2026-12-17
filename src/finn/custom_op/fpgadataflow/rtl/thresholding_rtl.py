@@ -45,17 +45,23 @@ from finn.custom_op.fpgadataflow.hwcustomop import NodeAttrTypes
 from finn.custom_op.fpgadataflow.rtl import register_custom_op
 from finn.custom_op.fpgadataflow.rtlbackend import RTLBackend
 from finn.custom_op.fpgadataflow.thresholding import Thresholding
+from finn.util.basic import is_versal
 from finn.util.data_packing import (
     npy_to_rtlsim_input,
     pack_innermost_dim_as_hex_string,
     rtlsim_output_to_npy,
 )
 from finn.util.exception import FINNInternalError, FINNUserError
-from finn.util.memutil import get_memutil_alternatives, mem_primitives_versal
+from finn.util.memutil import RAMB18_ASPECT_RATIOS, get_memutil_alternatives, mem_primitives_versal
 from finn.util.settings import get_settings
 
 if TYPE_CHECKING:
     from onnx import GraphProto
+
+
+# Synthesis puts a read-only threshold memory of at least this size into block RAM (Vivado
+# 2022.2, UltraScale+): 64 x 16 and 128 x 8 bits are, 64 x 15 bits are not
+THRESHOLD_BRAM_MIN_BITS = 1024
 
 
 @register_custom_op
@@ -106,9 +112,18 @@ class Thresholding_rtl(Thresholding, RTLBackend):
         return [(wdt_bits, cf * (2**x) * sets) for x in range(odt_bits)]
 
     def _get_memory_estimate_details(
-        self,
+        self, fpgapart: str | None = None
     ) -> tuple[dict[str, int], dict[str, float], dict[str, int]]:
         """Return resource count, used bits and allocated capacity by memory type.
+
+        Without depth triggers synthesis chooses the memories. On UltraScale+ it puts those of
+        at least :data:`THRESHOLD_BRAM_MIN_BITS` into block RAM: the units of a placed
+        ResNet-18 and of six JSC classifiers have the RAMB18s of this rule, apart from
+        thresholds that are the same for all channels, which need no memory. Without a part
+        the smallest waste decides, as on other families.
+
+        Args:
+            fpgapart: Target FPGA part.
 
         Returns:
             A tuple ``(res_dict, used_bits, capacity_bits)``, each keyed by memory
@@ -120,8 +135,26 @@ class Thresholding_rtl(Thresholding, RTLBackend):
         depth_trigger_bram = cast("int", self.get_nodeattr("depth_trigger_bram"))
         depth_trigger_uram = cast("int", self.get_nodeattr("depth_trigger_uram"))
         pe = self.pe
+        by_size = (
+            fpgapart is not None
+            and not is_versal(fpgapart)
+            and fpgapart[2] != "7"
+            and depth_trigger_bram == depth_trigger_uram == 0
+        )
         for mem_cfg in self.get_pe_mem_geometries():
             (width, depth) = mem_cfg
+            if by_size:
+                if width * depth >= THRESHOLD_BRAM_MIN_BITS:
+                    # the widest SDP aspect ratio of a RAMB18 with this depth
+                    ratio = next((w for d, w in RAMB18_ASPECT_RATIOS if depth <= d), None)
+                    count = math.ceil(width / ratio) if ratio else width * math.ceil(depth / 16384)
+                    res_type, size = "BRAM", 18 * 1024
+                else:
+                    count, res_type, size = width * math.ceil(depth / 64), "LUTRAM", 64
+                res_dict[res_type] = res_dict.get(res_type, 0) + pe * count
+                used_bits[res_type] = used_bits.get(res_type, 0) + pe * width * depth
+                capacity_bits[res_type] = capacity_bits.get(res_type, 0) + pe * count * size
+                continue
             primitives = mem_primitives_versal
             if depth_trigger_bram != 0 or depth_trigger_uram != 0:
                 if depth >= depth_trigger_bram and depth < depth_trigger_uram:
@@ -141,36 +174,40 @@ class Thresholding_rtl(Thresholding, RTLBackend):
             )
         return res_dict, used_bits, capacity_bits
 
-    def get_memory_estimate(self) -> dict[str, int]:
+    def get_memory_estimate(self, fpgapart: str | None = None) -> dict[str, int]:
         """Return the memory estimate for this node."""
-        res_dict, _, _ = self._get_memory_estimate_details()
+        res_dict, _, _ = self._get_memory_estimate_details(fpgapart)
         return res_dict
 
-    def bram_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
+    def bram_estimation(self, fpgapart: str) -> int:
         """Return the number of BRAMs required for this node."""
-        return self.get_memory_estimate().get("BRAM", 0)
+        return self.get_memory_estimate(fpgapart).get("BRAM", 0)
 
-    def uram_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
+    def uram_estimation(self, fpgapart: str) -> int:
         """Return the number of URAMs required for this node."""
-        return self.get_memory_estimate().get("URAM", 0)
+        return self.get_memory_estimate(fpgapart).get("URAM", 0)
 
-    def lut_estimation(self, fpgapart: str) -> int:  # noqa: ARG002
-        """Return the number of LUTs required for this node."""
-        return self.get_memory_estimate().get("LUTRAM", 0)
+    def lut_estimation(self, fpgapart: str) -> int:
+        """Return the number of LUTs required for this node: its distributed RAM and a
+        comparator per output bit and PE."""
+        comparators = (
+            self.pe * self.get_output_datatype().bitwidth() * self.get_input_datatype(1).bitwidth()
+        )
+        return int(self.get_memory_estimate(fpgapart).get("LUTRAM", 0) + comparators)
 
-    def bram_efficiency_estimation(self, fpgapart: str) -> float:  # noqa: ARG002
+    def bram_efficiency_estimation(self, fpgapart: str) -> float:
         """Return BRAM parameter storage efficiency for this node."""
-        _, used_bits, capacity_bits = self._get_memory_estimate_details()
+        _, used_bits, capacity_bits = self._get_memory_estimate_details(fpgapart)
         if capacity_bits.get("BRAM", 0) == 0:
             return 1
         return used_bits["BRAM"] / capacity_bits["BRAM"]
 
-    def uram_efficiency_estimation(self, fpgapart: str) -> float:  # noqa: ARG002
+    def uram_efficiency_estimation(self, fpgapart: str) -> float:
         """Return URAM parameter storage efficiency for this node."""
         # TODO: Versal URAM supports flexible bit widths (9/18/36/72) unlike
         # UltraScale+ which only supports 72-bit. This could improve efficiency
         # for narrow data types on Versal devices.
-        _, used_bits, capacity_bits = self._get_memory_estimate_details()
+        _, used_bits, capacity_bits = self._get_memory_estimate_details(fpgapart)
         if capacity_bits.get("URAM", 0) == 0:
             return 1
         return used_bits["URAM"] / capacity_bits["URAM"]
