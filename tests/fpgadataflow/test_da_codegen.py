@@ -35,6 +35,7 @@ import re
 from qonnx.core.datatype import DataType
 from qonnx.util.basic import calculate_matvec_accumulator_range, gen_finn_dt_tensor
 
+from finn.custom_op.fpgadataflow.rtl import da_codegen
 from finn.custom_op.fpgadataflow.rtl.da_codegen import (
     ALKAID_LICENSE_FILES,
     DA_PRIMITIVE_MODULES,
@@ -278,6 +279,37 @@ def test_constant_adders_merged_and_timed(seed):
         assert op._replace(latency=0) == old._replace(latency=0)
         start = max((timed.ops[j].latency for j in op.addr), default=0)
         assert op.latency >= start + (1 if op.opcode == -2 else 0)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("seed", [0, 1, 2])
+def test_constant_adders_of_comparators_stay(seed, monkeypatch):
+    """A comparison with a threshold needs only the sign of ``x - t``, which is cheaper than an
+    adder: its constant adder must not be merged into one."""
+    rng = np.random.default_rng(seed)
+    weights = [rng.integers(-3, 4, size=shape) for shape in ((16, 12), (12, 3))]
+    weights = [w * (rng.random(w.shape) < 0.4) for w in weights]
+    weights[0][0], weights[1][0] = 1, -1  # no empty row of the matrix product
+    thresholds = np.cumsum(rng.integers(1, 6, size=(12, 3)), axis=1) - 8  # no regular steps
+    layers = [
+        FusedLayer("matmul", weights[0]),
+        FusedLayer("threshold", thresholds, 0, DataType["UINT2"]),
+        FusedLayer("matmul", weights[1]),
+        FusedLayer("threshold", rng.integers(-4, 5, size=(3, 1)), 0, DataType["BINARY"]),
+    ]
+    args = (layers, DataType["UINT2"], DataType["BINARY"], 16, "fused_core")
+    core = build_fused_core(*args, clk_ns=5.0)
+    assert core.act_modes == ["compare", "compare"]
+
+    x = rng.integers(0, 4, size=(200, 16))
+    act = ((x @ weights[0])[:, :, None] >= thresholds[None]).sum(axis=2)
+    expected = act @ weights[1] >= layers[3].params[:, 0]
+    assert (np.asarray(core.comb.predict(x.astype(float))).reshape(200, 3) == expected).all()
+
+    clear_da_solution_cache()
+    monkeypatch.setattr(da_codegen, "_merge_constant_adders", lambda comb: comb)
+    assert core.cost <= build_fused_core(*args, clk_ns=5.0).cost
+    clear_da_solution_cache()
 
 
 @pytest.mark.fpgadataflow
