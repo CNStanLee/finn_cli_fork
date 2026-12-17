@@ -656,6 +656,7 @@ class SpecializeDAMVAU(Transformation):
 # a RAMB18 holds 18 kbit and a URAM 288 kbit
 BRAM18_IN_LUTS = 288
 URAM_IN_LUTS = 16 * BRAM18_IN_LUTS
+DSP_IN_LUTS = float(__import__('os').environ.get('DSP_IN_LUTS', 0))  # X38
 
 
 def lut_equivalents(resources: dict[str, int | float]) -> float:
@@ -664,6 +665,7 @@ def lut_equivalents(resources: dict[str, int | float]) -> float:
         resources.get("LUT", 0)
         + BRAM18_IN_LUTS * resources.get("BRAM_18K", 0)
         + URAM_IN_LUTS * resources.get("URAM", 0)
+        + DSP_IN_LUTS * resources.get("DSP", 0)
     )
 
 
