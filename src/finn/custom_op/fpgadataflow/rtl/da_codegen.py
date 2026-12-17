@@ -333,23 +333,46 @@ def _with_ops(comb: Any, ops: list[Any], out_idxs: list[int]) -> Any:
     )
 
 
+def _comparisons(comb: Any) -> set[int]:
+    """Return the constant adders of ``comb`` of which only one bit is used, like the sign of
+    ``x - t`` in the comparison of ``x`` with a threshold ``t``."""
+    uses: list[list[int]] = [[] for _ in comb.ops]
+    for i, op in enumerate(comb.ops):
+        for j in op.input_ids:
+            uses[j].append(i)
+    outputs = set(comb.out_idxs)
+
+    def one_bit(i: int) -> bool:
+        if i in outputs:
+            return False
+        users = [(j, comb.ops[j]) for j in uses[i]]
+        return all(
+            one_bit(j) if op.opcode == -2 else op.opcode == 3 and sum(op.qint.kif) <= 1
+            for j, op in users
+        )
+
+    return {i for i, op in enumerate(comb.ops) if op.opcode == 4 and one_bit(i)}
+
+
 def _merge_constant_adders(comb: Any) -> Any:
     """Return ``comb`` with its constant adders merged into the adders next to them.
 
     The matrix product of a layer often gives ``-y``, to which the trace adds the offset of the
     activation and which it then negates: ``-(x + c)`` takes two carry chains, ``(-c) - x`` takes
     one. Likewise ``(a + b) + c`` becomes a sum with a constant operand, which the ternary adder
-    fusion can take as one adder. Only values without another use are merged.
+    fusion can take as one adder. Only values without another use are merged, and comparisons
+    stay as they are: synthesis reduces them to a few LUTs, an adder would cost more.
     """
     from alkaid.trace.passes.surrogate import cost_cadd
     from alkaid.types import Op, QInterval
 
     refs = comb.ref_count
+    comparisons = _comparisons(comb)
     negated = {  # constant adder -> the negation that is its only use
         op.addr[0]
         for op in comb.ops
         if op.opcode == -2 and comb.ops[op.addr[0]].opcode == 4 and refs[op.addr[0]] == 1
-    }
+    } - comparisons
     ops: list[Any] = []
     index = {-1: -1}
 
@@ -370,6 +393,7 @@ def _merge_constant_adders(comb: Any) -> Any:
             ops.append(op._replace(addr=(offset, index[adder.addr[0]]), opcode=1, data=(0,)))
         elif (
             op.opcode == 4
+            and i not in comparisons
             and refs[op.addr[0]] == 1
             and comb.ops[op.addr[0]].opcode in (0, 1)
             and cost_cadd(op.qint, op.data[0], op.data[1]) > 0
