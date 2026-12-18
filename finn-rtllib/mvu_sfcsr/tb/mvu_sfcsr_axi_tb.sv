@@ -87,6 +87,14 @@ module mvu_sfcsr_axi_tb;
 	tb_instance #(.MW(12), .MH(4), .PE(2), .SIMD(3), .AW(4), .WW(4), .SA(0), .SW(1), .WIN(1), .WINB(1), .DENSITY(70), .SEED(211)) i_window_word (.clk);
 	// windows with regrouped rows and bipolar activations
 	tb_instance #(.MW(64), .MH(16), .PE(4), .SIMD(4), .AW(1), .WW(3), .SA(0), .SW(1), .BA(1), .RG(1), .WIN(8), .WINB(2), .DENSITY(85), .SEED(222)) i_window_regroup (.clk);
+	// reordered inputs, as for 1:4 weights of stride 12 at SIMD=36: blocks of 12 lanes within windows of 4 words
+	tb_instance #(.MW(288), .MH(4), .PE(2), .SIMD(36), .AW(3), .WW(3), .SA(0), .SW(1), .WIN(4), .WINB(1), .DENSITY(90), .RS(12), .RWORDS(4), .SEED(233)) i_reorder (.clk);
+	// reordered inputs: lanes one by one (a transpose of each window), signed activations, no windows, regrouped rows
+	tb_instance #(.MW(24), .MH(8), .PE(4), .SIMD(4), .AW(4), .WW(4), .SA(1), .SW(1), .RG(1), .DENSITY(30), .RS(1), .RWORDS(3), .SEED(244)) i_reorder_lanes (.clk);
+	// reordering with a single block per word and with a window of the whole input vector: the order stays as it is
+	tb_instance #(.MW(16), .MH(4), .PE(2), .SIMD(4), .AW(4), .WW(4), .SA(0), .SW(1), .DENSITY(40), .RS(4), .RWORDS(4), .SEED(255)) i_reorder_identity (.clk);
+	// reordering with windows of a single word: blocks of 2 lanes keep their place
+	tb_instance #(.MW(12), .MH(6), .PE(3), .SIMD(6), .AW(2), .WW(3), .SA(0), .SW(1), .DENSITY(50), .RS(2), .RWORDS(1), .SEED(266)) i_reorder_one_word (.clk);
 
 	// Watchdog: a unit that stops producing output would otherwise hang the simulation.
 	// All instances are done after 2.5 ms.
@@ -99,11 +107,13 @@ module mvu_sfcsr_axi_tb;
 	initial begin
 		wait(i_folded.done && i_serial.done && i_unfolded.done && i_odd.done && i_sparse.done && i_dense.done && i_zero.done && i_wide.done && i_bipolar.done && i_manype.done
 			&& i_regroup.done && i_regroup_sparse.done && i_regroup_one.done && i_regroup_serial.done && i_regroup_two_banks.done
-			&& i_window.done && i_window_odd.done && i_window_one.done && i_window_word.done && i_window_regroup.done);
+			&& i_window.done && i_window_odd.done && i_window_one.done && i_window_word.done && i_window_regroup.done
+			&& i_reorder.done && i_reorder_lanes.done && i_reorder_identity.done && i_reorder_one_word.done);
 		#20;
 		if(i_folded.errors + i_serial.errors + i_unfolded.errors + i_odd.errors + i_sparse.errors + i_dense.errors + i_zero.errors + i_wide.errors + i_bipolar.errors + i_manype.errors
 			+ i_regroup.errors + i_regroup_sparse.errors + i_regroup_one.errors + i_regroup_serial.errors + i_regroup_two_banks.errors
-			+ i_window.errors + i_window_odd.errors + i_window_one.errors + i_window_word.errors + i_window_regroup.errors == 0)
+			+ i_window.errors + i_window_odd.errors + i_window_one.errors + i_window_word.errors + i_window_regroup.errors
+			+ i_reorder.errors + i_reorder_lanes.errors + i_reorder_identity.errors + i_reorder_one_word.errors == 0)
 			$display("PASS: mvu_sfcsr_axi_tb");
 		else
 			$display("FAIL: mvu_sfcsr_axi_tb");
@@ -127,6 +137,8 @@ module tb_instance #(
 	int unsigned  WIN = 0,	// input words per window that the weights index within, 0: among all input words
 	int unsigned  WINB = 1,	// with WIN: beats per window; no slot gets more weights in a window
 	int unsigned  DENSITY,	// percentage of nonzero weights, with WIN: of the WINB weights of a slot in a window
+	int unsigned  RS = 0,	// lanes per block of the input reordering, 0: none; the weights are those of the reordered inputs
+	int unsigned  RWORDS = 1,	// with RS: input words per window of the input reordering
 	int unsigned  SEED,
 	int unsigned  VECTORS = 200
 )(
@@ -283,10 +295,24 @@ module tb_instance #(
 		end
 	endfunction
 
+	// With RS: the input at position pos of the reordered input vector. Lane
+	// block b = (pos % SIMD)/RS of input word t = (pos % (SIMD*RWORDS))/SIMD of a
+	// window holds the inputs of block RWORDS*b + t, the blocks of a window
+	// numbered in the order of the inputs. (A single expression: xsim 2022.2
+	// computed a version with local variables wrongly inside the loop of
+	// expected(), though right when called on its own.)
+	function automatic int source(input int pos);
+		if(RS == 0)  return pos;
+		return (pos / (SIMD*RWORDS))*SIMD*RWORDS + (RWORDS*((pos % SIMD) / RS) + (pos % (SIMD*RWORDS)) / SIMD)*RS + pos % RS;
+	endfunction
+
 	function automatic logic [ACCU_WIDTH-1:0] expected(input int vec, input int row);
 		automatic int  acc = 0;
-		// a bipolar activation is stored as its stream bit: 0 for -1, 1 for +1
-		for(int c = 0; c < MW; c++)  acc += weights[row][c] * (BA? 2*inputs[vec][c] - 1 : inputs[vec][c]);
+		for(int c = 0; c < MW; c++) begin
+			automatic int  x = inputs[vec][source(c)];
+			// a bipolar activation is stored as its stream bit: 0 for -1, 1 for +1
+			acc += weights[row][c] * (BA? 2*x - 1 : x);
+		end
 		return ACCU_WIDTH'(acc);
 	endfunction
 
@@ -306,7 +332,8 @@ module tb_instance #(
 		.MW(MW), .MH(MH), .PE(PE), .SIMD(SIMD),
 		.ACTIVATION_WIDTH(AW), .WEIGHT_WIDTH(WW), .ACCU_WIDTH(ACCU_WIDTH),
 		.SIGNED_ACTIVATIONS(SA), .BIPOLAR_ACTIVATIONS(BA), .SIGNED_WEIGHTS(SW),
-		.REGROUP(RG), .WINDOW(WIN), .WINDOW_BEATS(WINB), .OUT_WORD(OUT_WORD)
+		.REGROUP(RG), .WINDOW(WIN), .WINDOW_BEATS(WINB), .OUT_WORD(OUT_WORD),
+		.REORDER_STRIDE(RS), .REORDER_WORDS(RWORDS)
 	) dut (
 		.ap_clk(clk), .ap_rst_n(rst_n),
 		.s_axis_weights_tdata(w_tdata), .s_axis_weights_tvalid(w_tvalid), .s_axis_weights_tready(w_tready),

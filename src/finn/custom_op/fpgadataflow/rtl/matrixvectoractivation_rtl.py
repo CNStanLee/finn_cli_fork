@@ -40,6 +40,7 @@ from onnx import GraphProto, NodeProto
 from pathlib import Path
 from qonnx.core.datatype import DataType
 from qonnx.core.modelwrapper import ModelWrapper
+from qonnx.util.basic import get_by_name
 from typing import TYPE_CHECKING, Literal, cast
 
 from finn.custom_op.fpgadataflow.hwcustomop import NodeAttrTypes
@@ -61,6 +62,7 @@ from finn.util.sfcsr import (
     SFCSRWeights,
     cheapest_sfcsr_window,
     encode_sfcsr,
+    lane_block_order,
     out_word_width,
     pack_sfcsr_beats,
     pack_sfcsr_out_words,
@@ -129,6 +131,11 @@ SFCSR_LUT_BASE = 200
 SFCSR_LUT_PER_SMALL_MULTIPLIER = 6
 SFCSR_LUT_PER_MULTIPLIER = 10
 SFCSR_LUT_PER_REGROUPED_MULTIPLIER = 2.5
+# LUTs of the input reordering (sfcsr_reorder) per bit of a window of input words: a window
+# is collected and one is put out, and every bit put out is loaded from the collected window or
+# shifted on. Placed and routed alone, a window of 4 words of 36 3-bit lanes took 172 LUTs
+# (and 870 FFs) on xcu55c at 5 ns.
+SFCSR_LUT_PER_REORDER_BIT = 0.4
 
 # An activation memory of the sparse MVU core goes to block RAM if it holds more bits than
 # half a RAMB18, to distributed RAM otherwise (ACT_MEM_STYLE in mvu_sfcsr_axi.sv)
@@ -190,10 +197,17 @@ class MVAU_rtl(MVAU, RTLBackend):
             # words per input vector, which bound the cycles anyway, or to sfcsr_max_beats
             "sfcsr_short_index": ("i", False, 0, {0, 1}),
             "sfcsr_max_beats": ("i", False, 0),
+            # sfcsr only: [S, M] to reorder the inputs of every M input words by blocks of S
+            # lanes before the core stores them (finn.util.sfcsr.lane_block_order), with a
+            # SIMD that is a multiple of S: weights pruned to N:M along the lanes at the
+            # stride S with groups of M then keep all slots full at this SIMD as well. The
+            # weights are stored for the inputs in that order. []: inputs in their order
+            "sfcsr_reorder": ("ints", False, []),
             # SF-CSR beats per input vector, the input words per window (0 without
             # windows) and what they were counted for: the folding [PE, SIMD], followed by
-            # a 1 if with regrouped rows and by a 2 and sfcsr_max_beats if with short
-            # indices; written by prepare_sfcsr (read-only)
+            # a 1 if with regrouped rows, by a 2 and sfcsr_max_beats if with short
+            # indices and by a 3 and sfcsr_reorder if with reordered inputs; written by
+            # prepare_sfcsr (read-only)
             "sfcsr_beats": ("i", False, 0),
             "sfcsr_window": ("i", False, 0),
             "sfcsr_folding": ("ints", False, []),
@@ -474,8 +488,50 @@ class MVAU_rtl(MVAU, RTLBackend):
                 raise FINNUserError(msg)
 
     def _sfcsr_matrix(self, model: ModelWrapper) -> np.ndarray:
-        """Return the weights as a matrix of shape (MH, MW), one row per output."""
-        return cast("np.ndarray", model.get_initializer(self.onnx_node.input[1])).T
+        """Return the weights as a matrix of shape (MH, MW), one row per output, with the
+        columns in the order in which the core stores the inputs (``sfcsr_reorder``)."""
+        matrix = cast("np.ndarray", model.get_initializer(self.onnx_node.input[1])).T
+        order = self.sfcsr_input_order()
+        return matrix if order is None else matrix[:, order]
+
+    def _sfcsr_reorder(self) -> tuple[int, int] | None:
+        """Return the lanes per block and the input words per window by which the inputs are
+        reordered (``sfcsr_reorder``), None if they keep their order.
+
+        Raises:
+            FINNUserError: If the folding cannot reorder them so.
+        """
+        reorder = list(cast("list[int]", self.get_nodeattr("sfcsr_reorder")))
+        if not reorder:
+            return None
+        if len(reorder) != 2:
+            raise FINNUserError(
+                f"{self.onnx_node.name}: sfcsr_reorder takes the lanes per block and the input "
+                f"words per window, got {reorder}."
+            )
+        stride, words = reorder
+        if stride < 1 or words < 1 or self.simd % stride or self.mw % (self.simd * words):
+            raise FINNUserError(
+                f"{self.onnx_node.name}: the inputs cannot be reordered by blocks of {stride} "
+                f"lanes within windows of {words} input words at SIMD={self.simd} for "
+                f"MW={self.mw}: SIMD has to be a multiple of the lanes per block and MW of "
+                "SIMD times the input words per window."
+            )
+        return stride, words
+
+    def set_sfcsr_reorder(self, reorder: list[int]) -> None:
+        """Set ``sfcsr_reorder``, to [] as well: ONNX cannot make a new attribute of an empty
+        list, which the attribute then keeps from its default."""
+        if reorder or get_by_name(self.onnx_node.attribute, "sfcsr_reorder") is not None:
+            self.set_nodeattr("sfcsr_reorder", list(reorder))
+
+    def sfcsr_input_order(self) -> np.ndarray | None:
+        """Return the input that every position of a reordered input vector holds (see
+        :func:`finn.util.sfcsr.lane_block_order`), None if the inputs keep their order."""
+        reorder = self._sfcsr_reorder()
+        if reorder is None:
+            return None
+        return lane_block_order(self.mw, self.simd, *reorder)
 
     def prepare_sfcsr(self, model: ModelWrapper) -> None:
         """Count the SF-CSR beats of the weights for the current folding.
@@ -529,13 +585,16 @@ class MVAU_rtl(MVAU, RTLBackend):
 
     def sfcsr_counted_for(self) -> list[int]:
         """Return what the SF-CSR beats and the window depend on besides the weights: the
-        folding [PE, SIMD], followed by a 1 with regrouped rows and by a 2 and
-        sfcsr_max_beats with short indices."""
+        folding [PE, SIMD], followed by a 1 with regrouped rows, by a 2 and
+        sfcsr_max_beats with short indices and by a 3 and sfcsr_reorder with reordered
+        inputs."""
         short_index = self.get_nodeattr("sfcsr_short_index") == 1
+        reorder = list(cast("list[int]", self.get_nodeattr("sfcsr_reorder")))
         return (
             [self.pe, self.simd]
             + ([1] if self._sfcsr_regroup() else [])
             + ([2, cast("int", self.get_nodeattr("sfcsr_max_beats"))] if short_index else [])
+            + ([3, *reorder] if reorder else [])
         )
 
     def _sfcsr_counted(self) -> bool:
@@ -655,6 +714,7 @@ class MVAU_rtl(MVAU, RTLBackend):
         out_word_bits = groups * self.pe * out_word_width(groups)
         weights = self._sfcsr_weights(model)
         out_words = pack_sfcsr_out_words(weights)
+        reorder = self._sfcsr_reorder() or (0, 1)
         code_gen_dict = {
             "$MODULE_NAME_AXI_WRAPPER$": top,
             "$MW$": str(self.mw),
@@ -676,6 +736,9 @@ class MVAU_rtl(MVAU, RTLBackend):
             "$WINDOW$": str(weights.window),
             "$WINDOW_BEATS$": str(max(1, weights.window_beats)),
             "$OUT_WORD$": f"{out_word_bits}'h{out_words:x}",
+            # lanes per block and input words per window of the input reordering, 0: none
+            "$REORDER_STRIDE$": str(reorder[0]),
+            "$REORDER_WORDS$": str(reorder[1]),
         }
         template_wrapper = (self._rtllib_dir() / "mvu_sfcsr_axi_wrapper.v").read_text()
         for key, val in code_gen_dict.items():
@@ -790,7 +853,11 @@ class MVAU_rtl(MVAU, RTLBackend):
         weight_luts = 0
         if self._weights_in_lutram(fpgapart):
             weight_luts = self.get_instream_width(1) * math.ceil(self._sfcsr_beats() / 64)
-        return int(SFCSR_LUT_BASE + activation_luts + mult_luts + acc_luts + weight_luts)
+        reorder = self._sfcsr_reorder()
+        reorder_luts = 0 if reorder is None else reorder[1] * q * a * SFCSR_LUT_PER_REORDER_BIT
+        return int(
+            SFCSR_LUT_BASE + activation_luts + mult_luts + acc_luts + weight_luts + reorder_luts
+        )
 
     def adapt_for_loop_body(self, input_types: "list[LoopBodyInputType]") -> None:  # noqa: ARG002
         """Adapt MVAU_rtl for loop body execution.

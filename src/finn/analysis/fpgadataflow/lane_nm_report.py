@@ -49,8 +49,10 @@ def lane_nm_pattern(nonzero: np.ndarray, simd: int, pe: int = 1) -> dict[str, An
 
 def lane_nm_report(model: ModelWrapper) -> dict[str, dict[str, Any]]:
     """For every MVAU (HLS or RTL) with constant weights: its size, folding, implementation,
-    weight density, the finest lane N:M pattern at its SIMD (``pattern``, ``None`` if there is
-    none) and the fill of the sparse MVU's multipliers at that SIMD."""
+    weight density, how the sparse MVU reorders its inputs (``reorder``, the value of
+    ``sfcsr_reorder``), the finest lane N:M pattern at its SIMD (``pattern``, ``None`` if there
+    is none) and the fill of the sparse MVU's multipliers at that SIMD, both for the inputs in
+    the order the sparse MVU stores them."""
     report: dict[str, dict[str, Any]] = {}
     for node in model.graph.node:
         if not node.op_type.startswith("MVAU"):
@@ -62,6 +64,13 @@ def lane_nm_report(model: ModelWrapper) -> dict[str, dict[str, Any]]:
         simd = int(inst.get_nodeattr("SIMD"))
         pe = int(inst.get_nodeattr("PE"))
         nonzero = np.asarray(weights).T != 0  # (MH, MW): rows are outputs
+        reorder: list[int] = []
+        if node.op_type == "MVAU_rtl" and inst.get_nodeattr("weight_format") == "sfcsr":
+            # the pattern and the fill of the inputs in the order the core stores them
+            reorder = list(inst.get_nodeattr("sfcsr_reorder"))
+            order = inst.sfcsr_input_order()
+            if order is not None:
+                nonzero = nonzero[:, order]
         entry: dict[str, Any] = {
             "rows": int(nonzero.shape[0]),
             "cols": int(nonzero.shape[1]),
@@ -72,6 +81,7 @@ def lane_nm_report(model: ModelWrapper) -> dict[str, dict[str, Any]]:
                 inst.get_nodeattr("weight_format") if node.op_type == "MVAU_rtl" else "dense"
             ),
             "density": float(nonzero.mean()),
+            "reorder": reorder,
         }
         entry.update(lane_nm_pattern(nonzero, simd, pe))
         report[node.name] = entry

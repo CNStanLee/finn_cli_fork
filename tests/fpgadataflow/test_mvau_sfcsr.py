@@ -20,6 +20,7 @@ from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import (
     SFCSR_LUT_BASE,
     SFCSR_LUT_PER_MULTIPLIER,
     SFCSR_LUT_PER_REGROUPED_MULTIPLIER,
+    SFCSR_LUT_PER_REORDER_BIT,
     SFCSR_LUT_PER_SMALL_MULTIPLIER,
     MVAU_rtl,
 )
@@ -28,6 +29,7 @@ from finn.util.sfcsr import (
     SFCSRWeights,
     cheapest_sfcsr_window,
     decode_sfcsr,
+    lane_block_order,
     out_word_width,
     sfcsr_group_beats,
     sfcsr_row_groups,
@@ -796,3 +798,82 @@ def test_sfcsr_short_index_takes_more_beats_within_its_budget(finn_test_seed: in
     assert inst.memstream_depth() == inst.get_exp_cycles() == windowed
     plain_bits = plain.memstream_depth() * plain.get_instream_width(1)
     assert inst.memstream_depth() * inst.get_instream_width(1) < plain_bits
+
+
+# PE, SIMD of the tests with reordered inputs: 1:4 weights of stride 2 at SIMD 8
+REORDER_PE, REORDER_SIMD, REORDER = 4, 8, [2, 4]
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_reorder_keeps_the_slots_full(finn_test_seed: int) -> None:
+    """1:4 weights of stride 2 leave slots idle at SIMD 8 in their order; with the inputs
+    reordered every row group takes a quarter of the input words and every slot is full."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=2)
+    model, plain = make_mvau(weights, PE=REORDER_PE, SIMD=REORDER_SIMD)
+    plain.prepare_sfcsr(model)
+    model, inst = make_mvau(weights, PE=REORDER_PE, SIMD=REORDER_SIMD, sfcsr_reorder=REORDER)
+    order = lane_block_order(MW, REORDER_SIMD, *REORDER)
+    assert np.array_equal(inst.sfcsr_input_order(), order)
+    assert plain.sfcsr_input_order() is None
+    inst.prepare_sfcsr(model)
+    full = (MH // REORDER_PE) * (MW // REORDER_SIMD) // 4
+    assert inst.get_nodeattr("sfcsr_beats") == full < plain.get_nodeattr("sfcsr_beats")
+    assert inst.get_nodeattr("sfcsr_folding") == [REORDER_PE, REORDER_SIMD, 3, *REORDER]
+    assert np.count_nonzero(weights) == full * REORDER_PE * REORDER_SIMD
+    # the core stores the weights of the reordered inputs
+    assert np.array_equal(decode_sfcsr(inst._sfcsr_weights(model)), weights.T[:, order])
+    # the count belongs to the order it was made for
+    inst.set_nodeattr("sfcsr_reorder", [])
+    assert inst.get_exp_cycles() == inst.calc_wmem()
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize(
+    "reorder, simd",
+    [([3, 4], 8), ([2, 8], 8), ([2], 8), ([0, 4], 8), ([2, 4], 16)],
+)
+def test_sfcsr_reorder_rejects_what_the_folding_does_not_fit(reorder: list[int], simd: int) -> None:
+    """The lanes per block have to divide SIMD, and the windows the input words."""
+    weights = lane_weights(0, n=1, m=4, stride=2)
+    model, inst = make_mvau(weights, PE=REORDER_PE, SIMD=simd, sfcsr_reorder=reorder)
+    with pytest.raises(FINNUserError, match="sfcsr_reorder|reordered"):
+        inst.prepare_sfcsr(model)
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("reorder", [[], REORDER])
+def test_sfcsr_reorder_generated_files(
+    reorder: list[int], finn_test_seed: int, tmp_path: Path
+) -> None:
+    """The wrapper tells the core how to reorder its inputs, and the weight memory holds the
+    weights of the reordered inputs."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=2)
+    extra = {"sfcsr_reorder": reorder} if reorder else {}  # an attribute is never an empty list
+    model, inst = make_mvau(weights, PE=REORDER_PE, SIMD=REORDER_SIMD, **extra)
+    inst.set_nodeattr("code_gen_dir_ipgen", str(tmp_path))
+    inst.generate_hdl(model, PART, 5.0)
+    wrapper = (tmp_path / "mvau_wrapper.v").read_text()
+    assert "$" not in wrapper
+    stride, words = reorder or (0, 1)
+    assert f".REORDER_STRIDE({stride}), .REORDER_WORDS({words})" in wrapper
+    stored = read_weight_memory(tmp_path / "memblock.dat", REORDER_PE, REORDER_SIMD, 4)
+    order = lane_block_order(MW, REORDER_SIMD, *reorder) if reorder else np.arange(MW)
+    assert np.array_equal(decode_sfcsr(stored), weights.T[:, order])
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_reorder_resource_estimates(
+    finn_test_seed: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The reordering adds its buffer to the LUT estimate and nothing else."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=2)
+    model, inst = make_mvau(weights, PE=REORDER_PE, SIMD=REORDER_SIMD, sfcsr_reorder=REORDER)
+    inst.prepare_sfcsr(model)
+    with_buffer = inst.node_res_estimation(PART)
+    monkeypatch.setattr(inst, "_sfcsr_reorder", lambda: None)
+    without_buffer = inst.node_res_estimation(PART)
+    buffer_luts = int(REORDER[1] * REORDER_SIMD * 4 * SFCSR_LUT_PER_REORDER_BIT)
+    assert with_buffer["LUT"] - without_buffer["LUT"] == buffer_luts
+    assert {k: v for k, v in with_buffer.items() if k != "LUT"} == {
+        k: v for k, v in without_buffer.items() if k != "LUT"
+    }
