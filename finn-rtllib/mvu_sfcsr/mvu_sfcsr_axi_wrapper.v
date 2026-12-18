@@ -80,7 +80,9 @@ mvu_sfcsr_axi #(
 	.SIGNED_WEIGHTS(SIGNED_WEIGHTS),
 	.SIGNED_OUTPUT(SIGNED_OUTPUT), .MULT_STYLE(MULT_STYLE),
 	// with REGROUP: the output word of every position of every row group
-	.REGROUP($REGROUP$), .PERIOD($PERIOD$), .WINDOW($WINDOW$), .WINDOW_BEATS($WINDOW_BEATS$), .OUT_WORD($OUT_WORD$)
+	.REGROUP($REGROUP$), .PERIOD($PERIOD$), .WINDOW($WINDOW$), .WINDOW_BEATS($WINDOW_BEATS$), .OUT_WORD($OUT_WORD$),
+	// input reordering by blocks of lanes within windows of input words, 0: none
+	.REORDER_STRIDE($REORDER_STRIDE$), .REORDER_WORDS($REORDER_WORDS$)
 ) inst (
 	.ap_clk(ap_clk),
 	.ap_rst_n(ap_rst_n),

@@ -749,6 +749,14 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: nor a layer with a fixed folding slower than its input words make it.
     sparse_mvau_short_index: bool = True
 
+    #: (Only relevant if enable_sparse_mvau is set) Whether the sparse RTL MVAU may reorder
+    #: the inputs of a layer whose weights hold N:M along the lanes at a stride S that its
+    #: SIMD is a multiple of, as when the weights were pruned for a smaller SIMD than the
+    #: throughput target needs: every window of M input words is reordered by blocks of S
+    #: lanes, so that every multiplier slot stays full again, at the cost of a buffer of
+    #: two such windows. A folding is judged in both input orders and gets the cheaper.
+    sparse_mvau_reorder: bool = True
+
     #: (Optional) Bitwidth threshold for choosing between Requant and Thresholding
     #: for MultiThreshold nodes. When output bitwidth >= this threshold, Requant is
     #: preferred (if thresholds are uniform). When output bitwidth < threshold,

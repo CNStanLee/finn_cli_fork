@@ -68,8 +68,35 @@ a throughput target, that is those cycles: short indices then never make a
 layer slower than its target. A layer keeps its full indices if no window
 saves bits, as for weights pruned without such a pattern.
 
+### Reordered inputs (`sfcsr_reorder`)
+
+Lane N:M weights of stride `S` only keep every slot full for a `SIMD` that
+divides `S`. A throughput target can call for more: weights pruned for
+`SIMD=12` (36 bits of 3-bit weights per row) lose the pattern at `SIMD=36`,
+where the inputs of a group no longer share a lane, so that the slots are
+padded and the indices get long. With `sfcsr_reorder = [S, M]` and a `SIMD`
+of `K*S` the core reorders the inputs before it stores them: every window of
+`M` input words is cut into `K*M` blocks of `S` lanes, numbered in the order of
+the inputs, and lane block `b` of input word `t` of the window gets block
+`M*b + t` (`finn.util.sfcsr.lane_block_order`). The `M` inputs of a group then
+reach one lane in the `M` input words of a window, the weights hold N:M at the
+stride `SIMD`, and they are stored for the inputs in that order. The network
+computes the same; the core adds a buffer of two windows and `M+1` cycles of
+latency, not cycles per input vector.
+
+With `sparse_mvau_reorder` (default on), `SpecializeSparseMVAU` finds the
+stride and the groups that the weights of a layer hold (`finn.util.lane_nm.find_lane_nm`)
+and judges every folding at a `SIMD` that is a multiple of the stride with the
+inputs in their order and reordered, taking the cheaper.
+
 ## Architecture
 
+* **Input reordering** (with `sfcsr_reorder` only, `mvu_sfcsr_reorder`). A
+  window of input words is collected while the previous one, reordered, is
+  put out word by word: one input word in and one out per cycle. Placed and
+  routed alone for windows of 4 words of 36 3-bit lanes it takes 172 LUTs and
+  870 FFs (xcu55c, 5 ns); the LUT estimate counts 0.4 per bit of a window
+  (`SFCSR_LUT_PER_REORDER_BIT`).
 * **Activation memories.** The `MW/SIMD` words of an input vector are stored
   in one small memory per lane, which the `PE` slots of that lane read at the
   index of their weight. A slot therefore selects among input words by a
@@ -147,6 +174,9 @@ Layer selection is **opt-in**, in one of two ways:
     wherever that takes fewer beats, in both cases.
   * With `sparse_mvau_short_index` (default on), a layer stores its weights
     with short indices wherever its weights allow, in both cases.
+  * With `sparse_mvau_reorder` (default on), a layer with lane N:M weights of a
+    stride that its `SIMD` is a multiple of reorders its inputs where that is
+    cheaper, or with a fixed folding where it takes fewer beats.
 * Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
   file, with `"sfcsr_regroup": 1` for regrouped rows:
 
@@ -230,7 +260,8 @@ generate_outputs: [estimate_reports, stitched_ip]
 | `sfcsr_regroup` | 0 | 1: compute the rows in regrouped row groups, see above |
 | `sfcsr_short_index` | 0 | 1: index the weights within windows of input words if that takes fewer bits of weight memory, see above |
 | `sfcsr_max_beats` | 0 | with `sfcsr_short_index`: beats per input vector that a layer may take to shorten its indices, if more than its input words and than its beats with full indices |
-| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows, and by a 2 and `sfcsr_max_beats` with short indices) |
+| `sfcsr_reorder` | `[]` | `[S, M]`: reorder every window of `M` input words by blocks of `S` lanes, see above; `SIMD` has to be a multiple of `S` and `MW` of `SIMD*M` |
+| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows, by a 2 and `sfcsr_max_beats` with short indices, and by a 3 and `sfcsr_reorder` with reordered inputs) |
 
 `get_exp_cycles` returns `max(MW/SIMD, sfcsr_beats)` per input vector and the
 weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`
@@ -243,7 +274,7 @@ datapath, with a base and a share per LUT multiplier fitted to the sweep below
 
 | File | Role |
 |---|---|
-| `mvu_sfcsr_axi.sv` | the core with its AXI-stream interfaces |
+| `mvu_sfcsr_axi.sv` | the core with its AXI-stream interfaces, and the input reordering `mvu_sfcsr_reorder` |
 | `mvu_sfcsr_axi_wrapper.v` | per-node wrapper template (`$...$` placeholders) |
 | `tb/mvu_sfcsr_axi_tb.sv` | self-checking testbench: random sparse matrices converted to SF-CSR, random valid/ready patterns on all streams, a mid-stream reset and a throughput check (`xvlog -sv ../mvu_sfcsr_axi.sv mvu_sfcsr_axi_tb.sv && xelab mvu_sfcsr_axi_tb -s sim && xsim sim -R`) |
 

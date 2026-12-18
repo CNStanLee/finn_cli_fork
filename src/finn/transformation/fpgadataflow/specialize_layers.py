@@ -46,11 +46,13 @@ from finn.custom_op.fpgadataflow.hls import custom_op as hls_variants
 from finn.custom_op.fpgadataflow.rtl import custom_op as rtl_variants
 from finn.util.basic import get_dsp_block, get_dsp_datapath_limits, is_versal
 from finn.util.exception import FINNConfigurationError, FINNUnsupportedOpError, FINNUserError
+from finn.util.lane_nm import find_lane_nm
 from finn.util.logging import log
-from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats
+from finn.util.sfcsr import cheapest_sfcsr_folding, lane_block_order, sfcsr_group_beats
 
 if TYPE_CHECKING:
     import numpy.typing as npt
+    from collections.abc import Callable
 
     from finn.custom_op.fpgadataflow.hwcustomop import HWCustomOp
     from finn.custom_op.fpgadataflow.rtl.matrixvectoractivation_rtl import MVAU_rtl
@@ -705,6 +707,14 @@ class SpecializeSparseMVAU(Transformation):
     takes fewer beats (``sfcsr_regroup``, :func:`finn.util.sfcsr.sfcsr_row_groups`): rows
     with many nonzero weights then share a row group instead of every row group waiting
     for its fullest row.
+
+    With ``reorder`` a layer whose weights hold N:M along the lanes at a stride S with groups
+    of M, N at most M / 2 (:func:`finn.util.lane_nm.find_lane_nm`), may reorder its inputs at
+    a SIMD that is a
+    multiple of S, so that every slot stays full (``sfcsr_reorder``,
+    :func:`finn.util.sfcsr.lane_block_order`). A folding is judged with the inputs in their
+    order and reordered, and the cheaper is taken; without ``target_cycles_per_frame`` the
+    inputs are reordered if that takes fewer beats.
     """
 
     def __init__(
@@ -715,11 +725,12 @@ class SpecializeSparseMVAU(Transformation):
         fpgapart: str | None = None,
         regroup: bool = False,
         short_index: bool = False,
+        reorder: bool = False,
     ) -> None:
         """Set the gain from which on a layer is switched and, optionally, the cycles per
         frame to fold the sparse layers for, the part to estimate their resources for,
-        whether their rows may be regrouped and whether their weights may be stored with
-        short indices."""
+        whether their rows may be regrouped, whether their weights may be stored with
+        short indices and whether their inputs may be reordered."""
         super().__init__()
         self.min_speedup = min_speedup
         self.target_cycles_per_frame = target_cycles_per_frame
@@ -727,12 +738,44 @@ class SpecializeSparseMVAU(Transformation):
         self.fpgapart = fpgapart
         self.regroup = regroup
         self.short_index = short_index
+        self.reorder = reorder
 
-    def _set_folding(self, inst: "MVAU_rtl", model: ModelWrapper, pe: int, simd: int) -> None:
+    def _reorders(self, matrix: np.ndarray, max_simd: int) -> "Callable[[int], list[list[int]]]":
+        """Return for a SIMD the ways the inputs of a layer may be reordered at it, as values
+        of ``sfcsr_reorder``: none unless ``reorder`` is set and the weights hold N:M along
+        the lanes at a stride that some SIMD up to ``max_simd`` is a multiple of."""
+        pattern = None
+        if self.reorder:
+            cols = matrix.shape[1]
+            strides = [s for s in range(1, max_simd // 2 + 1) if cols % s == 0]
+            pattern = find_lane_nm(matrix, strides)
+            if pattern is not None and 2 * pattern[0] > pattern[1]:
+                # more than half of a group: what unstructured sparse weights hold by chance
+                pattern = None
+
+        def reorders(simd: int) -> list[list[int]]:
+            if pattern is None:
+                return []
+            _, words, stride = pattern
+            if simd % stride or simd == stride or matrix.shape[1] % (simd * words):
+                return []
+            return [[stride, words]]
+
+        return reorders
+
+    def _set_folding(
+        self,
+        inst: "MVAU_rtl",
+        model: ModelWrapper,
+        pe: int,
+        simd: int,
+        reorder: list[int] | None = None,
+    ) -> None:
         """Give the sparse variant of a layer a folding and count its beats, with regrouped
-        rows if that takes fewer beats."""
+        rows if that takes fewer beats, and with its inputs reordered as given."""
         inst.set_nodeattr("PE", pe)
         inst.set_nodeattr("SIMD", simd)
+        inst.set_sfcsr_reorder(reorder or [])
         inst.set_nodeattr("sfcsr_regroup", 0)
         inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
         if self.target_cycles_per_frame is not None:
@@ -750,9 +793,9 @@ class SpecializeSparseMVAU(Transformation):
 
     def _sparse_folding(
         self, inst: "MVAU_rtl", dense_inst: "HWCustomOp", model: ModelWrapper
-    ) -> tuple[int, int] | None:
-        """Return the folding (PE, SIMD) the sparse variant of a layer gets, or None if the
-        layer is to be kept as it is.
+    ) -> tuple[int, int, list[int]] | None:
+        """Return the folding (PE, SIMD) the sparse variant of a layer gets and how its
+        inputs are reordered (``sfcsr_reorder``), or None if the layer is to be kept as it is.
 
         Args:
             inst: The sparse variant of the layer, with the folding of the layer.
@@ -760,32 +803,60 @@ class SpecializeSparseMVAU(Transformation):
             model: Model the layer belongs to.
         """
         folding = (inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD"))
-        if self.target_cycles_per_frame is None:
-            return folding
-        vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
-        max_cycles = self.target_cycles_per_frame // vectors
         weight_bits = inst.get_input_datatype(1).bitwidth()
         input_width = inst.get_nodeattr("MW")
         # one row per output: the weights are stored as (MW, MH)
         matrix = model.get_initializer(inst.onnx_node.input[1]).T
+        max_simd = max(1, self.mvau_wwidth_max // weight_bits)
+        reorders = self._reorders(matrix, max(max_simd, folding[1]))
+        if self.target_cycles_per_frame is None:
+            # the folding stays: its inputs are reordered if that takes fewer beats
+            pe, simd = folding
+            for reorder in reorders(simd):
+                ordered = matrix[:, lane_block_order(input_width, simd, *reorder)]
+                regroup = self.regroup
+                if (
+                    sfcsr_group_beats(ordered, pe, simd, regroup).sum()
+                    < sfcsr_group_beats(matrix, pe, simd, regroup).sum()
+                ):
+                    return pe, simd, reorder
+            return pe, simd, []
+        vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
+        max_cycles = self.target_cycles_per_frame // vectors
         dense_time = folding[0] * folding[1] * inst.calc_wmem()
         fpgapart = self.fpgapart
+
+        def orders(simd: int) -> list[np.ndarray]:
+            return [lane_block_order(input_width, simd, *r) for r in reorders(simd)]
+
         estimated_luts = None
         if fpgapart is not None:
             dense_resources = dense_inst.node_res_estimation(fpgapart)
 
-            def estimated_luts(pe: int, simd: int, beats: int) -> float:
+            def estimated_luts(pe: int, simd: int, beats: int, order: int = 0) -> float:
                 """Return the resources of a folding as LUTs, infinity if it is not to be
                 used."""
-                # the rows are regrouped where that takes fewer beats, as in _set_folding
-                regroup = int(self.regroup and beats < sfcsr_group_beats(matrix, pe, simd).sum())
+                reorder = reorders(simd)[order - 1] if order else []
+                ordered = matrix[:, orders(simd)[order - 1]] if order else matrix
                 inst.set_nodeattr("PE", pe)
                 inst.set_nodeattr("SIMD", simd)
-                inst.set_nodeattr("sfcsr_regroup", regroup)
+                inst.set_sfcsr_reorder(reorder)
+                inst.set_nodeattr("sfcsr_regroup", 0)
                 inst.set_nodeattr("sfcsr_short_index", int(self.short_index))
                 inst.set_nodeattr("sfcsr_max_beats", max_cycles)
                 # with short indices the layer may take more beats, within the cycles
-                inst.set_sfcsr_beats(matrix, beats)
+                plain_beats = int(sfcsr_group_beats(ordered, pe, simd).sum())
+                inst.set_sfcsr_beats(ordered, plain_beats)
+                if self.regroup and beats < plain_beats:
+                    # the rows are regrouped where that takes fewer beats, as in _set_folding:
+                    # with short indices both may take the same, and then nothing is put back
+                    # in order
+                    unregrouped = inst.get_nodeattr("sfcsr_beats")
+                    inst.set_nodeattr("sfcsr_regroup", 1)
+                    inst.set_sfcsr_beats(ordered, beats)
+                    if inst.get_nodeattr("sfcsr_beats") >= unregrouped:
+                        inst.set_nodeattr("sfcsr_regroup", 0)
+                        inst.set_sfcsr_beats(ordered, plain_beats)
                 beats = inst.get_nodeattr("sfcsr_beats")
                 if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
                     return math.inf
@@ -798,18 +869,30 @@ class SpecializeSparseMVAU(Transformation):
                     return math.inf
                 return luts
 
-        cheapest = cheapest_sfcsr_folding(
-            matrix,
-            max_cycles,
-            max_simd=max(1, self.mvau_wwidth_max // weight_bits),
-            cost=estimated_luts,
-            regroup=self.regroup,
-        )
+        if any(reorders(simd) for simd in range(1, max_simd + 1)):
+            cheapest = cheapest_sfcsr_folding(
+                matrix,
+                max_cycles,
+                max_simd=max_simd,
+                cost=estimated_luts,
+                regroup=self.regroup,
+                orders=orders,
+            )
+        else:
+            cheapest = cheapest_sfcsr_folding(
+                matrix,
+                max_cycles,
+                max_simd=max_simd,
+                cost=estimated_luts,
+                regroup=self.regroup,
+            )
         if cheapest is None:
             # without estimates, a layer that no folding brings within the cycles is
             # judged at its folding
-            return None if fpgapart is not None else folding
-        return cheapest[:2]
+            return None if fpgapart is not None else (*folding, [])
+        pe, simd = cheapest[:2]
+        order = cheapest[3] if len(cheapest) > 3 else 0
+        return pe, simd, reorders(simd)[order - 1] if order else []
 
     def apply(self, model: ModelWrapper) -> tuple[ModelWrapper, bool]:
         """Replace eligible MVAU nodes with sparse weights by the sparse variant."""
@@ -860,8 +943,8 @@ class SpecializeSparseMVAU(Transformation):
                         f"time and stays within the estimated resources of the layer."
                     )
                     continue
-                pe, simd = folding
-                self._set_folding(new_inst, model, pe, simd)
+                pe, simd, reorder = folding
+                self._set_folding(new_inst, model, pe, simd, reorder)
             except FINNUserError as e:
                 log.info(f"Keeping the {node.op_type}: {e}")
                 continue

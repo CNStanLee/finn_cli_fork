@@ -8,6 +8,7 @@ from finn.util.lane_nm import (
     apply_lane_nm_,
     check_lane_nm,
     default_stride,
+    find_lane_nm,
     finn_matrix,
     from_finn_matrix,
     lane_nm_mask,
@@ -202,3 +203,39 @@ def test_build_writes_the_report_with_enable_sparse_mvau(enable: bool) -> None:
             assert entry["fill"] == pytest.approx(1.0)
     finally:
         robust_rmtree(build_dir)
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("shape, n, m, stride", CASES)
+def test_find_lane_nm_finds_the_pattern_of_a_mask(
+    shape: tuple[int, ...], n: int, m: int, stride: int
+) -> None:
+    """The finest pattern of masked weights is the one of the mask: never more weights per
+    group, at the stride of the mask unless a coarser stride holds the same."""
+    weight = random_weights(shape) * lane_nm_mask(random_weights(shape, 1), n, m, stride)
+    cols = finn_matrix(weight).shape[1]
+    strides = [s for s in range(1, cols + 1) if cols % s == 0]
+    found = find_lane_nm(weight, strides)
+    assert found is not None
+    n_found, m_found, stride_found = found
+    assert n_found / m_found <= n / m
+    assert check_lane_nm(weight, n_found, m_found, stride_found)["ok"]
+    if (n_found, m_found) == (n, m):
+        assert stride_found >= stride
+
+
+@pytest.mark.util
+def test_find_lane_nm_prefers_the_pruned_pattern_over_coarser_ones() -> None:
+    """1:4 weights at stride 2 also hold 2:8 at stride 2, two groups of a lane at a time: the
+    1:4 is found."""
+    weight = random_weights((16, 64)) * lane_nm_mask(random_weights((16, 64), 1), 1, 4, 2)
+    assert check_lane_nm(weight, 2, 8, 2)["ok"]
+    assert find_lane_nm(weight, [1, 2, 4, 8]) == (1, 4, 2)
+    # among strides that miss it, none holds 1:4
+    found = find_lane_nm(weight, [1, 4])
+    assert found is None or found[0] / found[1] > 0.25 or found[1] > 4
+
+
+@pytest.mark.util
+def test_find_lane_nm_of_dense_weights_is_none() -> None:
+    assert find_lane_nm(random_weights((8, 48)), [1, 2, 3, 4, 6, 12]) is None

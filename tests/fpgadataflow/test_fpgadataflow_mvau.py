@@ -1239,6 +1239,104 @@ def test_fpgadataflow_rtl_mvau_sfcsr_short_index(
         ).all(), "Output of ONNX model not matching output of stitched-IP rtlsim!"
 
 
+# (MW, MH, PE, SIMD, input datatype, weight datatype, stride, regroup): 1:4 weights along the
+# lanes at the stride, folded at a SIMD that is a multiple of it, with reordered inputs
+SFCSR_REORDER_CONFIGS = [
+    (288, 8, 2, 36, "UINT3", "INT3", 12, 0),  # ResNet-18: pruned for SIMD 12, folded at 36
+    (96, 8, 4, 12, "UINT4", "INT4", 4, 0),
+    (64, 16, 4, 8, "INT4", "INT3", 2, 1),  # signed activations, regrouped rows
+]
+
+
+@pytest.mark.parametrize(
+    "mw, mh, pe, simd, idt, wdt, stride, regroup",
+    SFCSR_REORDER_CONFIGS,
+    ids=[f"{c[0]}x{c[1]}_pe{c[2]}_simd{c[3]}_stride{c[6]}" for c in SFCSR_REORDER_CONFIGS],
+)
+@pytest.mark.fpgadataflow
+@pytest.mark.slow
+@pytest.mark.vivado
+def test_fpgadataflow_rtl_mvau_sfcsr_reorder(mw, mh, pe, simd, idt, wdt, stride, regroup):
+    """1:4 weights of a stride that SIMD is a multiple of, with the inputs reordered by the
+    core (sfcsr_reorder): every slot stays full, the indices are short, and the core computes
+    the same as the ONNX model."""
+    part, clk_ns = "xczu7ev-ffvc1156-2-e", 4
+    idt, wdt = DataType[idt], DataType[wdt]
+    n, m = 1, 4
+    ofm_h, ofm_w = 2, 2
+    ifm = helper.make_tensor_value_info("ifm", TensorProto.FLOAT, [1, ofm_h, ofm_w, mw])
+    ofm = helper.make_tensor_value_info("ofm", TensorProto.FLOAT, (1, ofm_h, ofm_w, mh))
+    W = gen_finn_dt_tensor(wdt, (mw, mh))
+    W[W == 0] = 1
+    score = np.random.rand(mh, mw // stride // m, m, stride)
+    keep = score.argsort(axis=2).argsort(axis=2) < n
+    W = (W * keep.reshape(mh, mw).T).astype(np.float32)
+    # in their order the inputs leave slots idle at this SIMD
+    full = (mh // pe) * (mw // simd) * n // m
+    assert int(sfcsr_group_beats(W.T, pe, simd).sum()) > full
+    model = make_single_matmul_modelwrapper(ifm, ofm, idt, wdt, W)
+    model = model.transform(GiveUniqueNodeNames())
+    model = model.transform(GiveReadableTensorNames())
+
+    A = gen_finn_dt_tensor(
+        model.get_tensor_datatype("global_in"), model.get_tensor_shape("global_in")
+    )
+    input_dict = prepare_inputs(A, idt, wdt, inp_name="global_in")
+    output_matmul = oxe.execute_onnx(model, input_dict)["global_out"]
+
+    model = model.transform(InferQuantizedMatrixVectorActivation())
+    model = model.transform(GiveUniqueNodeNames())
+    model = model.transform(MinimizeAccumulatorWidth())
+    model = model.transform(InferDataTypes())
+    getCustomOp(model.graph.node[0]).set_nodeattr("preferred_impl_style", "rtl")
+    model = model.transform(SpecializeLayers(part))
+    model = model.transform(GiveUniqueNodeNames())
+    assert model.graph.node[0].op_type == "MVAU_rtl"
+    folding_config = {
+        "Defaults": {},
+        "MVAU_rtl_0": {
+            "SIMD": simd,
+            "PE": pe,
+            "weight_format": "sfcsr",
+            "sfcsr_regroup": regroup,
+            "sfcsr_short_index": 1,
+            "sfcsr_max_beats": full,
+            "sfcsr_reorder": [stride, m],
+            "resType": "lut",
+        },
+    }
+    model = model.transform(ApplyConfig(folding_config))
+
+    model = model.transform(SetExecMode("rtlsim"))
+    model = model.transform(PrepareIP(part, clk_ns))
+    model = model.transform(HLSSynthIP())
+    model = model.transform(PrepareRTLSim())
+    output_mvau_rtl = oxe.execute_onnx(model, input_dict)["global_out"]
+    assert (
+        output_matmul == output_mvau_rtl
+    ).all(), "Output of ONNX model not matching output of node-by-node rtlsim!"
+
+    inst = getCustomOp(model.graph.node[0])
+    input_words = mw // simd
+    assert inst.get_nodeattr("sfcsr_beats") == full
+    assert inst.get_nodeattr("sfcsr_window") == m
+    assert inst.get_instream_width(1) == pe * simd * (wdt.bitwidth() + 2) + 1
+    exp_cycles = model.analysis(exp_cycles_per_layer)[model.graph.node[0].name]
+    assert exp_cycles == max(input_words, full) * ofm_h * ofm_w
+
+    # stitched-IP rtlsim (FIFOs, the memstream with the weight memory image)
+    if (mw, mh, pe, simd) == SFCSR_REORDER_CONFIGS[0][:4]:
+        model = insert_and_set_fifo_depths(model, part, clk_ns)
+        model = model.transform(PrepareIP(part, clk_ns))
+        model = model.transform(HLSSynthIP())
+        model = model.transform(CreateStitchedIP(part, clk_ns))
+        model.set_metadata_prop("exec_mode", "rtlsim")
+        output_stitched = oxe.execute_onnx(model, input_dict)["global_out"]
+        assert (
+            output_matmul == output_stitched
+        ).all(), "Output of ONNX model not matching output of stitched-IP rtlsim!"
+
+
 # ---------------------------------------------------------------------------
 # Distributed-arithmetic RTL MVU: MVAU_rtl with mem_mode=internal_embedded
 # compiles the constant weight matrix into a pipelined adder graph (alkaid).

@@ -201,3 +201,44 @@ def test_fpgadataflow_mvau_shallow_weight_memory(
     inst.generate_hdl_memstream(part)
     wrapper = (tmp_path / f"{node.name}_memstream_wrapper.v").read_text()
     assert f'RAM_STYLE = "{style}",' in wrapper
+
+
+@pytest.mark.parametrize(
+    "units,placed",
+    [
+        # (channels, PE, threshold bits) of the 4 bit activations of three JSC classifiers
+        ([(64, 1, 16), (32, 1, 12), (32, 1, 11)], 8),
+        ([(64, 4, 15), (32, 2, 13), (32, 2, 12)], 8),
+        ([(64, 1, 10), (32, 1, 9), (32, 1, 8)], 7),
+    ],
+)
+@pytest.mark.fpgadataflow
+def test_threshold_memories_of_placed_designs(units: list, placed: int) -> None:
+    """The estimate has the RAMB18s that the threshold units of placed designs take."""
+    part = "xczu7ev-ffvc1156-2-e"
+    total = 0
+    for channels, pe, bits in units:
+        node = helper.make_node(
+            "Thresholding_rtl",
+            ["inp", "thresholds"],
+            ["outp"],
+            domain="finn.custom_op.fpgadataflow.rtl",
+            backend="fpgadataflow",
+            NumChannels=channels,
+            PE=pe,
+            numSteps=15,
+            inputDataType=f"INT{bits}",
+            weightDataType=f"INT{bits}",
+            outputDataType="UINT4",
+            numInputVectors=[1],
+        )
+        inst = getCustomOp(node)
+        total += inst.bram_estimation(part)
+        assert inst.uram_estimation(part) == 0
+        assert inst.lut_estimation(part) >= pe * 4 * bits
+        assert 0 < inst.bram_efficiency_estimation(part) <= 1
+        # with a depth trigger the request decides
+        inst.set_nodeattr("depth_trigger_bram", 1 << 20)
+        inst.set_nodeattr("depth_trigger_uram", 1 << 21)
+        assert inst.bram_estimation(part) == 0
+    assert total == placed

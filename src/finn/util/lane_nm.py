@@ -51,6 +51,7 @@ __all__ = [
     "apply_lane_nm_",
     "check_lane_nm",
     "default_stride",
+    "find_lane_nm",
     "finn_matrix",
     "from_finn_matrix",
     "lane_nm_mask",
@@ -167,6 +168,36 @@ def check_lane_nm(weight: Any, n: int, m: int, stride: int) -> dict[str, Any]:
         "density": float(nz.mean()),
         "fill": fill,
     }
+
+
+def find_lane_nm(
+    weight: Any, strides: Any, group_sizes: tuple[int, ...] = (2, 4, 8, 16)
+) -> tuple[int, int, int] | None:
+    """Find the lane N:M pattern a weight satisfies with the fewest weights per group.
+
+    Tries every stride of ``strides`` and every group size M that splits the inputs of a lane
+    at that stride, and takes N as the most nonzeros of any group. Returns ``(N, M, stride)``
+    with the smallest N / M below one, among those the smallest M (the shortest windows of
+    short indices) and then the largest stride, or None if no stride and group size give
+    N < M. 1:4 weights also hold 2:8 at the same stride, and some at twice the stride, so
+    that the finest pattern is the one they were pruned to. Weights pruned at a stride that the
+    folding does not divide can still be processed without idle slots by reordering their
+    inputs, see :func:`finn.util.sfcsr.lane_block_order`.
+    """
+    nz = finn_matrix(_to_numpy(weight)) != 0
+    rows, cols = nz.shape
+    best: tuple[tuple[float, int, int], tuple[int, int, int]] | None = None
+    for stride in strides:
+        if stride < 1 or cols % stride:
+            continue
+        for m in group_sizes:
+            if (cols // stride) % m:
+                continue
+            n = max(int(nz.reshape(rows, cols // stride // m, m, stride).sum(axis=2).max()), 1)
+            key = (n / m, m, -stride)
+            if n < m and (best is None or key < best[0]):
+                best = (key, (n, m, stride))
+    return None if best is None else best[1]
 
 
 def slot_fill(nonzero: np.ndarray, simd: int, pe: int = 1) -> float:

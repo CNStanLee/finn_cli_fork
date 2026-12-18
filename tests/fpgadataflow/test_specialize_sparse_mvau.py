@@ -23,6 +23,7 @@ from torch import nn
 
 import finn.builder.build_dataflow as build
 import finn.builder.build_dataflow_config as build_cfg
+import finn.transformation.fpgadataflow.specialize_layers as specialize_layers
 from finn.builder.build_dataflow_config import DataflowBuildConfig
 from finn.builder.build_dataflow_steps import (
     step_apply_folding_config,
@@ -1218,4 +1219,123 @@ def test_specialize_sparse_mvau_folds_underfull_windows_with_short_indices() -> 
     assert short.get_exp_cycles() <= DENSE_STEPS
     assert lut_equivalents(short.node_res_estimation(PART)) <= lut_equivalents(
         plain.node_res_estimation(PART)
+    )
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_prices_a_folding_as_it_builds_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The price of every folding is the estimate of the layer with that folding. Regrouping
+    the rows takes fewer beats of long indices for some foldings of these weights, but not of
+    short ones, so that the layer is built without it and must not be charged for it."""
+    kept = np.ascontiguousarray(lane_weights().T).reshape(MH, MW // 8 // 4, 4, 8)
+    # some groups have lost their weight, as quantization leaves them
+    kept = kept * (np.random.default_rng(0).random((MH, MW // 8 // 4, 1, 8)) < 0.7)
+    weights = np.ascontiguousarray(kept.reshape(MH, MW).T).astype(np.float32)
+    prices: dict[tuple[int, int], float] = {}
+
+    def record(matrix: np.ndarray, max_cycles: int, **kwargs: object) -> tuple | None:
+        cost = kwargs.pop("cost")
+
+        def recorded(pe: int, simd: int, beats: int) -> float:
+            prices[pe, simd] = cost(pe, simd, beats)
+            return prices[pe, simd]
+
+        return cheapest_sfcsr_folding(matrix, max_cycles, cost=recorded, **kwargs)
+
+    monkeypatch.setattr(specialize_layers, "cheapest_sfcsr_folding", record)
+    transform = SpecializeSparseMVAU(
+        1.0,
+        target_cycles_per_frame=DENSE_STEPS,
+        fpgapart=PART,
+        regroup=True,
+        short_index=True,
+    )
+    model = make_layer(weights).transform(transform)
+    inst = getCustomOp(model.graph.node[0])
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    short_without_regrouping = 0
+    for (pe, simd), price in prices.items():
+        transform._set_folding(inst, model, pe, simd)
+        if np.isfinite(price):
+            assert price == lut_equivalents(inst.node_res_estimation(PART)), (pe, simd)
+        fewer = sfcsr_group_beats(weights.T, pe, simd, True).sum()
+        if fewer < sfcsr_group_beats(weights.T, pe, simd).sum() and np.isfinite(price):
+            short_without_regrouping += not inst.get_nodeattr("sfcsr_regroup")
+    assert short_without_regrouping
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("reorder", [False, True])
+def test_specialize_sparse_mvau_reorders_the_inputs_at_a_fixed_folding(reorder: bool) -> None:
+    """1:4 weights of stride 2 at SIMD 8 get their inputs reordered if that is allowed, which
+    keeps every slot full: a quarter of the dense steps, in windows of 4 input words."""
+    weights = lane_weights(stride=2)
+    switched = make_layer(weights).transform(
+        SpecializeSparseMVAU(1.0, short_index=True, reorder=reorder)
+    )
+    inst = getCustomOp(switched.graph.node[0])
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert inst.get_nodeattr("sfcsr_reorder") == ([2, 4] if reorder else [])
+    full = (MH // PE) * (MW // SIMD) // 4
+    if reorder:
+        assert inst.get_nodeattr("sfcsr_beats") == full
+        assert inst.get_nodeattr("sfcsr_window") == 4
+    else:
+        assert inst.get_nodeattr("sfcsr_beats") > full
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_folds_reordered_inputs_by_their_resources() -> None:
+    """For a throughput that takes SIMD 8, 1:4 weights of stride 2 need fewer slots once the
+    inputs are reordered than any folding of their inputs in their order, and the layer gets
+    the reordered folding, within the estimate of the dense layer. In their order the inputs
+    leave the layer dense or cost more."""
+    weights = lane_weights(stride=2)
+    max_cycles = MW // 8
+    kwargs = dict(target_cycles_per_frame=max_cycles, fpgapart=PART, regroup=True, short_index=True)
+    dense = getCustomOp(make_layer(weights, pe=MH, simd=8).graph.node[0])
+    model = make_layer(weights, pe=MH, simd=8).transform(
+        SpecializeSparseMVAU(1.0, reorder=True, **kwargs)
+    )
+    reordered = getCustomOp(model.graph.node[0])
+    assert reordered.get_nodeattr("weight_format") == "sfcsr"
+    assert reordered.get_nodeattr("sfcsr_reorder") == [2, 4]
+    assert reordered.get_nodeattr("SIMD") == 8
+    assert reordered.get_nodeattr("sfcsr_folding")[-3:] == [3, 2, 4]
+    assert reordered.get_exp_cycles() <= max_cycles
+    luts = lut_equivalents(reordered.node_res_estimation(PART))
+    assert luts <= lut_equivalents(dense.node_res_estimation(PART))
+    plain = cheapest_sfcsr_folding(weights.T, max_cycles, max_simd=MAX_SIMD, regroup=True)
+    assert plain is not None and reordered.get_nodeattr("PE") * 8 < plain[0] * plain[1]
+    kept = make_layer(weights, pe=MH, simd=8).transform(
+        SpecializeSparseMVAU(1.0, reorder=False, **kwargs)
+    )
+    inst = getCustomOp(kept.graph.node[0])
+    if kept.graph.node[0].op_type == "MVAU_rtl" and inst.get_nodeattr("weight_format") == "sfcsr":
+        assert lut_equivalents(inst.node_res_estimation(PART)) > luts
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_does_not_reorder_weights_without_a_pattern() -> None:
+    """Unstructured sparse weights hold no lane pattern of at most half the weights of a group,
+    and their inputs keep their order; 1:4 weights of stride 2 are offered the reordering at
+    every SIMD that is a multiple of 2 and splits the inputs into windows of 4 input words."""
+    transform = SpecializeSparseMVAU(
+        1.0, target_cycles_per_frame=DENSE_STEPS, fpgapart=PART, reorder=True
+    )
+    weights = sparse_weights(0.4)
+    reorders = transform._reorders(weights.T, MAX_SIMD)
+    assert all(reorders(simd) == [] for simd in range(1, MAX_SIMD + 1))
+    node = make_layer(weights).transform(transform).graph.node[0]
+    if node.op_type == "MVAU_rtl":
+        assert getCustomOp(node).get_nodeattr("sfcsr_reorder") == []
+    reorders = transform._reorders(lane_weights(stride=2).T, MAX_SIMD)
+    assert {simd: reorders(simd) for simd in range(1, MAX_SIMD + 1) if reorders(simd)} == {
+        4: [[2, 4]],
+        8: [[2, 4]],
+    }
+    assert (
+        SpecializeSparseMVAU(reorder=False)._reorders(lane_weights(stride=2).T, MAX_SIMD)(8) == []
     )

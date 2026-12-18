@@ -50,6 +50,12 @@ beats they need, so that rows with many nonzero weights share a row group and fe
 are padded. ``out_word`` then tells for every row group and position which output word the
 row belongs to, and the layer has to put its results back in order.
 
+The inputs do not have to reach the lanes in their order either. Weights pruned to N:M
+along the lanes at a stride S only keep every slot full for a SIMD that divides S. With a
+SIMD of ``K * S`` a layer can reorder every window of M input words by blocks of S lanes
+(:func:`lane_block_order`) so that the weights hold N:M at the stride SIMD again; its
+weights are then stored for the inputs in that order.
+
 Everything here is independent of ONNX and FINN node objects.
 """
 
@@ -330,13 +336,48 @@ def _divisors(number: int) -> list[int]:
     return [d for d in range(1, number + 1) if number % d == 0]
 
 
+def lane_block_order(cols: int, simd: int, stride: int, words: int) -> np.ndarray:
+    """Return the order of the inputs of a layer that reorders every window of input words
+    by blocks of lanes (``sfcsr_reorder`` of ``MVAU_rtl``).
+
+    The ``words`` input words of a window hold ``K * words`` blocks of ``stride`` inputs,
+    ``K = simd / stride``, numbered in the order of the inputs: block ``n`` is lane block
+    ``n % K`` of input word ``n // K``. After reordering, lane block ``b`` of input word
+    ``t`` of the window holds block ``words * b + t``. So the ``words`` inputs at place
+    ``j`` of the blocks ``words * b`` to ``words * b + words - 1``, which follow each other
+    at the stride ``stride`` and form a group of lane N:M weights with groups of ``words``
+    (see :mod:`finn.util.lane_nm`), all reach lane ``b * stride + j``, one in each input
+    word of the window. Such weights therefore hold N:M at the stride SIMD in this order.
+
+    Args:
+        cols: Number of inputs of the layer, a multiple of ``simd * words``.
+        simd: Number of inputs per input word, a multiple of ``stride``.
+        stride: Number of lanes per block.
+        words: Number of input words per window.
+
+    Returns:
+        For every position of the reordered input vector the input that it holds, shape
+        (cols,): the weights for the reordered inputs are ``matrix[:, order]``.
+    """
+    if stride <= 0 or simd % stride or words <= 0 or cols % (simd * words):
+        raise FINNInternalError(
+            f"{cols} inputs in words of {simd} cannot be reordered in blocks of {stride} lanes "
+            f"within windows of {words} input words"
+        )
+    windows = cols // (simd * words)
+    # input (window, b, t, j) goes to position (window, t, b, j)
+    order = np.arange(cols).reshape(windows, simd // stride, words, stride)
+    return order.transpose(0, 2, 1, 3).reshape(cols)
+
+
 def cheapest_sfcsr_folding(
     matrix: np.ndarray,
     max_cycles: int,
     max_simd: int | None = None,
-    cost: Callable[[int, int, int], float] | None = None,
+    cost: Callable[..., float] | None = None,
     regroup: bool = False,
-) -> tuple[int, int, int] | None:
+    orders: Callable[[int], list[np.ndarray]] | None = None,
+) -> tuple[int, int, int] | tuple[int, int, int, int] | None:
     """Find the cheapest folding that processes a weight matrix in SF-CSR form within a
     number of cycles per input vector.
 
@@ -354,10 +395,15 @@ def cheapest_sfcsr_folding(
             for a folding that is not to be used. Called for every folding that stays
             within ``max_cycles``.
         regroup: Whether the rows are regrouped, see :func:`sfcsr_row_groups`.
+        orders: Returns for a SIMD further orders of the inputs, such as those of
+            :func:`lane_block_order`, in which every folding with that SIMD is judged as
+            well. ``cost`` then gets a fourth argument, the number of the order: 0 for the
+            inputs in their order, ``i + 1`` for the ``i``-th of the list. Of two variants
+            that are equal otherwise, the one with the lower number is taken.
 
     Returns:
-        ``(PE, SIMD, beats)`` of the cheapest folding, or None if no folding stays within
-        ``max_cycles``.
+        ``(PE, SIMD, beats)`` of the cheapest folding, with ``orders`` followed by the number
+        of its order, or None if no folding stays within ``max_cycles``.
     """
     if matrix.ndim != 2:
         raise FINNInternalError(f"SF-CSR needs a weight matrix, got {matrix.ndim} dimensions")
@@ -369,7 +415,9 @@ def cheapest_sfcsr_folding(
         for simd in _divisors(cols)
         if max_simd is None or simd <= max_simd
     )
-    best: tuple[float, int, int, int, int, int] | None = None  # cost, slots, cycles, SIMD, ...
+    reordered: dict[int, list[np.ndarray]] = {}  # the matrix in the further orders of a SIMD
+    # cost, slots, cycles, SIMD, PE, order, beats
+    best: tuple[float, int, int, int, int, int, int] | None = None
     for slots, simd, pe in foldings:
         if cost is None and best is not None and slots > best[1]:
             break  # all foldings with the fewest slots have been judged
@@ -377,19 +425,29 @@ def cheapest_sfcsr_folding(
         # a row group takes at least one beat, and a beat holds at most one weight per slot
         if max(input_words, rows // pe, -(-nonzeros // slots)) > max_cycles:
             continue
-        beats = int(sfcsr_group_beats(matrix, pe, simd, regroup).sum())
-        cycles = max(input_words, beats)
-        if cycles > max_cycles:
-            continue
-        price = slots if cost is None else cost(pe, simd, beats)
-        if price == math.inf:
-            continue
-        candidate = (price, slots, cycles, simd, pe, beats)
-        if best is None or candidate < best:
-            best = candidate
+        if orders is not None and simd not in reordered:
+            reordered[simd] = [matrix[:, order] for order in orders(simd)]
+        for number, variant in enumerate([matrix, *reordered.get(simd, [])]):
+            beats = int(sfcsr_group_beats(variant, pe, simd, regroup).sum())
+            cycles = max(input_words, beats)
+            if cycles > max_cycles:
+                continue
+            if cost is None:
+                price: float = slots
+            elif orders is None:
+                price = cost(pe, simd, beats)
+            else:
+                price = cost(pe, simd, beats, number)
+            if price == math.inf:
+                continue
+            candidate = (price, slots, cycles, simd, pe, number, beats)
+            if best is None or candidate < best:
+                best = candidate
     if best is None:
         return None
-    return best[4], best[3], best[5]
+    if orders is None:
+        return best[4], best[3], best[6]
+    return best[4], best[3], best[6], best[5]
 
 
 def encode_sfcsr(
