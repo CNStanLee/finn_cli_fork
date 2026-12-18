@@ -1486,6 +1486,7 @@ def step_target_fps_parallelization(model: ModelWrapper, cfg: DataflowBuildConfi
                     fpgapart=cfg._resolve_fpga_part(),
                     regroup=cfg.sparse_mvau_regroup,
                     short_index=cfg.sparse_mvau_short_index,
+                    reorder=cfg.sparse_mvau_reorder,
                 )
             )
             model = model.transform(AnnotateCycles())
@@ -1596,6 +1597,7 @@ def step_apply_folding_config(model: ModelWrapper, cfg: DataflowBuildConfig) -> 
                 cfg.sparse_mvau_min_speedup,
                 regroup=cfg.sparse_mvau_regroup,
                 short_index=cfg.sparse_mvau_short_index,
+                reorder=cfg.sparse_mvau_reorder,
             )
         )
 

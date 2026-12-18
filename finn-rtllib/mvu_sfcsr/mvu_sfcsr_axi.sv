@@ -73,6 +73,15 @@
  *	per position and put out in the order of the output words once all row
  *	groups of an input vector are done. This memory has banks for the
  *	input vectors in flight and takes the place of the output queue.
+ *
+ *	With REORDER_STRIDE the inputs are reordered before they are stored: every
+ *	window of REORDER_WORDS input words is cut into blocks of REORDER_STRIDE
+ *	lanes, numbered in the order of the inputs, and lane block b of input
+ *	word t of the window gets block REORDER_WORDS*b + t (mvu_sfcsr_reorder).
+ *	The weights are stored for the inputs in this order
+ *	(finn.util.sfcsr.lane_block_order). Weights pruned to N:M along the lanes
+ *	at the stride REORDER_STRIDE with groups of REORDER_WORDS then keep all
+ *	slots full at a SIMD that is a multiple of it.
  *****************************************************************************/
 
 module mvu_sfcsr_axi #(
@@ -93,6 +102,8 @@ module mvu_sfcsr_axi #(
 	int unsigned  PERIOD = 0,	// with REGROUP: cycles per input vector, 0 if not known
 	int unsigned  WINDOW = 0,	// input words per window that the weights index within, 0: they index among all input words
 	int unsigned  WINDOW_BEATS = 1,	// with WINDOW: beats that every row group spends on a window
+	int unsigned  REORDER_STRIDE = 0,	// lanes per block of the input reordering, 0: inputs in their order
+	int unsigned  REORDER_WORDS  = 1,	// with REORDER_STRIDE: input words per window of the input reordering
 
 	// Safely deducible parameters
 	localparam int unsigned  SF = MW/SIMD,
@@ -155,6 +166,10 @@ module mvu_sfcsr_axi #(
 			$error("%m: The %0d input words do not split into windows of %0d, or no beats per window.", SF, WINDOW);
 			$finish;
 		end
+		if((REORDER_STRIDE > 0) && ((SIMD % REORDER_STRIDE != 0) || (REORDER_WORDS == 0) || (SF % REORDER_WORDS != 0))) begin
+			$error("%m: %0d lanes do not split into blocks of %0d, or %0d input words not into windows of %0d.", SIMD, REORDER_STRIDE, SF, REORDER_WORDS);
+			$finish;
+		end
 	end
 
 	uwire  clk = ap_clk;
@@ -167,7 +182,26 @@ module mvu_sfcsr_axi #(
 	typedef logic [PE-1:0][SIMD-1:0][ACTIVATION_WIDTH-1:0] act_t;
 	typedef logic [PE-1:0][ACCU_WIDTH-1:0]                 output_t;
 
-	uwire act_word_t  iword = s_axis_input_tdata[INPUT_STREAM_WIDTH-1:0];
+	//	The input words, reordered with REORDER_STRIDE
+	uwire act_word_t  iword;
+	uwire  ivld;
+	uwire  irdy;
+	if(REORDER_STRIDE > 0) begin : genInReorder
+		mvu_sfcsr_reorder #(
+			.SIMD(SIMD), .ACTIVATION_WIDTH(ACTIVATION_WIDTH),
+			.STRIDE(REORDER_STRIDE), .WORDS(REORDER_WORDS)
+		) reorder (
+			.clk, .rst,
+			.idat(s_axis_input_tdata[INPUT_STREAM_WIDTH-1:0]), .ivld(s_axis_input_tvalid), .irdy(s_axis_input_tready),
+			.odat(iword), .ovld(ivld), .ordy(irdy)
+		);
+	end : genInReorder
+	else begin : genInDirect
+		assign	iword = s_axis_input_tdata[INPUT_STREAM_WIDTH-1:0];
+		assign	ivld  = s_axis_input_tvalid;
+		assign	s_axis_input_tready = irdy;
+	end : genInDirect
+
 	uwire val_t  w_val  = s_axis_weights_tdata[0 +: $bits(val_t)];
 	uwire idx_t  w_idx  = s_axis_weights_tdata[$bits(val_t) +: $bits(idx_t)];
 	uwire        w_last = s_axis_weights_tdata[WEIGHT_STREAM_WIDTH-1];
@@ -195,8 +229,8 @@ module mvu_sfcsr_axi #(
 	logic [$clog2(WINDOW_BEATS+1)-1:0]  RdWinBeat = '0;
 	logic [$clog2(NF+1)-1:0] RdGrp  = '0;
 
-	assign	s_axis_input_tready = !Full[WrBank];
-	uwire  wr      = s_axis_input_tvalid && s_axis_input_tready;
+	assign	irdy = !Full[WrBank];
+	uwire  wr      = ivld && irdy;
 	uwire  wr_wrap = wr && (WrIdx == IDX_RANGE-1);
 	uwire  wr_done = wr_wrap && (WrWin == WINDOWS-1);
 	uwire addr_t  wr_addr = (addr_t'(WrBank) << (WIN_WIDTH + SFIDX_WIDTH)) | (addr_t'(WrWin) << SFIDX_WIDTH) | addr_t'(WrIdx);
@@ -557,3 +591,85 @@ module mvu_sfcsr_axi #(
 	end : genNoPad
 
 endmodule : mvu_sfcsr_axi
+
+
+/**
+ * Reorders every window of WORDS input words by blocks of STRIDE lanes: the
+ * blocks of a window are numbered in the order of the inputs, block n being
+ * lane block n % (SIMD/STRIDE) of input word n / (SIMD/STRIDE), and lane block
+ * b of input word t of the window gets block WORDS*b + t. It takes an input
+ * word and puts out one in every cycle, WORDS+1 cycles later.
+ */
+module mvu_sfcsr_reorder #(
+	int unsigned  SIMD,
+	int unsigned  ACTIVATION_WIDTH,
+	int unsigned  STRIDE,	// lanes per block
+	int unsigned  WORDS	// input words per window
+)(
+	input	logic  clk,
+	input	logic  rst,
+
+	input	logic [SIMD*ACTIVATION_WIDTH-1:0]  idat,
+	input	logic  ivld,
+	output	logic  irdy,
+
+	output	logic [SIMD*ACTIVATION_WIDTH-1:0]  odat,
+	output	logic  ovld,
+	input	logic  ordy
+);
+	localparam int unsigned  BLOCKS = SIMD/STRIDE;	// lane blocks per input word
+	localparam int unsigned  BLOCK_BITS = STRIDE*ACTIVATION_WIDTH;
+	localparam int unsigned  WORD_BITS  = SIMD*ACTIVATION_WIDTH;
+
+	initial begin
+		if((STRIDE == 0) || (SIMD % STRIDE != 0) || (WORDS == 0)) begin
+			$error("%m: %0d lanes do not split into blocks of %0d, or no input words per window.", SIMD, STRIDE);
+			$finish;
+		end
+	end
+
+	//	A window is collected in In, In[0] being its first input word, while
+	//	the previous one leaves from Out, Out[0] first. Once In is complete
+	//	and Out is about to be empty, the reordered window moves to Out.
+	typedef logic [WORD_BITS-1:0]  word_t;
+	word_t  In [WORDS];
+	word_t  Out[WORDS];
+	logic [$clog2(WORDS+1)-1:0]  InCnt  = '0;	// input words collected
+	logic [$clog2(WORDS+1)-1:0]  OutCnt = '0;	// input words still to put out
+
+	uwire  full = InCnt == WORDS;
+	uwire  take = full && ((OutCnt == 0) || ((OutCnt == 1) && ordy));
+	assign	irdy = !full || take;
+	assign	ovld = OutCnt != 0;
+	assign	odat = Out[0];
+
+	always_ff @(posedge clk) begin
+		if(rst) begin
+			InCnt  <= '0;
+			OutCnt <= '0;
+		end
+		else begin
+			InCnt <= (take? '0 : InCnt) + (ivld && irdy);
+			if(take)               OutCnt <= WORDS;
+			else if(ovld && ordy)  OutCnt <= OutCnt - 1;
+		end
+	end
+
+	always_ff @(posedge clk) begin
+		if(ivld && irdy) begin
+			for(int unsigned  u = 0; u < WORDS-1; u++)  In[u] <= In[u+1];
+			In[WORDS-1] <= idat;
+		end
+		if(take) begin
+			for(int unsigned  t = 0; t < WORDS; t++) begin
+				for(int unsigned  b = 0; b < BLOCKS; b++) begin
+					Out[t][b*BLOCK_BITS +: BLOCK_BITS] <= In[(WORDS*b + t) / BLOCKS][((WORDS*b + t) % BLOCKS)*BLOCK_BITS +: BLOCK_BITS];
+				end
+			end
+		end
+		else if(ovld && ordy) begin
+			for(int unsigned  t = 0; t < WORDS-1; t++)  Out[t] <= Out[t+1];
+		end
+	end
+
+endmodule : mvu_sfcsr_reorder

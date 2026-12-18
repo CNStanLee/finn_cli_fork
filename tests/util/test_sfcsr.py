@@ -13,6 +13,7 @@ from finn.util.sfcsr import (
     cheapest_sfcsr_window,
     decode_sfcsr,
     encode_sfcsr,
+    lane_block_order,
     out_word_width,
     pack_sfcsr_beats,
     pack_sfcsr_out_words,
@@ -913,3 +914,119 @@ def test_cheapest_sfcsr_window_within_a_budget_matches_brute_force(
                 bits = beats * sfcsr_word_width(pe, simd, input_words, weight_bits, window)
                 best = min(best, (bits, window))
         assert cheapest_sfcsr_window(matrix, pe, simd, False, budget, weight_bits) == best[1]
+
+
+# ---------------------------------------------------------------------------
+# Reordered inputs (sfcsr_reorder): lane_block_order and the search over orders
+# ---------------------------------------------------------------------------
+
+
+def lane_nm_matrix(
+    rng: np.random.Generator, rows: int, cols: int, stride: int, m: int = 4, n: int = 1
+) -> np.ndarray:
+    """Return a matrix that keeps N of every M of the inputs l, l + stride, ... of a row."""
+    values = rng.integers(1, 8, size=(rows, cols)) * rng.choice([-1, 1], size=(rows, cols))
+    score = rng.random((rows, cols // stride // m, m, stride))
+    keep = score.argsort(axis=2).argsort(axis=2) < n
+    return values * keep.reshape(rows, cols)
+
+
+@pytest.mark.util
+@pytest.mark.parametrize(
+    "cols, simd, stride, words",
+    [(288, 36, 12, 4), (96, 12, 4, 4), (48, 8, 2, 3), (16, 4, 4, 4), (12, 6, 2, 1), (8, 4, 1, 2)],
+)
+def test_lane_block_order_moves_blocks_like_the_core(
+    cols: int, simd: int, stride: int, words: int
+) -> None:
+    """Lane block b of input word t of a window holds block words * b + t of the window, the
+    blocks numbered in the order of the inputs (mvu_sfcsr_reorder)."""
+    order = lane_block_order(cols, simd, stride, words)
+    assert sorted(order) == list(range(cols))
+    blocks = simd // stride
+    window = simd * words
+    for position in range(cols):
+        start, rest = divmod(position, window)
+        t, lane = divmod(rest, simd)
+        b, j = divmod(lane, stride)
+        block = words * b + t
+        word, lane_block = divmod(block, blocks)
+        assert order[position] == start * window + word * simd + lane_block * stride + j
+
+
+@pytest.mark.util
+def test_lane_block_order_leaves_single_blocks_and_single_words_in_order() -> None:
+    """With one block per input word or one input word per window nothing moves."""
+    assert np.array_equal(lane_block_order(16, 4, 4, 4), np.arange(16))
+    assert np.array_equal(lane_block_order(12, 6, 2, 1), np.arange(12))
+
+
+@pytest.mark.util
+@pytest.mark.parametrize("args", [(96, 12, 5, 4), (96, 12, 4, 3), (96, 12, 0, 4), (96, 12, 4, 0)])
+def test_lane_block_order_rejects_what_does_not_split(args: tuple[int, int, int, int]) -> None:
+    with pytest.raises(FINNInternalError, match="cannot be reordered"):
+        lane_block_order(*args)
+
+
+@pytest.mark.util
+@pytest.mark.parametrize(
+    "rows, cols, stride, simd", [(8, 288, 12, 36), (16, 96, 4, 12), (8, 64, 2, 8), (6, 64, 4, 8)]
+)
+def test_lane_block_order_keeps_lane_nm_weights_full(
+    rows: int, cols: int, stride: int, simd: int, finn_test_seed: int
+) -> None:
+    """1:4 weights of a stride that SIMD is a multiple of leave slots idle in their order and
+    keep them all full when reordered: every row group takes a quarter of its input words."""
+    matrix = lane_nm_matrix(np.random.default_rng(finn_test_seed), rows, cols, stride)
+    reordered = matrix[:, lane_block_order(cols, simd, stride, 4)]
+    for pe in (1, 2):
+        full = (rows // pe) * (cols // simd) // 4
+        assert int(sfcsr_group_beats(reordered, pe, simd).sum()) == full
+        assert sfcsr_window_beats(reordered, pe, simd, 4) == full
+        assert int(sfcsr_group_beats(matrix, pe, simd).sum()) > full
+        # the layer computes the same with the reordered inputs
+        vector = np.random.default_rng(finn_test_seed).integers(-4, 4, cols)
+        weights = encode_sfcsr(reordered, pe, simd, window=4)
+        order = lane_block_order(cols, simd, stride, 4)
+        assert np.array_equal(sfcsr_matvec(weights, vector[order]), matrix @ vector)
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_judges_every_order() -> None:
+    """With orders every folding is judged in each order, the cost learns which, and the
+    result tells the order of the cheapest."""
+    rng = np.random.default_rng(0)
+    matrix = lane_nm_matrix(rng, 16, 96, 4)
+    reordered = {12: [lane_block_order(96, 12, 4, 4)]}
+    judged: list[tuple[int, int, int, int]] = []
+
+    def cost(pe: int, simd: int, beats: int, order: int) -> float:
+        judged.append((pe, simd, beats, order))
+        return pe * simd
+
+    max_cycles = 8
+    found = cheapest_sfcsr_folding(
+        matrix, max_cycles, max_simd=12, cost=cost, orders=lambda simd: reordered.get(simd, [])
+    )
+    assert found is not None
+    pe, simd, beats, order = found
+    # 8 cycles take SIMD 12; reordered, a row group of 1:4 weights takes 2 beats
+    assert (simd, order) == (12, 1)
+    assert beats == (16 // pe) * 2 <= max_cycles
+    assert {o for p, s, _, o in judged if s == 12} == {0, 1}
+    assert all(o == 0 for _, s, _, o in judged if s != 12)
+    for p, s, b, o in judged:
+        ordered = matrix[:, reordered[s][0]] if o else matrix
+        assert b == int(sfcsr_group_beats(ordered, p, s).sum())
+    # in their order the inputs need more slots for the same cycles
+    plain = cheapest_sfcsr_folding(matrix, max_cycles, max_simd=12)
+    assert plain is not None and plain[0] * plain[1] > pe * simd
+
+
+@pytest.mark.util
+def test_cheapest_sfcsr_folding_without_further_orders_is_unchanged() -> None:
+    """Orders that offer nothing for any SIMD give the folding of the search without them."""
+    for max_cycles in (1, 2, 4, 5, 16):
+        plain = cheapest_sfcsr_folding(MATRIX, max_cycles)
+        with_orders = cheapest_sfcsr_folding(MATRIX, max_cycles, orders=lambda _: [])
+        assert with_orders == (None if plain is None else (*plain, 0))
