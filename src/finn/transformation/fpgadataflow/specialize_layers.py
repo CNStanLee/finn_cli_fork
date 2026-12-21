@@ -715,6 +715,14 @@ class SpecializeSparseMVAU(Transformation):
     :func:`finn.util.sfcsr.lane_block_order`). A folding is judged with the inputs in their
     order and reordered, and the cheaper is taken; without ``target_cycles_per_frame`` the
     inputs are reordered if that takes fewer beats.
+
+    With ``lutram_depth`` a sparse layer whose weights take at most that many words holds them
+    in distributed RAM (``ram_style``), unless the layer asks for a certain memory. The weight
+    memory is as deep as the layer has cycles per input vector, so that fast layers have
+    shallow memories, and with ``ram_style`` "auto" synthesis puts them into block RAM from 28
+    words on if they are wide (:func:`finn.custom_op.fpgadataflow.memstream.memstream_in_lutram`),
+    although a block RAM is paid for 512 words and a LUT holds 64 bits. The estimates count the
+    memory that is requested, so that a layer is not folded less to avoid the block RAM.
     """
 
     def __init__(
@@ -726,11 +734,13 @@ class SpecializeSparseMVAU(Transformation):
         regroup: bool = False,
         short_index: bool = False,
         reorder: bool = False,
+        lutram_depth: int = 0,
     ) -> None:
         """Set the gain from which on a layer is switched and, optionally, the cycles per
         frame to fold the sparse layers for, the part to estimate their resources for,
         whether their rows may be regrouped, whether their weights may be stored with
-        short indices and whether their inputs may be reordered."""
+        short indices, whether their inputs may be reordered and up to how many words their
+        weights are held in distributed RAM."""
         super().__init__()
         self.min_speedup = min_speedup
         self.target_cycles_per_frame = target_cycles_per_frame
@@ -739,6 +749,15 @@ class SpecializeSparseMVAU(Transformation):
         self.regroup = regroup
         self.short_index = short_index
         self.reorder = reorder
+        self.lutram_depth = lutram_depth
+
+    def _place_weights(self, inst: "MVAU_rtl", ram_style: str) -> None:
+        """Choose the memory of the weights of the sparse variant at its folding, whose beats
+        have been counted: distributed RAM for up to ``lutram_depth`` words, otherwise and for
+        a layer that asks for a certain memory what the layer has (``ram_style``)."""
+        if ram_style == "auto" and inst.memstream_depth() <= self.lutram_depth:
+            ram_style = "distributed"
+        inst.set_nodeattr("ram_style", ram_style)
 
     def _reorders(self, matrix: np.ndarray, max_simd: int) -> "Callable[[int], list[list[int]]]":
         """Return for a SIMD the ways the inputs of a layer may be reordered at it, as values
@@ -770,9 +789,11 @@ class SpecializeSparseMVAU(Transformation):
         pe: int,
         simd: int,
         reorder: list[int] | None = None,
+        ram_style: str = "auto",
     ) -> None:
         """Give the sparse variant of a layer a folding and count its beats, with regrouped
-        rows if that takes fewer beats, and with its inputs reordered as given."""
+        rows if that takes fewer beats, and with its inputs reordered as given. The memory of
+        the weights follows from the beats and from the ``ram_style`` of the layer."""
         inst.set_nodeattr("PE", pe)
         inst.set_nodeattr("SIMD", simd)
         inst.set_sfcsr_reorder(reorder or [])
@@ -790,6 +811,7 @@ class SpecializeSparseMVAU(Transformation):
             if inst.get_nodeattr("sfcsr_beats") >= beats:
                 inst.set_nodeattr("sfcsr_regroup", 0)
                 inst.prepare_sfcsr(model)
+        self._place_weights(inst, ram_style)
 
     def _sparse_folding(
         self, inst: "MVAU_rtl", dense_inst: "HWCustomOp", model: ModelWrapper
@@ -824,6 +846,7 @@ class SpecializeSparseMVAU(Transformation):
         vectors = int(np.prod(inst.get_nodeattr("numInputVectors")))
         max_cycles = self.target_cycles_per_frame // vectors
         dense_time = folding[0] * folding[1] * inst.calc_wmem()
+        ram_style = cast("str", dense_inst.get_nodeattr("ram_style"))
         fpgapart = self.fpgapart
 
         def orders(simd: int) -> list[np.ndarray]:
@@ -860,6 +883,7 @@ class SpecializeSparseMVAU(Transformation):
                 beats = inst.get_nodeattr("sfcsr_beats")
                 if dense_time / (pe * simd * max(input_width // simd, beats)) < self.min_speedup:
                     return math.inf
+                self._place_weights(inst, ram_style)
                 resources = inst.node_res_estimation(fpgapart)
                 luts = lut_equivalents(resources)
                 if (
@@ -924,10 +948,15 @@ class SpecializeSparseMVAU(Transformation):
                     new_node.attribute.append(attribute)
             new_inst = getCustomOp(new_node)
             new_inst.set_nodeattr("weight_format", "sfcsr")
+            ram_style = new_inst.get_nodeattr("ram_style")
             try:
                 # checks the constraints and counts the SF-CSR beats of the weights
                 self._set_folding(
-                    new_inst, model, new_inst.get_nodeattr("PE"), new_inst.get_nodeattr("SIMD")
+                    new_inst,
+                    model,
+                    new_inst.get_nodeattr("PE"),
+                    new_inst.get_nodeattr("SIMD"),
+                    ram_style=ram_style,
                 )
                 dense_slots = new_inst.get_nodeattr("PE") * new_inst.get_nodeattr("SIMD")
                 dense_cycles = new_inst.calc_wmem()
@@ -944,7 +973,7 @@ class SpecializeSparseMVAU(Transformation):
                     )
                     continue
                 pe, simd, reorder = folding
-                self._set_folding(new_inst, model, pe, simd, reorder)
+                self._set_folding(new_inst, model, pe, simd, reorder, ram_style)
             except FINNUserError as e:
                 log.info(f"Keeping the {node.op_type}: {e}")
                 continue
@@ -959,6 +988,11 @@ class SpecializeSparseMVAU(Transformation):
                 + (
                     f", indexed within windows of {new_inst.get_nodeattr('sfcsr_window')}"
                     if new_inst.get_nodeattr("sfcsr_window")
+                    else ""
+                )
+                + (
+                    ", weights in distributed RAM"
+                    if new_inst.get_nodeattr("ram_style") != ram_style
                     else ""
                 )
             )
