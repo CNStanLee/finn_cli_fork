@@ -1339,3 +1339,123 @@ def test_specialize_sparse_mvau_does_not_reorder_weights_without_a_pattern() -> 
     assert (
         SpecializeSparseMVAU(reorder=False)._reorders(lane_weights(stride=2).T, MAX_SIMD)(8) == []
     )
+
+
+def wide_lane_weights(seed: int = 0) -> np.ndarray:
+    """Return random INT4 weights of shape (288, 64) with 1:4 sparsity along the lanes at a
+    stride of 9: 4608 nonzero weights, which take 72 slots for 64 beats."""
+    rng = np.random.default_rng(seed)
+    stride, group, inputs, outputs = 9, 4, 288, 64
+    weights = np.zeros((inputs, outputs), dtype=np.float32)
+    for output in range(outputs):
+        for lane in range(stride):
+            for first in range(lane, inputs, stride * group):
+                kept = first + stride * rng.integers(group)
+                weights[kept, output] = rng.integers(1, 8) * rng.choice([-1, 1])
+    return weights
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("ram_style", ["auto", "block", "distributed", "ultra"])
+def test_specialize_sparse_mvau_holds_shallow_weights_in_distributed_ram(ram_style: str) -> None:
+    """Up to lutram_depth words the weights of a sparse layer are held in distributed RAM,
+    unless the layer asks for a certain memory."""
+    weights = sparse_weights()
+    model = make_layer(weights, ram_style=ram_style)
+    beats = int(sfcsr_group_beats(weights.T, PE, SIMD).sum())
+    shallow = "distributed" if ram_style == "auto" else ram_style
+    for lutram_depth, expected in ((0, ram_style), (beats - 1, ram_style), (beats, shallow)):
+        switched = model.transform(SpecializeSparseMVAU(lutram_depth=lutram_depth))
+        inst = getCustomOp(switched.graph.node[0])
+        assert inst.get_nodeattr("weight_format") == "sfcsr"
+        assert inst.memstream_depth() == beats
+        assert inst.get_nodeattr("ram_style") == expected
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize(("idt", "words"), [("UINT4", 64), ("UINT3", 32)])
+def test_specialize_sparse_mvau_folds_for_shallow_weights_in_distributed_ram(
+    idt: str, words: int
+) -> None:
+    """A wide weight memory of 64 words is block RAM if synthesis chooses, at an eighth of its
+    capacity. With 4-bit activations the layer pays for it, with cheaper multipliers it takes
+    twice the slots instead, whose 32 words are distributed RAM. If distributed RAM is
+    requested the layer gets the fewest slots for its cycles and the lower estimate."""
+    model = make_layer(wide_lane_weights(), pe=8, simd=36, idt=idt)
+    cycles = 64
+    layers = []
+    for lutram_depth in (0, cycles):
+        switched = model.transform(
+            SpecializeSparseMVAU(
+                target_cycles_per_frame=cycles,
+                fpgapart=PART,
+                short_index=True,
+                lutram_depth=lutram_depth,
+            )
+        )
+        layers.append(getCustomOp(switched.graph.node[0]))
+    by_synthesis, shallow = layers
+    assert by_synthesis.get_nodeattr("ram_style") == "auto"
+    assert by_synthesis.memstream_depth() == words
+    assert (by_synthesis.node_res_estimation(PART)["BRAM_18K"] > 0) == (words == cycles)
+    assert shallow.get_nodeattr("ram_style") == "distributed"
+    assert shallow.memstream_depth() == cycles
+    assert shallow.node_res_estimation(PART)["BRAM_18K"] == 0
+    assert shallow.get_nodeattr("PE") * shallow.get_nodeattr("SIMD") == 4608 // cycles
+    assert lut_equivalents(shallow.node_res_estimation(PART)) < lut_equivalents(
+        by_synthesis.node_res_estimation(PART)
+    )
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_chooses_the_memory_for_every_folding() -> None:
+    """The memory follows the folding a layer gets, not the ones tried before: the folding of
+    the dense layer has shallow weights, the sparse one for more cycles has not."""
+    model = make_layer(wide_lane_weights(), pe=8, simd=36)
+    fixed = getCustomOp(model.transform(SpecializeSparseMVAU(1.0, lutram_depth=64)).graph.node[0])
+    assert fixed.get_nodeattr("weight_format") == "sfcsr"
+    assert fixed.memstream_depth() <= 64
+    assert fixed.get_nodeattr("ram_style") == "distributed"
+    folded = getCustomOp(
+        model.transform(
+            SpecializeSparseMVAU(
+                target_cycles_per_frame=1024, fpgapart=PART, short_index=True, lutram_depth=64
+            )
+        ).graph.node[0]
+    )
+    assert folded.get_nodeattr("weight_format") == "sfcsr"
+    assert folded.memstream_depth() > 64
+    assert folded.get_nodeattr("ram_style") == "auto"
+
+
+@pytest.mark.fpgadataflow
+@pytest.mark.parametrize("lutram_depth", [0, 64])
+def test_steps_hold_shallow_weights_in_distributed_ram_unless_the_option_is_off(
+    lutram_depth: int, build_dir: Path
+) -> None:
+    """Both steps that choose sparse layers pass sparse_mvau_lutram_depth on, 64 by default."""
+    weights = sparse_weights()
+    cfg = DataflowBuildConfig(
+        output_dir=str(build_dir / "output"),
+        synth_clk_period_ns=10.0,
+        fpga_part=PART,
+        generate_outputs=[],
+        enable_sparse_mvau=True,
+        sparse_mvau_lutram_depth=lutram_depth,
+    )
+    default = DataflowBuildConfig(output_dir="x", synth_clk_period_ns=5.0, generate_outputs=[])
+    assert default.sparse_mvau_lutram_depth == 64
+    expected = "distributed" if lutram_depth else "auto"
+    # a folding that the model brings along
+    fixed = getCustomOp(step_apply_folding_config(make_layer(weights), cfg).graph.node[0])
+    assert fixed.get_nodeattr("weight_format") == "sfcsr"
+    assert fixed.get_nodeattr("ram_style") == expected
+    # a folding derived from target_fps: 64 cycles of 10 ns per frame
+    cfg.target_fps = 1_562_500
+    folded = step_target_fps_parallelization(make_layer(weights, pe=1, simd=1), cfg)
+    inst = getCustomOp(folded.graph.node[0])
+    assert inst.get_nodeattr("weight_format") == "sfcsr"
+    assert inst.memstream_depth() <= 64
+    assert inst.get_nodeattr("ram_style") == expected
+    suggested = json.loads((cfg.get_report_directory() / "auto_folding_config.json").read_text())
+    assert suggested["MVAU_rtl_0"]["ram_style"] == expected

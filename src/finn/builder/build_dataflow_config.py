@@ -757,6 +757,15 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
     #: two such windows. A folding is judged in both input orders and gets the cheaper.
     sparse_mvau_reorder: bool = True
 
+    #: (Only relevant if enable_sparse_mvau is set) Up to how many words the weights of a
+    #: layer on the sparse RTL MVAU are held in distributed RAM, unless the layer asks for a
+    #: certain memory (ram_style). The weight memory is as deep as the layer has cycles per
+    #: input vector. A LUT holds 64 words of one bit, whereas a block RAM is paid for 512
+    #: words, and synthesis left to itself (ram_style=auto) takes block RAM for a wide memory
+    #: from 28 words on. For a folding derived from target_fps the resources are estimated
+    #: with the memory that is requested. 0 leaves all these memories to synthesis.
+    sparse_mvau_lutram_depth: int = 64
+
     #: (Optional) Bitwidth threshold for choosing between Requant and Thresholding
     #: for MultiThreshold nodes. When output bitwidth >= this threshold, Requant is
     #: preferred (if thresholds are uniform). When output bitwidth < threshold,

@@ -1489,6 +1489,7 @@ def specialize_sparse_mvau_for_target(
             regroup=cfg.sparse_mvau_regroup,
             short_index=cfg.sparse_mvau_short_index,
             reorder=cfg.sparse_mvau_reorder,
+            lutram_depth=cfg.sparse_mvau_lutram_depth,
         )
     )
     return model.transform(AnnotateCycles())
@@ -1620,6 +1621,7 @@ def step_apply_folding_config(model: ModelWrapper, cfg: DataflowBuildConfig) -> 
                 regroup=cfg.sparse_mvau_regroup,
                 short_index=cfg.sparse_mvau_short_index,
                 reorder=cfg.sparse_mvau_reorder,
+                lutram_depth=cfg.sparse_mvau_lutram_depth,
             )
         )
 

@@ -177,6 +177,13 @@ Layer selection is **opt-in**, in one of two ways:
   * With `sparse_mvau_reorder` (default on), a layer with lane N:M weights of a
     stride that its `SIMD` is a multiple of reorders its inputs where that is
     cheaper, or with a fixed folding where it takes fewer beats.
+  * The weight memory is as deep as the layer has cycles per input vector. Up
+    to `sparse_mvau_lutram_depth` words (default 64, the depth of a LUT) a layer
+    requests distributed RAM (`ram_style`), unless it asks for a certain memory.
+    Synthesis left to itself puts a wide memory into block RAM from 28 words on,
+    at an eighth of its capacity for 64 words, and a layer folded for the
+    lowest estimate then took twice the slots to avoid it. The estimates count
+    the memory that is requested.
 * Per layer: `weight_format="sfcsr"` on an `MVAU_rtl` in the folding config
   file, with `"sfcsr_regroup": 1` for regrouped rows:
 
