@@ -1,0 +1,368 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date              : Fri Dec 18 15:43:12 2026
+| Host              : build-machine running 64-bit Ubuntu 22.04.5 LTS
+| Command           : report_timing -setup -max_paths 5 -nworst 1 -file /mnt/data6/finn_plus_work/board_power/zcu104/build/rv_mac_i_null/reports/timing_worst_setup.rpt
+| Design            : pwr_board_top
+| Device            : xczu7ev-ffvc1156
+| Speed File        : -2  PRODUCTION 1.30 05-15-2022
+| Temperature Grade : E
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             1.250ns  (required time - arrival time)
+  Source:                 u_harness/frz_d_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_harness/s_cycles_reg[24]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        1.019ns  (logic 0.202ns (19.826%)  route 0.817ns (80.174%))
+  Logic Levels:           1  (LUT2=1)
+  Clock Path Skew:        -0.115ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.407ns = ( 5.907 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.062ns
+    Clock Pessimism Removal (CPR):    -0.460ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      0.810ns (routing 0.006ns, distribution 0.804ns)
+  Clock Net Delay (Destination): 0.674ns (routing 0.004ns, distribution 0.670ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.810     3.062    u_harness/clk_dut
+    SLICE_X3Y317         FDRE                                         r  u_harness/frz_d_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X3Y317         FDRE (Prop_GFF2_SLICEM_C_Q)
+                                                      0.079     3.141 f  u_harness/frz_d_reg/Q
+                         net (fo=2, routed)           0.193     3.334    u_harness/sync_freeze/frz_d
+    SLICE_X3Y317         LUT2 (Prop_F6LUT_SLICEM_I1_O)
+                                                      0.123     3.457 r  u_harness/sync_freeze/s_fb_vld_i_1/O
+                         net (fo=145, routed)         0.624     4.081    u_harness/s_frames0
+    SLICE_X2Y324         FDRE                                         r  u_harness/s_cycles_reg[24]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.674     5.907    u_harness/clk_dut
+    SLICE_X2Y324         FDRE                                         r  u_harness/s_cycles_reg[24]/C
+                         clock pessimism             -0.460     5.447    
+                         clock uncertainty           -0.057     5.390    
+    SLICE_X2Y324         FDRE (Setup_HFF2_SLICEL_C_CE)
+                                                     -0.060     5.330    u_harness/s_cycles_reg[24]
+  -------------------------------------------------------------------
+                         required time                          5.330    
+                         arrival time                          -4.081    
+  -------------------------------------------------------------------
+                         slack                                  1.250    
+
+Slack (MET) :             1.250ns  (required time - arrival time)
+  Source:                 u_harness/frz_d_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_harness/s_frames_reg[24]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        1.019ns  (logic 0.202ns (19.826%)  route 0.817ns (80.174%))
+  Logic Levels:           1  (LUT2=1)
+  Clock Path Skew:        -0.115ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.407ns = ( 5.907 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.062ns
+    Clock Pessimism Removal (CPR):    -0.460ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      0.810ns (routing 0.006ns, distribution 0.804ns)
+  Clock Net Delay (Destination): 0.674ns (routing 0.004ns, distribution 0.670ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.810     3.062    u_harness/clk_dut
+    SLICE_X3Y317         FDRE                                         r  u_harness/frz_d_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X3Y317         FDRE (Prop_GFF2_SLICEM_C_Q)
+                                                      0.079     3.141 f  u_harness/frz_d_reg/Q
+                         net (fo=2, routed)           0.193     3.334    u_harness/sync_freeze/frz_d
+    SLICE_X3Y317         LUT2 (Prop_F6LUT_SLICEM_I1_O)
+                                                      0.123     3.457 r  u_harness/sync_freeze/s_fb_vld_i_1/O
+                         net (fo=145, routed)         0.624     4.081    u_harness/s_frames0
+    SLICE_X2Y324         FDRE                                         r  u_harness/s_frames_reg[24]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.674     5.907    u_harness/clk_dut
+    SLICE_X2Y324         FDRE                                         r  u_harness/s_frames_reg[24]/C
+                         clock pessimism             -0.460     5.447    
+                         clock uncertainty           -0.057     5.390    
+    SLICE_X2Y324         FDRE (Setup_GFF2_SLICEL_C_CE)
+                                                     -0.060     5.330    u_harness/s_frames_reg[24]
+  -------------------------------------------------------------------
+                         required time                          5.330    
+                         arrival time                          -4.081    
+  -------------------------------------------------------------------
+                         slack                                  1.250    
+
+Slack (MET) :             1.250ns  (required time - arrival time)
+  Source:                 u_harness/frz_d_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_harness/s_mism_reg[24]/CE
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        1.019ns  (logic 0.202ns (19.826%)  route 0.817ns (80.174%))
+  Logic Levels:           1  (LUT2=1)
+  Clock Path Skew:        -0.115ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.407ns = ( 5.907 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.062ns
+    Clock Pessimism Removal (CPR):    -0.460ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      0.810ns (routing 0.006ns, distribution 0.804ns)
+  Clock Net Delay (Destination): 0.674ns (routing 0.004ns, distribution 0.670ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.810     3.062    u_harness/clk_dut
+    SLICE_X3Y317         FDRE                                         r  u_harness/frz_d_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X3Y317         FDRE (Prop_GFF2_SLICEM_C_Q)
+                                                      0.079     3.141 f  u_harness/frz_d_reg/Q
+                         net (fo=2, routed)           0.193     3.334    u_harness/sync_freeze/frz_d
+    SLICE_X3Y317         LUT2 (Prop_F6LUT_SLICEM_I1_O)
+                                                      0.123     3.457 r  u_harness/sync_freeze/s_fb_vld_i_1/O
+                         net (fo=145, routed)         0.624     4.081    u_harness/s_frames0
+    SLICE_X2Y324         FDRE                                         r  u_harness/s_mism_reg[24]/CE
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.674     5.907    u_harness/clk_dut
+    SLICE_X2Y324         FDRE                                         r  u_harness/s_mism_reg[24]/C
+                         clock pessimism             -0.460     5.447    
+                         clock uncertainty           -0.057     5.390    
+    SLICE_X2Y324         FDRE (Setup_FFF2_SLICEL_C_CE)
+                                                     -0.060     5.330    u_harness/s_mism_reg[24]
+  -------------------------------------------------------------------
+                         required time                          5.330    
+                         arrival time                          -4.081    
+  -------------------------------------------------------------------
+                         slack                                  1.250    
+
+Slack (MET) :             1.286ns  (required time - arrival time)
+  Source:                 u_harness/run_q_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/genSelfRun.Cnt_reg[3]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        1.051ns  (logic 0.294ns (27.986%)  route 0.757ns (72.014%))
+  Logic Levels:           2  (LUT3=1 LUT6=1)
+  Clock Path Skew:        -0.033ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.397ns = ( 5.897 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.021ns
+    Clock Pessimism Removal (CPR):    -0.408ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      0.769ns (routing 0.006ns, distribution 0.763ns)
+  Clock Net Delay (Destination): 0.664ns (routing 0.004ns, distribution 0.660ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.769     3.021    u_harness/clk_dut
+    SLICE_X0Y318         FDRE                                         r  u_harness/run_q_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X0Y318         FDRE (Prop_DFF2_SLICEL_C_Q)
+                                                      0.081     3.102 f  u_harness/run_q_reg/Q
+                         net (fo=53, routed)          0.349     3.451    u_harness/adv
+    SLICE_X2Y321         LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     3.540 f  u_harness/genSelfRun.Cnt[10]_i_5/O
+                         net (fo=2, routed)           0.106     3.647    u_dut/genSelfRun.run__0
+    SLICE_X0Y321         LUT6 (Prop_B6LUT_SLICEL_I5_O)
+                                                      0.124     3.771 r  u_dut/genSelfRun.Cnt[10]_i_1/O
+                         net (fo=11, routed)          0.301     4.072    u_dut/genSelfRun.Cnt[10]_i_1_n_0
+    SLICE_X0Y320         FDRE                                         r  u_dut/genSelfRun.Cnt_reg[3]/R
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.664     5.897    u_dut/clk_dut
+    SLICE_X0Y320         FDRE                                         r  u_dut/genSelfRun.Cnt_reg[3]/C
+                         clock pessimism             -0.408     5.489    
+                         clock uncertainty           -0.057     5.432    
+    SLICE_X0Y320         FDRE (Setup_DFF_SLICEL_C_R)
+                                                     -0.074     5.358    u_dut/genSelfRun.Cnt_reg[3]
+  -------------------------------------------------------------------
+                         required time                          5.358    
+                         arrival time                          -4.072    
+  -------------------------------------------------------------------
+                         slack                                  1.286    
+
+Slack (MET) :             1.286ns  (required time - arrival time)
+  Source:                 u_harness/run_q_reg/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Destination:            u_dut/genSelfRun.Cnt_reg[4]/R
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@1.250ns period=2.500ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            2.500ns  (clk_dut rise@2.500ns - clk_dut rise@0.000ns)
+  Data Path Delay:        1.051ns  (logic 0.294ns (27.986%)  route 0.757ns (72.014%))
+  Logic Levels:           2  (LUT3=1 LUT6=1)
+  Clock Path Skew:        -0.033ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    3.397ns = ( 5.897 - 2.500 ) 
+    Source Clock Delay      (SCD):    3.021ns
+    Clock Pessimism Removal (CPR):    -0.408ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      0.769ns (routing 0.006ns, distribution 0.763ns)
+  Clock Net Delay (Destination): 0.664ns (routing 0.004ns, distribution 0.660ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.769     3.021    u_harness/clk_dut
+    SLICE_X0Y318         FDRE                                         r  u_harness/run_q_reg/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X0Y318         FDRE (Prop_DFF2_SLICEL_C_Q)
+                                                      0.081     3.102 f  u_harness/run_q_reg/Q
+                         net (fo=53, routed)          0.349     3.451    u_harness/adv
+    SLICE_X2Y321         LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     3.540 f  u_harness/genSelfRun.Cnt[10]_i_5/O
+                         net (fo=2, routed)           0.106     3.647    u_dut/genSelfRun.run__0
+    SLICE_X0Y321         LUT6 (Prop_B6LUT_SLICEL_I5_O)
+                                                      0.124     3.771 r  u_dut/genSelfRun.Cnt[10]_i_1/O
+                         net (fo=11, routed)          0.301     4.072    u_dut/genSelfRun.Cnt[10]_i_1_n_0
+    SLICE_X0Y320         FDRE                                         r  u_dut/genSelfRun.Cnt_reg[4]/R
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    2.500     2.500 r  
+    PS8_X0Y0             PS8                          0.000     2.500 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     2.643    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     2.668 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     4.284    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     4.914 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     5.154    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     5.233 r  u_clk/u_bufg/O
+    X0Y5 (CLOCK_ROOT)    net (fo=430, routed)         0.664     5.897    u_dut/clk_dut
+    SLICE_X0Y320         FDRE                                         r  u_dut/genSelfRun.Cnt_reg[4]/C
+                         clock pessimism             -0.408     5.489    
+                         clock uncertainty           -0.057     5.432    
+    SLICE_X0Y320         FDRE (Setup_DFF2_SLICEL_C_R)
+                                                     -0.074     5.358    u_dut/genSelfRun.Cnt_reg[4]
+  -------------------------------------------------------------------
+                         required time                          5.358    
+                         arrival time                          -4.072    
+  -------------------------------------------------------------------
+                         slack                                  1.286    
+
+
+
+

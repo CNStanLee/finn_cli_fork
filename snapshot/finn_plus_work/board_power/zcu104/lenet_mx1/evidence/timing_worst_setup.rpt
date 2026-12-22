@@ -1,0 +1,392 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date              : Mon Dec 21 20:47:12 2026
+| Host              : build-machine running 64-bit Ubuntu 22.04.5 LTS
+| Command           : report_timing -setup -max_paths 5 -nworst 1 -file /mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_mx1/reports/timing_worst_setup.rpt
+| Design            : pwr_board_top
+| Device            : xczu7ev-ffvc1156
+| Speed File        : -2  PRODUCTION 1.30 05-15-2022
+| Temperature Grade : E
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             1.762ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_4/ADDRARDADDR[0]
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.752ns  (logic 0.715ns (25.981%)  route 2.037ns (74.019%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT4=1)
+  Clock Path Skew:        -0.071ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.876ns = ( 9.876 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.584ns
+    Clock Pessimism Removal (CPR):    -0.363ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.332ns (routing 1.226ns, distribution 1.106ns)
+  Clock Net Delay (Destination): 2.143ns (routing 1.112ns, distribution 1.031ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.332     4.584    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X1Y29         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB36_X1Y29         RAMB36E2 (Prop_RAMB36E2_RAMB36_CLKARDCLK_DOUTADOUT[0])
+                                                      0.220     4.804 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/DOUTADOUT[0]
+                         net (fo=2, routed)           0.536     5.340    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].blkThresh.Thresh_reg[0]
+    SLICE_X53Y176        LUT4 (Prop_A6LUT_SLICEM_I1_O)
+                                                      0.150     5.490 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10/O
+                         net (fo=1, routed)           0.013     5.503    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10_n_0
+    SLICE_X53Y176        CARRY8 (Prop_CARRY8_SLICEM_S[0]_CO[4])
+                                                      0.223     5.726 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry/CO[4]
+                         net (fo=2, routed)           0.121     5.847    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp
+    SLICE_X52Y176        LUT2 (Prop_D6LUT_SLICEL_I1_O)
+                                                      0.122     5.969 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_0_i_1/O
+                         net (fo=10, routed)          1.367     7.336    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/p_1_out
+    RAMB36_X2Y38         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_4/ADDRARDADDR[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.143     9.876    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X2Y38         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_4/CLKARDCLK
+                         clock pessimism             -0.363     9.513    
+                         clock uncertainty           -0.057     9.456    
+    RAMB36_X2Y38         RAMB36E2 (Setup_RAMB36E2_RAMB36_CLKARDCLK_ADDRARDADDR[0])
+                                                     -0.358     9.098    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_4
+  -------------------------------------------------------------------
+                         required time                          9.098    
+                         arrival time                          -7.336    
+  -------------------------------------------------------------------
+                         slack                                  1.762    
+
+Slack (MET) :             1.772ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_5/ADDRARDADDR[0]
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.733ns  (logic 0.715ns (26.164%)  route 2.018ns (73.836%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT4=1)
+  Clock Path Skew:        -0.080ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.867ns = ( 9.867 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.584ns
+    Clock Pessimism Removal (CPR):    -0.363ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.332ns (routing 1.226ns, distribution 1.106ns)
+  Clock Net Delay (Destination): 2.134ns (routing 1.112ns, distribution 1.022ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.332     4.584    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X1Y29         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB36_X1Y29         RAMB36E2 (Prop_RAMB36E2_RAMB36_CLKARDCLK_DOUTADOUT[0])
+                                                      0.220     4.804 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/DOUTADOUT[0]
+                         net (fo=2, routed)           0.536     5.340    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].blkThresh.Thresh_reg[0]
+    SLICE_X53Y176        LUT4 (Prop_A6LUT_SLICEM_I1_O)
+                                                      0.150     5.490 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10/O
+                         net (fo=1, routed)           0.013     5.503    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10_n_0
+    SLICE_X53Y176        CARRY8 (Prop_CARRY8_SLICEM_S[0]_CO[4])
+                                                      0.223     5.726 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry/CO[4]
+                         net (fo=2, routed)           0.121     5.847    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp
+    SLICE_X52Y176        LUT2 (Prop_D6LUT_SLICEL_I1_O)
+                                                      0.122     5.969 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_0_i_1/O
+                         net (fo=10, routed)          1.348     7.317    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/p_1_out
+    RAMB36_X2Y40         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_5/ADDRARDADDR[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.134     9.867    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X2Y40         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_5/CLKARDCLK
+                         clock pessimism             -0.363     9.504    
+                         clock uncertainty           -0.057     9.447    
+    RAMB36_X2Y40         RAMB36E2 (Setup_RAMB36E2_RAMB36_CLKARDCLK_ADDRARDADDR[0])
+                                                     -0.358     9.089    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_5
+  -------------------------------------------------------------------
+                         required time                          9.089    
+                         arrival time                          -7.317    
+  -------------------------------------------------------------------
+                         slack                                  1.772    
+
+Slack (MET) :             1.826ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_7/ADDRARDADDR[0]
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.684ns  (logic 0.715ns (26.638%)  route 1.969ns (73.362%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT4=1)
+  Clock Path Skew:        -0.075ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.872ns = ( 9.872 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.584ns
+    Clock Pessimism Removal (CPR):    -0.363ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.332ns (routing 1.226ns, distribution 1.106ns)
+  Clock Net Delay (Destination): 2.139ns (routing 1.112ns, distribution 1.027ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.332     4.584    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X1Y29         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB36_X1Y29         RAMB36E2 (Prop_RAMB36E2_RAMB36_CLKARDCLK_DOUTADOUT[0])
+                                                      0.220     4.804 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/DOUTADOUT[0]
+                         net (fo=2, routed)           0.536     5.340    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].blkThresh.Thresh_reg[0]
+    SLICE_X53Y176        LUT4 (Prop_A6LUT_SLICEM_I1_O)
+                                                      0.150     5.490 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10/O
+                         net (fo=1, routed)           0.013     5.503    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10_n_0
+    SLICE_X53Y176        CARRY8 (Prop_CARRY8_SLICEM_S[0]_CO[4])
+                                                      0.223     5.726 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry/CO[4]
+                         net (fo=2, routed)           0.121     5.847    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp
+    SLICE_X52Y176        LUT2 (Prop_D6LUT_SLICEL_I1_O)
+                                                      0.122     5.969 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_0_i_1/O
+                         net (fo=10, routed)          1.299     7.268    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/p_1_out
+    RAMB36_X2Y39         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_7/ADDRARDADDR[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.139     9.872    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X2Y39         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_7/CLKARDCLK
+                         clock pessimism             -0.363     9.509    
+                         clock uncertainty           -0.057     9.452    
+    RAMB36_X2Y39         RAMB36E2 (Setup_RAMB36E2_RAMB36_CLKARDCLK_ADDRARDADDR[0])
+                                                     -0.358     9.094    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_7
+  -------------------------------------------------------------------
+                         required time                          9.094    
+                         arrival time                          -7.268    
+  -------------------------------------------------------------------
+                         slack                                  1.826    
+
+Slack (MET) :             1.857ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_9/ADDRARDADDR[0]
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.711ns  (logic 0.715ns (26.373%)  route 1.996ns (73.627%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT4=1)
+  Clock Path Skew:        -0.017ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.876ns = ( 9.876 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.584ns
+    Clock Pessimism Removal (CPR):    -0.309ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.332ns (routing 1.226ns, distribution 1.106ns)
+  Clock Net Delay (Destination): 2.143ns (routing 1.112ns, distribution 1.031ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.332     4.584    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X1Y29         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB36_X1Y29         RAMB36E2 (Prop_RAMB36E2_RAMB36_CLKARDCLK_DOUTADOUT[0])
+                                                      0.220     4.804 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/DOUTADOUT[0]
+                         net (fo=2, routed)           0.536     5.340    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].blkThresh.Thresh_reg[0]
+    SLICE_X53Y176        LUT4 (Prop_A6LUT_SLICEM_I1_O)
+                                                      0.150     5.490 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10/O
+                         net (fo=1, routed)           0.013     5.503    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10_n_0
+    SLICE_X53Y176        CARRY8 (Prop_CARRY8_SLICEM_S[0]_CO[4])
+                                                      0.223     5.726 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry/CO[4]
+                         net (fo=2, routed)           0.121     5.847    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp
+    SLICE_X52Y176        LUT2 (Prop_D6LUT_SLICEL_I1_O)
+                                                      0.122     5.969 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_0_i_1/O
+                         net (fo=10, routed)          1.326     7.295    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/p_1_out
+    RAMB36_X2Y31         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_9/ADDRARDADDR[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.143     9.876    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X2Y31         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_9/CLKARDCLK
+                         clock pessimism             -0.309     9.567    
+                         clock uncertainty           -0.057     9.510    
+    RAMB36_X2Y31         RAMB36E2 (Setup_RAMB36E2_RAMB36_CLKARDCLK_ADDRARDADDR[0])
+                                                     -0.358     9.152    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_9
+  -------------------------------------------------------------------
+                         required time                          9.152    
+                         arrival time                          -7.295    
+  -------------------------------------------------------------------
+                         slack                                  1.857    
+
+Slack (MET) :             1.886ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_8/ADDRARDADDR[0]
+                            (rising edge-triggered cell RAMB36E2 clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        2.630ns  (logic 0.715ns (27.184%)  route 1.915ns (72.816%))
+  Logic Levels:           3  (CARRY8=1 LUT2=1 LUT4=1)
+  Clock Path Skew:        -0.068ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.879ns = ( 9.879 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.584ns
+    Clock Pessimism Removal (CPR):    -0.363ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.332ns (routing 1.226ns, distribution 1.106ns)
+  Clock Net Delay (Destination): 2.146ns (routing 1.112ns, distribution 1.034ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.332     4.584    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X1Y29         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/CLKARDCLK
+  -------------------------------------------------------------------    -------------------
+    RAMB36_X1Y29         RAMB36E2 (Prop_RAMB36E2_RAMB36_CLKARDCLK_DOUTADOUT[0])
+                                                      0.220     4.804 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[6].genPE[0].Pf_reg[ptr]_rep_bsel_0/DOUTADOUT[0]
+                         net (fo=2, routed)           0.536     5.340    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].blkThresh.Thresh_reg[0]
+    SLICE_X53Y176        LUT4 (Prop_A6LUT_SLICEM_I1_O)
+                                                      0.150     5.490 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10/O
+                         net (fo=1, routed)           0.013     5.503    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry_i_10_n_0
+    SLICE_X53Y176        CARRY8 (Prop_CARRY8_SLICEM_S[0]_CO[4])
+                                                      0.223     5.726 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp_carry/CO[4]
+                         net (fo=2, routed)           0.121     5.847    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].cmp
+    SLICE_X52Y176        LUT2 (Prop_D6LUT_SLICEL_I1_O)
+                                                      0.122     5.969 r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_0_i_1/O
+                         net (fo=10, routed)          1.245     7.214    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/p_1_out
+    RAMB36_X2Y36         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_8/ADDRARDADDR[0]
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y3 (CLOCK_ROOT)    net (fo=4822, routed)        2.146     9.879    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/ap_clk
+    RAMB36_X2Y36         RAMB36E2                                     r  u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_8/CLKARDCLK
+                         clock pessimism             -0.363     9.516    
+                         clock uncertainty           -0.057     9.459    
+    RAMB36_X2Y36         RAMB36E2 (Setup_RAMB36E2_RAMB36_CLKARDCLK_ADDRARDADDR[0])
+                                                     -0.358     9.101    u_dut/dut/finn_design_i/Thresholding_rtl_3/inst/core/impl/genStages[7].genPE[0].Pf_reg[ptr]_rep_bsel_0_8
+  -------------------------------------------------------------------
+                         required time                          9.101    
+                         arrival time                          -7.214    
+  -------------------------------------------------------------------
+                         slack                                  1.886    
+
+
+
+

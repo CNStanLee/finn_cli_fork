@@ -1,4 +1,4 @@
-# Board power measurements (paper, Table I)
+# Board power measurements (HiPEAC paper, Table I)
 
 Method (ZCU104): each design is loaded bare-metal over JTAG inside a measurement harness (`zcu104/harness`): stimulus
 ROM with 256 real test vectors, output checker, DUT clock from an MMCM behind a clock gate. The PS program reads the
@@ -61,6 +61,13 @@ Power: 8,490.6 − 33.5 = 8,457 mW (2.70 W with the clock only, 5.79 W added und
 layers process every frame at the full rate, so the value is the power of this design at this workload, but its
 outputs are NOT verified. Table I held 8.9 W (Vivado estimate). FINN / Ours = 1.72 (estimates: 1.89).
 
+Resolved 2026-12-22 (stored simulations only, no new run): the reference was wrong, not the board. The gate-level simulation of
+the routed netlist (`netlist_paced2304.txt`) equals the RTL simulation with an output queue of the right depth
+(`hash_rtl_m4.txt`), 96 of 96 scores. The old reference (`rtl_paced2304.txt` = `out.mem`) differs from both in exactly 26 of 96
+scores, the first at beat 9, nine of them only in the last bit, which is what the board reported (26 of every 96, first bad
+beat 9, nine equal after inverting bit 0). Against the Python model the corrected RTL is 1 to 3 LSB off in 34 of 96 scores
+(HLS attention) and the class is the same in all four frames. A rerun with the corrected `out.mem` would confirm it directly.
+
 ## U55C (ResNet-18, CIFAR-100)
 
 Method (set up 2026-12-10): the two ResNet-18 builds (`paper_builds/r18_1of4_ft` = Ours, `paper_builds/r18_dense` = FINN)
@@ -118,5 +125,61 @@ Both designs run at the same rate on the card, 508.5 frames/s: FINN's estimate g
 builds (same folding of the slowest layers; N:M folding does not change the cycles per frame), which is 508.6 frames/s
 at 200 MHz, and 10,000 frames take 19.661 s plus the pipeline latency (measured 19.666 s). It is the networks' own
 rate, not a DMA or host limit (the null run moves 125 times more data through the same DMAs).
-Table I of the paper, W column of the two ResNet-18 rows: 7.09 and 3.20 since 2026-12-10;
 its Latency and FPS columns are still at the out-of-context Fmax (212 and 271 MHz: 540 and 690 frames/s).
+
+## LeNet-5, dense 4-bit baseline, 190k FPS (2026-12-22, 00:05 UTC)
+
+Package zcu104_lenet_dx190_20261221 (part 4), run by the board session; logs in `zcu104/results/lenet_dx190_20261221`
+(archive sha256 bc897db9…, verified). Both packages PASS, 0 mismatches, 9,756 / 9,747 output beats per million cycles.
+
+| Design | idle to active (mW) | null (mW) | **design (mW)** | clock part | data part | images/s | **µJ per image** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dense 4 bit, FINN+ (lenet_dx190) | 588.6 | 6.1 | **582.5** | 274.1 | 308.4 | 195,122 | **2.99** |
+| FlowSparse (lenet_mx190, 2026-12-21) | 272.0 | 5.6 | **266.4** | 160.0 | 106.4 | 195,122 | **1.37** |
+
+Same rate, 54 % less power. The clock part falls to 0.58 and the data part to 0.35 of the dense design.
+
+## LeNet-5, dense 4-bit baseline, 10k FPS (2026-12-22, 01:29 UTC)
+
+Package zcu104_lenet_dx10_20261221 (part 5), run by the board session; logs in `zcu104/results/lenet_dx10_20261221`
+(archive sha256 be9ef2fa…, verified). Both packages PASS, 0 mismatches, 507 output beats per million cycles.
+
+| Design | idle to active (mW) | null (mW) | **design (mW)** | clock part | data part | images/s | **µJ per image** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dense 4 bit, FINN+ (lenet_dx10) | 199.6 | 4.3 | **195.3** | 149.5 | 45.8 | 10,147 | **19.2** |
+| FlowSparse (lenet_mx10, 2026-12-21) | 150.7 | 3.6 | **146.9** | 113.0 | 33.9 | 10,147 | **14.5** |
+
+The design column comes from the trimmed windows of the .check files, as for the other LeNet-5 rows (the rounds of the log give
+194.8 ± 1.7 mW). Same rate, 25 % less power; at 190k FPS it was 54 %. This was the last package for the ZCU104.
+
+## U55C, six runs in one power-up (2026-12-22, 07:25-07:55 UTC)
+
+All outputs bit-exact, 180 s between runs, chassis 29-30 °C, fans about 1,320 and 1,230 rpm.  Log: Drive `u55c_r18_six_runs_logs_20261222.tar.gz` (id 12h-pg4urjFal2HybRDHN_L71Kw56t0wX, sha256 bd96ba81...).
+
+| Run | FPS | loaded W (°C) | active W (°C, max) | minus first null | minus null at the same temperature |
+|---|---|---|---|---|---|
+| r18_null 07:25 | - | 20.128 (61.9) | 20.216 (61.4, 62) | | |
+| r18_finn (dense, 500) | 508.5 | 24.617 (60.7) | 27.065 (61.7, 63) | 6.85 | 6.81 |
+| r18_ours (1:4, 500) | 508.5 | 22.935 (64.4) | 23.692 (64.8, 65) | 3.48 | 2.92 |
+| r18_lr12k (1:4 reordered, shallow weights, 12,000) | 11,851.5-11,856.1 | 25.597 (64.5) | 33.362 (66.5, 68) | 13.15 | 12.29 |
+| r18_dense12k (dense, 12,000) | 11,911.7-11,917.1 | 31.445 (68.1) | 56.931 (73.2, 77) | 36.71 | 34.74 |
+| r18_null 07:51 | - | 22.848 (77.4) | 22.646 (75.9, 77) | | |
+
+The two null runs differ by 2.43 W, which is leakage at the higher temperature (0.168 W/°C between them, 0.186 W/°C while the card cools).  The gap of 180 s does not bring the card back to its start temperature
+(62, 60, 64, 64, 68, 78 °C at the start of the runs), and the dense design at 12,000 FPS does not settle within 60 s (55.1 W in the first 10 s, 58.1 W in the last 10 s, up to 77-79 °C).
+A second round with a null run directly behind every design (same temperature) has been asked for; Table 14 should use that one for all four designs.
+
+## U55C, paired round: a null run directly behind every design (2026-12-22, 08:04-08:50 UTC)
+
+Used for all four ResNet-18 rows of the board table.  Logs in `u55c/pairs_20261222` (Drive `u55c_r18_pairs_logs_20261222.tar.gz`, id 1YzOOVek5VHA4t_lUHTiJU6M1-SKqh2fa, sha256 bd5423082f59...), the six runs before in
+`u55c/six_runs_20261222`; computed with `u55c/pairs.py` from the CSV files, 2 s cut at both ends of every phase.  All nine runs PASS, 0 mismatches, every pass bit-identical.
+
+| Design | FPS | active W (°C) | null behind it W (°C) | **design W** | at the same temperature | loaded, no data | added by the data | **mJ per image** |
+|---|---|---|---|---|---|---|---|---|
+| dense, 500 FPS | 508.5 | 27.389 (63.7) | 20.558 (64.0) | **6.83** | 6.87 | 4.62 | 2.25 | **13.4** |
+| FlowSparse 1:4, 500 FPS | 508.5 | 23.197 (61.0) | 20.128 (61.0) | **3.07** | 3.07 | 2.36 | 0.71 | **6.04** |
+| FlowSparse 1:4 reordered, shallow weights in LUTs, 12,000 FPS | 11,852-11,856 | 32.737 (62.2) | 20.345 (62.7) | **12.39** | 12.47 | 4.97 | 7.50 | **1.05** |
+| dense, 12,000 FPS | 11,912-11,917 | 55.387 (66.1) | 21.216 (68.3) | **34.17** | 34.50 | 10.11 | 24.40 | **2.87** |
+
+Null: 0.149 W/°C between 61.0 and 68.3 °C (0.139 when idle).  The gap between the end of a design and the start of its null run is 50 to 54 s.  55 % less power at 500 FPS, 64 % less at 12,000.
+The dense design at 12,000 FPS had not settled after 60 s (61 to 70 °C); the values are means over the 59 s window.  The session of 2026-12-10 gave 7.09 and 3.20 W for the two designs at 500 FPS.

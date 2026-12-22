@@ -1,18 +1,18 @@
 ---
 name: flowsparse-runbook
-description: FlowSparse（FINN+ 上的 N:M 稀疏折叠引擎、短索引稀疏 RTL MVU、DA 展开与融合，CODES26 论文）的操作手册和数据地图：原始结果在哪、怎么一条命令汇总所有构建的资源 / 频率 / 吞吐 / 延迟、怎么读分模块报告和精度日志、怎么排 FINN 构建和微调作业（内存上限、核 6-19、监控）、怎么改论文和进度页、推送规则，以及踩过的坑（注意力综合内存、FIFO/URAM、磁盘写满、Fmax 波动、取整平局）。只要用户提到 FlowSparse、N:M、1:4 / 2:4 / 2:8、稀疏 MVAU、短索引、LUTsp、DA、融合、finn_plus_work、CODES26、表 II / V / VI、RadioML transformer、ResNet-18 或 MobileNet-V1 的 U55C 构建、UNSW-NB15、JSC、进度页、计时构建、195k，或者说“复工”“切系统回来”“继续”“分析结果”“现在进展到哪”，就先读这份 skill，即使用户没有点名它。
 ---
 
-# FlowSparse 操作手册
+# FlowSparse操作手册
 
-数字以原始数据为准，这份手册只告诉你去哪找、怎么算、哪些坑踩过。状态快照（2026-12-08）在 `references/state.md`，
+数字以原始数据为准，这份手册只告诉你去哪找、怎么算、哪些坑踩过。**先读 `references/state.md`（2026-12-22 的状态快照：论文、分支、
+正在跑的作业、待办）**，12-08 的旧快照在 `references/state_2026-12-08.md`。第 1、4 节里 12-08 的路径（CODES26_v2、旧进度页）已经停用，以 state.md 为准。
 原始数据的完整地图在 `references/data-map.md`，踩过的坑在 `references/lessons.md`。
 
 路径约定：
 - 代码仓库（用户的 fork）：`/mnt/data6/prj/finn_cli_fork`，工作分支 `feature/sparse-mvau-short-index`
 - 实验工作区：`/mnt/data6/finn_plus_work`（不在 git 里；脚本和报告的副本在 fork 的 `wip/flowsparse-snapshot` 分支）
-- 论文：`/mnt/data6/prj/finn_cli_fork/TMP_PAPER/CODES26_v2`（本地忽略，不进代码分支）
-- 进度页：https://claude.ai/artifact/KGmZmLnKyy5uAyhtTX8PvE ，数据由 `dev_notes/progress/make_data.py` 和 `jobs.py` 生成
+  先 `git fetch`，不强推；远端地址里有令牌，打印时用 sed 去掉。旧稿 `TMP_PAPER/CODES26_v2` 已停用
+- 进度页：“FlowSparse 实验计划”，artifact `2dc08c67-0e02-4a67-adbe-7eb1f7304fb7`，用 `edit_version` 直接改（12-08 的旧页冻结不动）
 - 环境：`source /mnt/data6/finn_plus_work/env.sh`（无 Docker 的 FINN+；`finn build` 用仓库的 `.venv`）
 
 ## 1. 复工先做（切系统、重启或新会话之后）

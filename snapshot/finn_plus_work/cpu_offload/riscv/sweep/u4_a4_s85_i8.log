@@ -1,0 +1,42 @@
+=== u4_a4_s85_i8 2026-12-16 14:24:06
+{"net": "u4_a4_s85_i8", "n": 20000, "acc_int_on_n": 0.76305, "weights": 4256, "nonzeros": 695, "macs_dense": 4256, "da_cost": 4396.67, "da_ops": 1052, "da_depth": 22.908203125, "da_opcodes": {"-2": 8, "-1": 15, "0": 80, "1": 109, "2": 122, "3": 123, "4": 225, "5": 1, "6": 99, "11": 270}}
+/mnt/data6/finn_plus_work/cpu_offload/kernels/u4_a4_s85_i8/da_native32.h: 1052 ops, F = 3, int32_t, opcodes [-2, -1, 0, 1, 2, 3, 4, 5, 6, 11]
+/mnt/data6/finn_plus_work/cpu_offload/kernels/u4_a4_s85_i8_csrp nonzeros 695 layers [(64, 16), (32, 64), (32, 32), (5, 32)] max row 23
+/mnt/data6/finn_plus_work/cpu_offload/riscv/clava_in/S_u4_a4_s85_i8/vectors.h: 20000 of 20000 samples, 16 inputs, 5 outputs
+Created user preferences directory.offload_rv: removed 0 HLS pragmas
+offload_rv: instrumented 2 kernel loops
+15:   for(int s = 0; s < 20000; s++) {
+23:   for(int s = 0; s < 20000; s++) {
+31:   for(int s = 0; s < 20000; s++) {
+rdcycle calls after weaving: 4
+/usr/lib/gcc/riscv64-unknown-elf/14.2.0/../../../riscv64-unknown-elf/bin/ld: warning: fw.elf has a LOAD segment with RWX permissions
+.text                 19220         0
+.rodata                2169     19220
+.vectors            1680000     23440
+.vbss                400000   1703440
+00005b90 B _kernel_end
+00005b90 B _stack_top
+/mnt/data6/finn_plus_work/cpu_offload/riscv/build/S_u4_a4_s85_i8/fw.hex: 425860 words
+/mnt/data6/finn_plus_work/cpu_offload/riscv/build/S_u4_a4_s85_i8/kernel.hex: 5860 words
+kernel image: 23440 bytes
+IO 1
+IO 20000
+IO 16
+IO 980118684
+IO 17
+IO 185843930
+IO 2
+IO 0
+IO 32
+IO 371494722
+IO 33
+IO 72160772
+IO 3
+IO 0
+DONE 1358814225
+- hw/tb.v:48: Verilog $finish
+- S i m u l a t i o n   R e p o r t: Verilator 5.032 2025-01-01
+- Verilator: $finish at 3s; walltime 228.550 s; speed 11.893 ms/s
+- Verilator: cpu 228.505 s on 1 threads; alloced 157 MB
+sim wall: 229 s
+rc 0

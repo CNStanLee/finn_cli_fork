@@ -1,0 +1,279 @@
+============================= test session starts ==============================
+created: 6/6 workers
+6 workers [741 items]
+
+........................................................................ [  9%]
+........................................................................ [ 19%]
+........................................................................ [ 29%]
+........................................................................ [ 38%]
+........................................................................ [ 48%]
+........................................................................ [ 58%]
+........................................................................ [ 68%]
+........................................................................ [ 77%]
+........................................................................ [ 87%]
+........................................................................ [ 97%]
+....F
+============================== FAIL: tests/fpgadataflow/test_specialize_sparse_mvau.py::test_specialize_sparse_mvau_folds_reordered_inputs_by_their_resources ==============================
+[gw0] linux -- Python 3.12.7 /mnt/data6/prj/finn_cli_fork/.venv/bin/python
+
+self = <finn.custom_op.fpgadataflow.hls.matrixvectoractivation_hls.MVAU_hls object at 0x7f425ca9d220>
+name = 'weight_format'
+
+    def get_nodeattr(
+        self, name: str
+    ) -> int | float | str | bool | npt.NDArray | list[str | int | float] | None:
+        """Get a node attribute by name. Data is stored inside the ONNX node's
+        AttributeProto container. Attribute must be part of get_nodeattr_types.
+        Default value is returned if attribute is not set."""
+        try:
+>           (dtype, req, def_val, allowed_values) = self.get_nodeattr_def(name)
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/custom_op/base.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <finn.custom_op.fpgadataflow.hls.matrixvectoractivation_hls.MVAU_hls object at 0x7f425ca9d220>
+name = 'weight_format'
+
+    def get_nodeattr_def(
+        self, name: str
+    ) -> tuple[str, bool, int | float | str | bool | npt.NDArray | list[str | int | float], set | None]:
+        """Return 4-tuple (dtype, required, default_val, allowed_values) for attribute
+        with name. allowed_values will be None if not specified."""
+        allowed_values: set | None = None
+>       attrdef = self.get_nodeattr_types()[name]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'weight_format'
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/custom_op/base.py:85: KeyError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.mark.fpgadataflow
+    def test_specialize_sparse_mvau_folds_reordered_inputs_by_their_resources() -> None:
+        """For a throughput that takes SIMD 8, 1:4 weights of stride 2 need half the slots of
+        the folding of their inputs in their order once the inputs are reordered, and the layer
+        gets that folding with the estimate it was chosen by."""
+        weights = lane_weights(stride=2)
+        max_cycles = MW // 8
+        kwargs = dict(target_cycles_per_frame=max_cycles, fpgapart=PART, regroup=True, short_index=True)
+        found = {}
+        for reorder in (False, True):
+            transform = SpecializeSparseMVAU(1.0, reorder=reorder, **kwargs)
+            model = make_layer(weights, pe=MH, simd=8).transform(transform)
+            found[reorder] = getCustomOp(model.graph.node[0])
+>           assert found[reorder].get_nodeattr("weight_format") == "sfcsr"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/fpgadataflow/test_specialize_sparse_mvau.py:1302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <finn.custom_op.fpgadataflow.hls.matrixvectoractivation_hls.MVAU_hls object at 0x7f425ca9d220>
+name = 'weight_format'
+
+    def get_nodeattr(
+        self, name: str
+    ) -> int | float | str | bool | npt.NDArray | list[str | int | float] | None:
+        """Get a node attribute by name. Data is stored inside the ONNX node's
+        AttributeProto container. Attribute must be part of get_nodeattr_types.
+        Default value is returned if attribute is not set."""
+        try:
+            (dtype, req, def_val, allowed_values) = self.get_nodeattr_def(name)
+            attr = get_by_name(self.onnx_node.attribute, name)
+            if attr is not None:
+                # dtype indicates which ONNX Attribute member to use
+                # (such as i, f, s...)
+                ret = attr.__getattribute__(dtype)
+                if dtype == "s":
+                    # decode string attributes
+                    ret = ret.decode("utf-8")
+                elif dtype == "strings":
+                    ret = [x.decode("utf-8") for x in ret]
+                elif dtype == "floats":
+                    # convert from RepeatedScalarContainer to list
+                    # gives e.g. JSON serializability
+                    ret = [x for x in ret]
+                elif dtype == "ints":
+                    # convert from RepeatedScalarContainer to list
+                    # gives e.g. JSON serializability
+                    ret = [x for x in ret]
+                elif dtype == "t":
+                    # use numpy helper to convert TensorProto -> np array
+                    ret = np_helper.to_array(ret)
+                if allowed_values is not None:
+                    assert ret in allowed_values, "%s = %s not in %s" % (
+                        str(name),
+                        str(ret),
+                        str(allowed_values),
+                    )
+                return ret
+            else:
+                if req:
+                    raise Exception(
+                        """Required attribute %s unspecified in
+                    a %s node"""
+                        % (name, self.onnx_node.op_type)
+                    )
+                else:
+                    # not set, return default value
+                    return def_val
+        except KeyError:
+>           raise AttributeError(
+                f"{self.onnx_node.name} has no such attribute: " + name
+            )
+E           AttributeError: MVAU_hls_0 has no such attribute: weight_format
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/custom_op/base.py:149: AttributeError
+................                                                    [100%]
+=================================== FAILURES ===================================
+____ test_specialize_sparse_mvau_folds_reordered_inputs_by_their_resources _____
+[gw0] linux -- Python 3.12.7 /mnt/data6/prj/finn_cli_fork/.venv/bin/python
+
+self = <finn.custom_op.fpgadataflow.hls.matrixvectoractivation_hls.MVAU_hls object at 0x7f425ca9d220>
+name = 'weight_format'
+
+    def get_nodeattr(
+        self, name: str
+    ) -> int | float | str | bool | npt.NDArray | list[str | int | float] | None:
+        """Get a node attribute by name. Data is stored inside the ONNX node's
+        AttributeProto container. Attribute must be part of get_nodeattr_types.
+        Default value is returned if attribute is not set."""
+        try:
+>           (dtype, req, def_val, allowed_values) = self.get_nodeattr_def(name)
+                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/custom_op/base.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <finn.custom_op.fpgadataflow.hls.matrixvectoractivation_hls.MVAU_hls object at 0x7f425ca9d220>
+name = 'weight_format'
+
+    def get_nodeattr_def(
+        self, name: str
+    ) -> tuple[str, bool, int | float | str | bool | npt.NDArray | list[str | int | float], set | None]:
+        """Return 4-tuple (dtype, required, default_val, allowed_values) for attribute
+        with name. allowed_values will be None if not specified."""
+        allowed_values: set | None = None
+>       attrdef = self.get_nodeattr_types()[name]
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'weight_format'
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/custom_op/base.py:85: KeyError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.mark.fpgadataflow
+    def test_specialize_sparse_mvau_folds_reordered_inputs_by_their_resources() -> None:
+        """For a throughput that takes SIMD 8, 1:4 weights of stride 2 need half the slots of
+        the folding of their inputs in their order once the inputs are reordered, and the layer
+        gets that folding with the estimate it was chosen by."""
+        weights = lane_weights(stride=2)
+        max_cycles = MW // 8
+        kwargs = dict(target_cycles_per_frame=max_cycles, fpgapart=PART, regroup=True, short_index=True)
+        found = {}
+        for reorder in (False, True):
+            transform = SpecializeSparseMVAU(1.0, reorder=reorder, **kwargs)
+            model = make_layer(weights, pe=MH, simd=8).transform(transform)
+            found[reorder] = getCustomOp(model.graph.node[0])
+>           assert found[reorder].get_nodeattr("weight_format") == "sfcsr"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/fpgadataflow/test_specialize_sparse_mvau.py:1302: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <finn.custom_op.fpgadataflow.hls.matrixvectoractivation_hls.MVAU_hls object at 0x7f425ca9d220>
+name = 'weight_format'
+
+    def get_nodeattr(
+        self, name: str
+    ) -> int | float | str | bool | npt.NDArray | list[str | int | float] | None:
+        """Get a node attribute by name. Data is stored inside the ONNX node's
+        AttributeProto container. Attribute must be part of get_nodeattr_types.
+        Default value is returned if attribute is not set."""
+        try:
+            (dtype, req, def_val, allowed_values) = self.get_nodeattr_def(name)
+            attr = get_by_name(self.onnx_node.attribute, name)
+            if attr is not None:
+                # dtype indicates which ONNX Attribute member to use
+                # (such as i, f, s...)
+                ret = attr.__getattribute__(dtype)
+                if dtype == "s":
+                    # decode string attributes
+                    ret = ret.decode("utf-8")
+                elif dtype == "strings":
+                    ret = [x.decode("utf-8") for x in ret]
+                elif dtype == "floats":
+                    # convert from RepeatedScalarContainer to list
+                    # gives e.g. JSON serializability
+                    ret = [x for x in ret]
+                elif dtype == "ints":
+                    # convert from RepeatedScalarContainer to list
+                    # gives e.g. JSON serializability
+                    ret = [x for x in ret]
+                elif dtype == "t":
+                    # use numpy helper to convert TensorProto -> np array
+                    ret = np_helper.to_array(ret)
+                if allowed_values is not None:
+                    assert ret in allowed_values, "%s = %s not in %s" % (
+                        str(name),
+                        str(ret),
+                        str(allowed_values),
+                    )
+                return ret
+            else:
+                if req:
+                    raise Exception(
+                        """Required attribute %s unspecified in
+                    a %s node"""
+                        % (name, self.onnx_node.op_type)
+                    )
+                else:
+                    # not set, return default value
+                    return def_val
+        except KeyError:
+>           raise AttributeError(
+                f"{self.onnx_node.name} has no such attribute: " + name
+            )
+E           AttributeError: MVAU_hls_0 has no such attribute: weight_format
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/custom_op/base.py:149: AttributeError
+=============================== warnings summary ===============================
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187
+  /mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12080). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+    return torch._C._cuda_getDeviceCount() > 0
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20
+  /mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/base.py:20: DeprecationWarning: brevitas.fx is deprecated and will be removed in a future release.
+    from brevitas.fx import GraphModule
+
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68
+../../../prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68
+  /mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68: UserWarning: fast_hadamard_transform package not found, using standard pytorch kernels
+    warnings.warn("fast_hadamard_transform package not found, using standard pytorch kernels")
+
+tests/fpgadataflow/test_specialize_sparse_mvau.py::test_enable_sparse_mvau_estimate_only_build[True]
+  /mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/gemm_to_matmul.py:57: UserWarning: The GemmToMatMul transformation only offers explicit support for version 9 of the Gemm node, but the ONNX version of the supplied model is 20. Thus the transformation may fail or return incomplete results.
+    warnings.warn(
+
+tests/fpgadataflow/test_specialize_sparse_mvau.py::test_enable_sparse_mvau_estimate_only_build[True]
+  /mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:160: UserWarning: Assuming 2D input is NC
+    warnings.warn("Assuming 2D input is NC")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/fpgadataflow/test_specialize_sparse_mvau.py::test_specialize_sparse_mvau_folds_reordered_inputs_by_their_resources
+================= 1 failed, 740 passed, 20 warnings in 10.11s ==================

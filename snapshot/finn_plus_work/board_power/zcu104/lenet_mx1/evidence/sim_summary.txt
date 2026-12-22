@@ -1,0 +1,26 @@
+xsim simulations of the board-power harness, design lenet_mx1, 2026-12-21 22:48:30, Vivado Simulator v2022.2
+DUT clock in the clkgen / postroute scenarios: 200000 kHz
+negative test (neg): expected beat 40 of 80, bit 8 flipped in a copy of out.mem
+sources:
+  f90d71cfd1e598fffda77198130298aaefc425c1e39a8e5e3b6808748ef74215  harness/dut_wrap_null.sv
+  dfbe753534a0952418537ac09a3464c1c63de903dc752d6839f3423d24d6b84d  harness/pwr_board_top.sv
+  708a9bbb966e393e6702921df06686c2c7ffb62bf5de6bbfa69a74cac7662c78  harness/pwr_clkgen.sv
+  e568548aeaa1db7cbaa2c1227e2e9f7a1019c10dd463d8f0b3bd6806b68be3b5  harness/pwr_harness.sv
+  fb680c0c2cff671a175a9923fb1c1115863d4638486f4108a6c92ac0abd9b564  harness/pwr_sync.sv
+  8e2d9c0126b015726c53b593c3c84c446ca14f375a767b4142df584de8ec6c95  harness/pwr_vdelay.sv
+  d39d9a48783fdbcce0a23fd5e41715269e4c907db5cbfd4099f1b22a303dbb66  harness/sim/dut_wrap_restart_test.sv
+  d404a5acef149e372aa4468e6b7affa2cb0284745eaecb695eba350a657ac0ea  harness/sim/dut_wrap_stream_test.sv
+  b87b5614e2c5a53a5ba6a2a57acdb60f38c726e1e497ad1907e3afac5ed5855a  harness/sim/tb_clkgen.sv
+  a7925ae44e420c112170fc30255f275241af592a806ede5173a5e699e1d97bbe  harness/sim/tb_harness.sv
+  354398c005c028b47a4c3179f0f8188a60e2edea2ea5d5edbd8d2d38f4c5dfec  harness/sim/tb_postroute.sv
+  726e95490cb5b94cf6fddb235fc317b74a8a23122d444cbad66837f913c7a421  designs/lenet_mx1/in.mem
+  7a0196e332193451f84442bf93a5bae67d7a605c0e00427099039d6d4ce0b7db  designs/lenet_mx1/out.mem
+  3508f81f700a1405b1e1b3d4c693daf3bf46cbea0725fd3af1198abd0bf06bfe  designs/lenet_mx1/netlist/finn_design_wrapper_netlist.v
+  2ebd2249f54d8be4cda831402d67db2e3aab12ad38f3a1a2851bd39ef8f43baf  designs/lenet_common/dut_wrap.sv
+results:
+  RESULT scenario=clkgen fclk_khz=200000 edges=12060 min_high_ns=2.5000 min_low_ns=2.4990 min_period_ns=4.9990 tb_errors=0 PASS
+  RESULT scenario=neg frames=120 cycles=1440002 mismatches=1 expected_mismatches=1 first_bad_valid=1 first_bad_frame=40 tb_errors=0 PASS
+  RESULT scenario=real frames=120 cycles=1440002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+  RESULT scenario=restart frames=998 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+  RESULT scenario=restart_neg frames=998 cycles=3002 mismatches=666 expected_mismatches=>0 first_bad_valid=1 first_bad_frame=332 tb_errors=0 PASS
+  RESULT scenario=stream frames=1486 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS

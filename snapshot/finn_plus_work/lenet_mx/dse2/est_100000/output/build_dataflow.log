@@ -1,0 +1,57 @@
+[2026-12-21 17:19:11,221]INFO:Intermediate outputs will be generated in /mnt/data6/finn_plus_work/lenet_mx/dse2/est_100000/FINN_TMP
+[2026-12-21 17:19:11,221]INFO:Final outputs will be generated in /mnt/data6/finn_plus_work/lenet_mx/dse2/est_100000/output
+[2026-12-21 17:19:11,221]INFO:Build log is at /mnt/data6/finn_plus_work/lenet_mx/dse2/est_100000/output/build_dataflow.log
+[2026-12-21 17:19:11,221]INFO:Building dataflow accelerator from /mnt/data6/finn_plus_work/lenet_mx/exp_mx1_9852/model.onnx
+[2026-12-21 17:19:11,222]INFO:Running step: step_tidy_up [1/10]
+[2026-12-21 17:19:11,228]INFO:Running step: step_convert_to_hw [2/10]
+[2026-12-21 17:19:11,228]INFO:Converting high-bitwidth quantization as requant...
+[2026-12-21 17:19:11,229]INFO:Converting threshold layers (standalone)...
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_0) layout (['N', 'H', 'W', 'C']) does not match input tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_0) layout (['N', 'H', 'W', 'C']) does not match output tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_1) layout (['N', 'H', 'W', 'C']) does not match input tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_1) layout (['N', 'H', 'W', 'C']) does not match output tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_2) layout (['N', 'C']) does not match input tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_2) layout (['N', 'C']) does not match output tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_3) layout (['N', 'C']) does not match input tensor layout (None).
+[2026-12-21 17:19:11,229]WARNING:MultiThreshold (MultiThreshold_3) layout (['N', 'C']) does not match output tensor layout (None).
+[2026-12-21 17:19:11,230]INFO:Converting quantized matmul layers...
+[2026-12-21 17:19:11,233]INFO:Converting pooling layers...
+[2026-12-21 17:19:11,236]INFO:Converting conv input generator...
+[2026-12-21 17:19:11,239]INFO:Converting Flatten...
+[2026-12-21 17:19:11,240]INFO:Checking for graph forks (duplicate streams)...
+[2026-12-21 17:19:11,241]WARNING:/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/transformation/infer_data_layouts.py:151: UserWarning: Assuming 4D input is NCHW
+  warnings.warn("Assuming 4D input is NCHW")
+
+[2026-12-21 17:19:11,248]INFO:Running step: step_minimize_bit_width_initial [3/10]
+[2026-12-21 17:19:11,253]WARNING:inputDataType changing for Thresholding_0: INT32 -> INT12
+[2026-12-21 17:19:11,257]WARNING:inputDataType changing for Thresholding_1: INT32 -> INT16
+[2026-12-21 17:19:11,260]WARNING:inputDataType changing for Thresholding_2: INT32 -> INT13
+[2026-12-21 17:19:11,263]WARNING:inputDataType changing for Thresholding_3: INT32 -> INT13
+[2026-12-21 17:19:11,347]INFO:Running step: step_create_dataflow_partition [4/10]
+[2026-12-21 17:19:11,350]INFO:Running step: step_specialize_layers [5/10]
+[2026-12-21 17:19:11,355]INFO:Running step: step_target_fps_parallelization [6/10]
+[2026-12-21 17:19:11,356]WARNING:Node ConvolutionInputGenerator_rtl_0 did not meet the target cycles. SIMD was finalized to 1. Estimated: 19733 (cyc/frame), Target: 2000 (cyc/frame).
+[2026-12-21 17:19:11,357]WARNING:Node ConvolutionInputGenerator_rtl_2 did not meet the target cycles. SIMD was finalized to 6. Estimated: 2561 (cyc/frame), Target: 2000 (cyc/frame).
+[2026-12-21 17:19:11,360]WARNING:One or more nodes did not reach the target throughput. 
+[2026-12-21 17:19:11,365]INFO:MVAU_hls_0: keeping the MVAU_hls (PE=3, SIMD=25 with 2 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-21 17:19:11,370]INFO:MVAU_hls_1: keeping the MVAU_hls (PE=1, SIMD=150 with 16 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-21 17:19:11,914]INFO:MVAU_rtl_0: using the sparse RTL MVU (PE=1, SIMD=25 with 480 SF-CSR beats and 16 input words per input vector, indexed within windows of 4) instead of the MVAU_rtl (PE=1, SIMD=25 with 1920 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-21 17:19:12,194]INFO:MVAU_rtl_1: using the sparse RTL MVU (PE=1, SIMD=2 with 1260 SF-CSR beats and 60 input words per input vector, indexed within windows of 12) instead of the MVAU_rtl (PE=1, SIMD=6 with 1680 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-21 17:19:12,254]INFO:MVAU_rtl_2: using the sparse RTL MVU (PE=1, SIMD=1 with 210 SF-CSR beats and 84 input words per input vector, indexed within windows of 28) instead of the MVAU_rtl (PE=1, SIMD=1 with 840 dense steps per input vector), a gain of 4.00x in multiplier time.
+[2026-12-21 17:19:12,256]INFO:MVAU_hls_0: keeping the MVAU_hls (PE=3, SIMD=25 with 2 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-21 17:19:12,261]INFO:MVAU_hls_1: keeping the MVAU_hls (PE=1, SIMD=150 with 16 dense steps per input vector) since no folding of the sparse RTL MVU both gains 2x in multiplier time and stays within the estimated resources of the layer.
+[2026-12-21 17:19:55,414]INFO:MVAU_hls_0: unrolling for fused adder graphs, 671 instead of 5292 LUT equivalents for MVAU_hls_0.
+[2026-12-21 17:19:55,414]INFO:MVAU_hls_1: unrolling for fused adder graphs, 5924 instead of 12396 LUT equivalents for MVAU_hls_1.
+[2026-12-21 17:19:55,414]INFO:MVAU_rtl_0, MVAU_rtl_1, MVAU_rtl_2: kept as folded, 18622 LUT equivalents.
+[2026-12-21 17:19:55,418]INFO:Running step: step_apply_folding_config [7/10]
+[2026-12-21 17:19:55,419]INFO:No folding config json provided, skipping step_apply_folding_config.
+[2026-12-21 17:19:55,419]INFO:MVAU_rtl_2: keeping the MVAU_rtl since the folding (SIMD=25, PE=1) does not unroll the weight matrix fully.
+[2026-12-21 17:19:55,419]INFO:MVAU_rtl_3: keeping the MVAU_rtl since the folding (SIMD=2, PE=1) does not unroll the weight matrix fully.
+[2026-12-21 17:19:55,419]INFO:MVAU_rtl_4: keeping the MVAU_rtl since the folding (SIMD=1, PE=1) does not unroll the weight matrix fully.
+[2026-12-21 17:19:55,426]INFO:FusedLayers_rtl_0: fused MVAU_rtl_0, Thresholding_rtl_0; threshold layers as ['compare'], adder graph cost 511
+[2026-12-21 17:19:55,453]INFO:FusedLayers_rtl_1: fused MVAU_rtl_1, Thresholding_rtl_1; threshold layers as ['shift'], adder graph cost 4989
+[2026-12-21 17:19:55,455]INFO:Running step: step_minimize_bit_width [8/10]
+[2026-12-21 17:19:55,617]INFO:Running step: step_transpose_decomposition [9/10]
+[2026-12-21 17:19:55,617]INFO:Model doesn't contain any Shuffle nodes, skipping step_transpose_decomposition.
+[2026-12-21 17:19:55,617]INFO:Running step: step_generate_estimate_reports [10/10]
+[2026-12-21 17:19:55,680]INFO:No empirical QoR models available (FINN_QOR_MODEL_DIR), skipping

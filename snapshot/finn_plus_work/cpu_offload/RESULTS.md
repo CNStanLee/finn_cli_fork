@@ -72,3 +72,27 @@ shared with the IO port; `rv_soc.v` now uses Vivado's byte-write block-RAM templ
 Reading: on the soft core the da4ml graph of the sparse model is 17.6x faster than dense C of the dense model (2.0
 points less accuracy) and 17.7x faster than dense C of the same model; for the dense model the scalar adder graph is
 only 1.3x faster than dense C. Same conclusion as on x86: the execution style has to be chosen per target and sparsity.
+
+# Clava with the adder graph itself as input (2026-12-10)
+
+Question: can Clava take da4ml's graph (not C written by another emitter) and produce the RISC-V kernel? Clava and the
+other published packages of its group (lara, flow, onnx-flow, extended-task-graph, hoopa, clava-code-transforms, ...)
+have no ready-made "dataflow graph in, C out" tool: Clava's input is C/C++ source, onnx-flow's input and output are
+ONNX (plus JSON / DOT). A Clava script, however, can read any file and insert generated code, so the conversion can
+live inside Clava.
+
+Flow: `riscv/graph2c_rv.js` (Clava 3.5.3) reads the file da4ml writes (`kernels/NET/da/model/comb.json.gz`, plain
+JSON: operands, opcode, shifts and value interval of each operation), generates one C statement per operation
+(`riscv/da_graph.mjs`, a JavaScript port of `emit_c.py`) into the empty `da_fn()` of the skeleton
+`riscv/fw/da_native_skeleton.h`, rebuilds the AST (Clang parses the generated kernel), then instruments the benchmark
+as before. `riscv/run_rv_graph.sh L20k_g L_d1w8g_a4_s90 20000 L20k`.
+
+Checks:
+- the generator gives the same statements as `emit_c.py` for both models and both integer widths
+  (664 / 664 for `L_d1w8g_a4_s90`, 4,054 / 4,054 for `D_w8a4_dense`, 0 different);
+- for the Table I design (`L_d1w8g_a4_s90`, 659 operations) the RV32 firmware built from Clava's output is
+  byte-identical to the one of the emit_c.py flow (`build/L20k/fw.bin`, 1,697,168 bytes, sha256 4c0ccd6df04a1bc3...),
+  so the measured 8,783.8 cycles per inference and 0 errors over 20,000 inputs hold unchanged.
+
+With this flow "Clava exports the adder graph as C code for a RISC-V core" describes what runs. The instrumentation
+(cycle counters) is for the measurement only; the deployed image does not need it.

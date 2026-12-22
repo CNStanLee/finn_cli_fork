@@ -27,7 +27,15 @@
 | 数据集 | `/mnt/data6/datasets/radioml`（20 GB）、`/mnt/data6/datasets/imagenet` | |
 | 监控 | `watchdog/watchdog.py`、`jobs.json`、`state.json` | |
 | 进度页数据 | `/mnt/data6/prj/finn_cli_fork/dev_notes/progress/*.json`（由 `make_data.py`、`jobs.py` 生成） | 每一行都注明了来源 |
-| 论文 | `/mnt/data6/prj/finn_cli_fork/TMP_PAPER/CODES26_v2`，`CHANGES.md` | 编译出的 PDF 在 `TMP_PAPER/CODES26_v2.pdf` |
+| 论文（旧，停用） | `/mnt/data6/prj/finn_cli_fork/TMP_PAPER/CODES26_v2` | |
+| 精度：ResNet-18 的各种模式 | `accuracy/pattern/`（`run.log`、`run_pattern9.sh`、作废的在 `void_1222/`） | 每次 29 分钟；`ablation/x62/predict.py` 用单层损失之和预测 |
+| UNSW-NB15 五目标三种子 | `ablation/x63/all45.json`，新建的在 `ablation/x63/placed/`，旧的在 `ablation/x46/`、`ablation/x45/` | 图 18、表 8 |
+| 按目标选比例 | `ablation/x62/`（`excess_at4.json`、`predict.json`） | 图 22 |
+| 稠密单元用 DSP | `ablation/x64/*.json` | 5.7 |
+| 单层对照（车道、窗口、多路器引擎） | `nm/{x1a,x1b,x1c,sizes,lane_short,mux}` | 图 14、15 |
+| 板上功耗 | `board_power/u55c/pairs.json`、`board_power/RESULTS.md`、`board_power/zcu104/results/` | 表 13、图 23 |
+| 整网 RTL 输出校验 | `paper_builds/check_rtl/<构建>.txt`、`queue.log` | 5.1 |
 
 源码树（git worktree，都在 `/mnt/data6/finn_plus_work/worktrees/`）：`paper-rml2`（run/paper-rml2，RadioML 构建用）、
 `paper-rml`（计时构建用）、`paper-run`（ResNet-18）、`paper-run2`（MobileNet-V1），以及各功能分支。都已推到 fork。
+- `ablation/x55/sweep/*/output/intermediate_models/*.onnx` 已逐个压成 `.onnx.zst`（12-22，省 3.4 GB）；`x62/sweep62.sh` 从 `pre_<ratio>` 起步，要用时先解压。报告文件没有动。

@@ -1,0 +1,51 @@
+##### lenet_mx10_null chain started 2026-12-21 20:39:13 (frequencies: 200)
+##### lenet_mx10_null presim 2026-12-21 20:39:13
+negative test: expected beat 40, bit 8 flipped
+RESULT scenario=real frames=310 cycles=600002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_mx10_null/presim/sim_*.log
+##### lenet_mx10_null build 2026-12-21 20:39:19
+=== lenet_mx10_null at 200 MHz (default) 2026-12-21 20:39:19
+lenet_mx10_null: 200000 kHz (MMCM M=14 D=1 O=7, VCO 1400 MHz), mode 1, NULL build, 1 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_mx10_null
+BUILD_RESULT lenet_mx10_null, DUT clock 200000 kHz, MMCM M=14 D=1 O=7, implementation 'default' WNS=3.041 TNS=0.000 WHS=0.020 WPWS=1.958 met=1
+BUILD DONE lenet_mx10_null
+=== timing met at 200 MHz (default) 2026-12-21 20:42:14
+design=lenet_mx10_null
+fclk_khz=200000
+clk_dut_period_ns=5.000
+mmcm=M=14 D=1 O=7
+impl=default
+wns_ns=3.041
+tns_ns=0.000
+whs_ns=0.020
+wpws_ns=1.958
+timing_met=1
+total_lut=190
+total_ff=444
+total_bram_tiles=1
+total_dsp=0
+dut_lut=39
+dut_ff=37
+dut_bram_tiles=0
+dut_dsp=0
+##### lenet_mx10_null netlist 2026-12-21 20:42:14
+##### lenet_mx10_null sim 2026-12-21 20:42:43
+negative test: expected beat 40, bit 8 flipped
+RESULT scenario=real frames=310 cycles=600002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=200000 edges=12060 min_high_ns=2.5000 min_low_ns=2.4990 min_period_ns=4.9990 tb_errors=0 PASS
+RESULT scenario=postroute frames=310 cycles=600002 mismatches=0 first_bad_valid=0 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/lenet_mx10_null/evidence/sim_*.log
+##### lenet_mx10_null sw 2026-12-21 20:43:36
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### lenet_mx10_null hosttest 2026-12-21 20:43:36
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### lenet_mx10_null package 2026-12-21 20:43:41
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/lenet_mx10_null: 25 files, SHA256SUMS ok
+##### lenet_mx10_null dryrun 2026-12-21 20:43:41
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### lenet_mx10_null all steps done 2026-12-21 20:43:41

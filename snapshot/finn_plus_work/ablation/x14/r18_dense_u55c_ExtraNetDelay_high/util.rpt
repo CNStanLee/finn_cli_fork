@@ -1,0 +1,973 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date         : Wed Dec 16 18:38:34 2026
+| Host         : build-machine running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_utilization -file /mnt/data6/finn_plus_work/ablation/x14/r18_dense_u55c_ExtraNetDelay_high/util.rpt
+| Design       : StreamingDataflowPartition_1_wrapper
+| Device       : xcu55c-fsvh2892-2L-e
+| Speed File   : -2L
+| Design State : Routed
+----------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. CLB Logic
+1.1 Summary of Registers by Type
+2. CLB Logic Distribution
+3. BLOCKRAM
+4. ARITHMETIC
+5. I/O
+6. CLOCK
+7. ADVANCED
+8. CONFIGURATION
+9. Primitives
+10. Black Boxes
+11. Instantiated Netlists
+12. SLR Connectivity
+13. SLR Connectivity Matrix
+14. SLR CLB Logic and Dedicated Block Utilization
+15. SLR IO Utilization
+
+1. CLB Logic
+------------
+
++----------------------------+--------+-------+------------+-----------+-------+
+|          Site Type         |  Used  | Fixed | Prohibited | Available | Util% |
++----------------------------+--------+-------+------------+-----------+-------+
+| CLB LUTs                   |  84608 |     0 |          0 |   1303680 |  6.49 |
+|   LUT as Logic             |  72793 |     0 |          0 |   1303680 |  5.58 |
+|   LUT as Memory            |  11815 |     0 |          0 |    600960 |  1.97 |
+|     LUT as Distributed RAM |   6706 |     0 |            |           |       |
+|     LUT as Shift Register  |   5109 |     0 |            |           |       |
+| CLB Registers              | 143494 |     0 |          0 |   2607360 |  5.50 |
+|   Register as Flip Flop    | 143494 |     0 |          0 |   2607360 |  5.50 |
+|   Register as Latch        |      0 |     0 |          0 |   2607360 |  0.00 |
+| CARRY8                     |   1465 |     0 |          0 |    162960 |  0.90 |
+| F7 Muxes                   |  12697 |     0 |          0 |    651840 |  1.95 |
+| F8 Muxes                   |   5280 |     0 |          0 |    325920 |  1.62 |
+| F9 Muxes                   |      0 |     0 |          0 |    162960 |  0.00 |
++----------------------------+--------+-------+------------+-----------+-------+
+* Warning! LUT value is adjusted to account for LUT combining.
+
+
+1.1 Summary of Registers by Type
+--------------------------------
+
++--------+--------------+-------------+--------------+
+|  Total | Clock Enable | Synchronous | Asynchronous |
++--------+--------------+-------------+--------------+
+| 0      |            _ |           - |            - |
+| 0      |            _ |           - |          Set |
+| 0      |            _ |           - |        Reset |
+| 0      |            _ |         Set |            - |
+| 0      |            _ |       Reset |            - |
+| 0      |          Yes |           - |            - |
+| 0      |          Yes |           - |          Set |
+| 0      |          Yes |           - |        Reset |
+| 2524   |          Yes |         Set |            - |
+| 140970 |          Yes |       Reset |            - |
++--------+--------------+-------------+--------------+
+
+
+2. CLB Logic Distribution
+-------------------------
+
++--------------------------------------------+--------+-------+------------+-----------+-------+
+|                  Site Type                 |  Used  | Fixed | Prohibited | Available | Util% |
++--------------------------------------------+--------+-------+------------+-----------+-------+
+| CLB                                        |  24589 |     0 |          0 |    162960 | 15.09 |
+|   CLBL                                     |  12932 |     0 |            |           |       |
+|   CLBM                                     |  11657 |     0 |            |           |       |
+| LUT as Logic                               |  72793 |     0 |          0 |   1303680 |  5.58 |
+|   using O5 output only                     |    964 |       |            |           |       |
+|   using O6 output only                     |  57819 |       |            |           |       |
+|   using O5 and O6                          |  14010 |       |            |           |       |
+| LUT as Memory                              |  11815 |     0 |          0 |    600960 |  1.97 |
+|   LUT as Distributed RAM                   |   6706 |     0 |            |           |       |
+|     using O5 output only                   |      0 |       |            |           |       |
+|     using O6 output only                   |   6664 |       |            |           |       |
+|     using O5 and O6                        |     42 |       |            |           |       |
+|   LUT as Shift Register                    |   5109 |     0 |            |           |       |
+|     using O5 output only                   |      0 |       |            |           |       |
+|     using O6 output only                   |   2997 |       |            |           |       |
+|     using O5 and O6                        |   2112 |       |            |           |       |
+| CLB Registers                              | 143494 |     0 |          0 |   2607360 |  5.50 |
+|   Register driven from within the CLB      |  21646 |       |            |           |       |
+|   Register driven from outside the CLB     | 121848 |       |            |           |       |
+|     LUT in front of the register is unused |  82874 |       |            |           |       |
+|     LUT in front of the register is used   |  38974 |       |            |           |       |
+| Unique Control Sets                        |   5967 |       |          0 |    325920 |  1.83 |
++--------------------------------------------+--------+-------+------------+-----------+-------+
+* * Note: Available Control Sets calculated as Slices * 2, Review the Control Sets Report for more information regarding control sets.
+
+
+3. BLOCKRAM
+-----------
+
++-------------------+------+-------+------------+-----------+-------+
+|     Site Type     | Used | Fixed | Prohibited | Available | Util% |
++-------------------+------+-------+------------+-----------+-------+
+| Block RAM Tile    | 1404 |     0 |          0 |      2016 | 69.64 |
+|   RAMB36/FIFO*    | 1379 |     0 |          0 |      2016 | 68.40 |
+|     RAMB36E2 only | 1379 |       |            |           |       |
+|   RAMB18          |   50 |     0 |          0 |      4032 |  1.24 |
+|     RAMB18E2 only |   50 |       |            |           |       |
+| URAM              |   69 |     0 |          0 |       960 |  7.19 |
++-------------------+------+-------+------------+-----------+-------+
+* Note: Each Block RAM Tile only has one FIFO logic available and therefore can accommodate only one FIFO36E2 or one FIFO18E2. However, if a FIFO18E2 occupies a Block RAM Tile, that tile can still accommodate a RAMB18E2
+
+
+4. ARITHMETIC
+-------------
+
++----------------+------+-------+------------+-----------+-------+
+|    Site Type   | Used | Fixed | Prohibited | Available | Util% |
++----------------+------+-------+------------+-----------+-------+
+| DSPs           |   15 |     0 |          0 |      9024 |  0.17 |
+|   DSP48E2 only |   15 |       |            |           |       |
++----------------+------+-------+------------+-----------+-------+
+
+
+5. I/O
+------
+
++------------------+------+-------+------------+-----------+-------+
+|     Site Type    | Used | Fixed | Prohibited | Available | Util% |
++------------------+------+-------+------------+-----------+-------+
+| Bonded IOB       |    0 |     0 |          0 |       624 |  0.00 |
+| HPIOB_M          |    0 |     0 |          0 |       288 |  0.00 |
+| HPIOB_S          |    0 |     0 |          0 |       288 |  0.00 |
+| HPIOB_SNGL       |    0 |     0 |          0 |        48 |  0.00 |
+| HPIOBDIFFINBUF   |    0 |     0 |          0 |       288 |  0.00 |
+| HPIOBDIFFOUTBUF  |    0 |     0 |          0 |       288 |  0.00 |
+| BITSLICE_CONTROL |    0 |     0 |          0 |        96 |  0.00 |
+| BITSLICE_RX_TX   |    0 |     0 |          0 |      3744 |  0.00 |
+| BITSLICE_TX      |    0 |     0 |          0 |        96 |  0.00 |
+| RIU_OR           |    0 |     0 |          0 |        48 |  0.00 |
++------------------+------+-------+------------+-----------+-------+
+
+
+6. CLOCK
+--------
+
++----------------------+------+-------+------------+-----------+-------+
+|       Site Type      | Used | Fixed | Prohibited | Available | Util% |
++----------------------+------+-------+------------+-----------+-------+
+| GLOBAL CLOCK BUFFERs |    0 |     0 |          0 |      1008 |  0.00 |
+|   BUFGCE             |    0 |     0 |          0 |       288 |  0.00 |
+|   BUFGCE_DIV         |    0 |     0 |          0 |        48 |  0.00 |
+|   BUFG_GT            |    0 |     0 |          0 |       576 |  0.00 |
+|   BUFGCTRL*          |    0 |     0 |          0 |        96 |  0.00 |
+| PLL                  |    0 |     0 |          0 |        24 |  0.00 |
+| MMCM                 |    0 |     0 |          0 |        12 |  0.00 |
++----------------------+------+-------+------------+-----------+-------+
+* Note: Each used BUFGCTRL counts as two GLOBAL CLOCK BUFFERs. This table does not include global clocking resources, only buffer cell usage. See the Clock Utilization Report (report_clock_utilization) for detailed accounting of global clocking resource availability.
+
+
+7. ADVANCED
+-----------
+
++----------------------+------+-------+------------+-----------+-------+
+|       Site Type      | Used | Fixed | Prohibited | Available | Util% |
++----------------------+------+-------+------------+-----------+-------+
+| CMACE4               |    0 |     0 |          0 |         8 |  0.00 |
+| GTYE4_CHANNEL        |    0 |     0 |          0 |        40 |  0.00 |
+| GTYE4_COMMON         |    0 |     0 |          0 |        10 |  0.00 |
+| HBM_REF_CLK          |    0 |     0 |          0 |         2 |  0.00 |
+| HBM_SNGLBLI_INTF_APB |    0 |     0 |          0 |        32 |  0.00 |
+| HBM_SNGLBLI_INTF_AXI |    0 |     0 |          0 |        32 |  0.00 |
+| ILKNE4               |    0 |     0 |          0 |         4 |  0.00 |
+| OBUFDS_GTE4          |    0 |     0 |          0 |        20 |  0.00 |
+| OBUFDS_GTE4_ADV      |    0 |     0 |          0 |        20 |  0.00 |
+| PCIE40E4             |    0 |     0 |          0 |         2 |  0.00 |
+| PCIE4CE4             |    0 |     0 |          0 |         4 |  0.00 |
+| SYSMONE4             |    0 |     0 |          0 |         3 |  0.00 |
++----------------------+------+-------+------------+-----------+-------+
+
+
+8. CONFIGURATION
+----------------
+
++-------------+------+-------+------------+-----------+-------+
+|  Site Type  | Used | Fixed | Prohibited | Available | Util% |
++-------------+------+-------+------------+-----------+-------+
+| BSCANE2     |    0 |     0 |          0 |        12 |  0.00 |
+| DNA_PORTE2  |    0 |     0 |          0 |         3 |  0.00 |
+| EFUSE_USR   |    0 |     0 |          0 |         3 |  0.00 |
+| FRAME_ECCE4 |    0 |     0 |          0 |         3 |  0.00 |
+| ICAPE3      |    0 |     0 |          0 |         6 |  0.00 |
+| MASTER_JTAG |    0 |     0 |          0 |         3 |  0.00 |
+| STARTUPE3   |    0 |     0 |          0 |         3 |  0.00 |
++-------------+------+-------+------------+-----------+-------+
+
+
+9. Primitives
+-------------
+
++----------+--------+---------------------+
+| Ref Name |  Used  | Functional Category |
++----------+--------+---------------------+
+| FDRE     | 140970 |            Register |
+| LUT6     |  44779 |                 CLB |
+| LUT3     |  16123 |                 CLB |
+| MUXF7    |  12697 |                 CLB |
+| LUT5     |  10304 |                 CLB |
+| LUT4     |   8655 |                 CLB |
+| RAMD64E  |   6664 |                 CLB |
+| LUT2     |   6310 |                 CLB |
+| MUXF8    |   5280 |                 CLB |
+| SRL16E   |   4993 |                 CLB |
+| FDSE     |   2524 |            Register |
+| SRLC32E  |   2228 |                 CLB |
+| CARRY8   |   1465 |                 CLB |
+| RAMB36E2 |   1379 |            BLOCKRAM |
+| LUT1     |    632 |                 CLB |
+| RAMD32   |     74 |                 CLB |
+| URAM288  |     69 |            BLOCKRAM |
+| RAMB18E2 |     50 |            BLOCKRAM |
+| DSP48E2  |     15 |          Arithmetic |
+| RAMS32   |     10 |                 CLB |
++----------+--------+---------------------+
+
+
+10. Black Boxes
+---------------
+
++----------+------+
+| Ref Name | Used |
++----------+------+
+
+
+11. Instantiated Netlists
+-------------------------
+
++----------------------------------------------------------------------------------------------------+------+
+|                                              Ref Name                                              | Used |
++----------------------------------------------------------------------------------------------------+------+
+| StreamingDataflowPartition_1_ap_rst_n_tree_0                                                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_9_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_9_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_8_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_8_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_7_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_7_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_6_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_6_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_5_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_5_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_4_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_4_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_3_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_3_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_2_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_2_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_28_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_28_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_27_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_27_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_26_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_26_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_25_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_25_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_24_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_24_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_23_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_23_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_22_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_22_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_21_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_21_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_20_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_20_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_1_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_1_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_19_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_19_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_18_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_18_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_17_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_17_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_16_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_16_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_15_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_15_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_14_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_14_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_13_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_13_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_12_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_12_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_11_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_11_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_10_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_10_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_0_rst_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Thresholding_rtl_0_0                     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_9_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_9_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_99_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_99_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_98_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_98_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_97_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_97_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_96_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_96_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_95_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_95_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_94_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_94_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_93_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_93_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_92_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_92_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_91_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_91_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_90_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_90_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_8_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_8_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_89_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_89_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_88_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_88_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_87_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_87_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_86_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_86_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_85_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_85_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_84_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_84_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_83_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_83_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_82_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_82_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_81_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_81_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_80_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_80_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_7_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_7_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_79_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_79_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_78_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_78_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_77_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_77_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_76_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_76_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_75_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_75_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_74_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_74_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_73_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_73_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_72_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_72_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_71_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_71_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_70_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_70_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_6_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_6_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_69_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_69_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_68_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_68_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_67_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_67_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_66_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_66_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_65_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_65_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_64_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_64_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_63_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_63_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_62_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_62_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_61_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_61_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_60_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_60_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_5_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_5_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_59_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_59_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_58_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_58_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_57_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_57_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_56_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_56_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_55_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_55_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_54_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_54_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_53_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_53_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_52_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_52_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_51_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_51_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_50_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_50_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_4_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_4_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_49_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_49_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_48_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_48_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_47_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_47_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_46_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_46_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_45_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_45_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_44_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_44_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_43_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_43_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_42_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_42_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_41_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_41_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_40_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_40_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_3_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_3_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_39_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_39_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_38_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_38_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_37_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_37_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_36_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_36_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_35_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_35_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_34_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_34_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_33_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_33_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_32_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_32_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_31_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_31_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_30_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_30_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_2_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_2_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_29_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_29_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_28_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_28_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_27_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_27_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_26_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_26_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_25_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_25_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_24_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_24_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_23_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_23_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_22_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_22_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_21_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_21_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_20_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_20_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_1_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_1_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_19_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_19_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_18_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_18_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_17_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_17_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_16_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_16_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_15_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_15_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_155_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_155_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_154_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_154_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_153_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_153_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_152_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_152_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_151_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_151_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_150_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_150_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_14_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_14_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_149_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_149_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_148_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_148_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_147_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_147_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_146_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_146_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_145_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_145_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_144_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_144_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_143_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_143_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_142_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_142_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_141_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_141_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_140_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_140_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_13_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_13_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_139_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_139_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_138_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_138_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_137_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_137_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_136_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_136_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_135_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_135_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_134_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_134_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_133_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_133_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_132_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_132_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_131_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_131_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_130_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_130_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_12_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_12_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_129_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_129_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_128_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_128_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_127_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_127_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_126_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_126_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_125_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_125_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_124_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_124_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_123_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_123_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_122_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_122_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_121_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_121_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_120_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_120_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_11_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_11_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_119_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_119_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_118_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_118_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_117_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_117_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_116_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_116_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_115_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_115_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_114_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_114_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_113_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_113_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_112_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_112_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_111_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_111_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_110_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_110_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_10_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_10_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_109_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_109_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_108_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_108_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_107_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_107_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_106_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_106_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_105_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_105_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_104_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_104_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_103_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_103_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_102_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_102_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_101_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_101_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_100_rst_0              |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_100_0                  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_0_rst_0                |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingFIFO_rtl_0_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_9_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_9_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_8_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_8_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_7_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_7_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_6_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_6_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_5_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_5_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_4_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_4_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_3_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_3_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_39_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_39_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_38_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_38_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_37_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_37_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_36_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_36_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_35_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_35_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_34_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_34_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_33_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_33_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_32_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_32_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_31_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_31_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_30_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_30_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_2_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_2_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_29_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_29_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_28_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_28_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_27_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_27_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_26_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_26_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_25_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_25_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_24_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_24_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_23_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_23_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_22_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_22_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_21_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_21_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_20_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_20_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_1_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_1_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_19_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_19_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_18_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_18_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_17_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_17_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_16_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_16_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_15_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_15_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_14_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_14_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_13_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_13_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_12_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_12_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_11_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_11_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_10_rst_0 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_10_0     |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_0_rst_0  |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_StreamingDataWidthConverter_rtl_0_0      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Pool_hls_0_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_Pool_hls_0_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_rtl_1_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_rtl_1_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_rtl_1_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_rtl_0_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_rtl_0_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_rtl_0_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_9_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_9_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_9_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_8_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_8_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_8_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_7_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_7_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_7_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_6_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_6_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_6_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_5_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_5_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_5_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_4_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_4_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_4_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_3_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_3_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_3_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_2_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_2_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_2_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_1_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_1_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_1_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_18_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_18_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_18_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_17_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_17_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_17_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_16_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_16_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_16_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_15_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_15_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_15_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_14_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_14_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_14_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_13_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_13_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_13_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_12_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_12_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_12_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_11_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_11_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_11_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_10_wstrm_0                      |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_10_rst_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_10_0                            |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_0_wstrm_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_0_rst_0                         |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_MVAU_hls_0_0                             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_9_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_9_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_8_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_8_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_7_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_7_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_6_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_6_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_5_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_5_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_4_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_4_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_3_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_3_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_2_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_2_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_1_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_1_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_16_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_16_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_15_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_15_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_14_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_14_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_13_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_13_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_12_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_12_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_11_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_11_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_10_rst_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_10_0                       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_0_rst_0                    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_FMPadding_rtl_0_0                        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseMul_hls_0_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseMul_hls_0_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_8_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_8_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_7_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_7_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_6_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_6_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_5_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_5_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_4_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_4_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_3_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_3_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_2_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_2_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_1_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_1_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_0_rst_0               |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ElementwiseAdd_hls_0_0                   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_7_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_7_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_6_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_6_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_5_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_5_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_4_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_4_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_3_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_3_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_2_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_2_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_1_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_1_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_0_rst_0             |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_DuplicateStreams_hls_0_0                 |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_9_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_9_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_8_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_8_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_7_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_7_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_6_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_6_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_5_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_5_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_4_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_4_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_3_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_3_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_2_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_2_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_20_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_20_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_1_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_1_0        |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_19_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_19_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_18_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_18_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_17_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_17_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_16_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_16_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_15_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_15_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_14_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_14_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_13_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_13_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_12_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_12_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_11_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_11_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_10_rst_0   |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_10_0       |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_0_rst_0    |    1 |
+| StreamingDataflowPartition_1_StreamingDataflowPartition_1_ConvolutionInputGenerator_rtl_0_0        |    1 |
++----------------------------------------------------------------------------------------------------+------+
+
+
+12. SLR Connectivity
+--------------------
+
++----------------------------------+------+-------+-----------+-------+
+|                                  | Used | Fixed | Available | Util% |
++----------------------------------+------+-------+-----------+-------+
+| SLR2 <-> SLR1                    |   13 |       |     23040 |  0.06 |
+|   SLR1 -> SLR2                   |   12 |       |           |  0.05 |
+|     Using TX_REG only            |    0 |     0 |           |       |
+|     Using RX_REG only            |    0 |     0 |           |       |
+|     Using Both TX_REG and RX_REG |    0 |     0 |           |       |
+|   SLR2 -> SLR1                   |    1 |       |           | <0.01 |
+|     Using TX_REG only            |    0 |     0 |           |       |
+|     Using RX_REG only            |    0 |     0 |           |       |
+|     Using Both TX_REG and RX_REG |    0 |     0 |           |       |
+| SLR1 <-> SLR0                    |   18 |       |     23040 |  0.08 |
+|   SLR0 -> SLR1                   |    5 |       |           |  0.02 |
+|     Using TX_REG only            |    0 |     0 |           |       |
+|     Using RX_REG only            |    0 |     0 |           |       |
+|     Using Both TX_REG and RX_REG |    0 |     0 |           |       |
+|   SLR1 -> SLR0                   |   13 |       |           |  0.06 |
+|     Using TX_REG only            |    0 |     0 |           |       |
+|     Using RX_REG only            |    0 |     0 |           |       |
+|     Using Both TX_REG and RX_REG |    0 |     0 |           |       |
++----------------------------------+------+-------+-----------+-------+
+| Total SLLs Used                  |   31 |       |           |       |
++----------------------------------+------+-------+-----------+-------+
+
+
+13. SLR Connectivity Matrix
+---------------------------
+
++-----------+------+------+------+
+| FROM \ TO | SLR2 | SLR1 | SLR0 |
++-----------+------+------+------+
+| SLR2      |    0 |    1 |    0 |
+| SLR1      |   11 |    0 |   13 |
+| SLR0      |    1 |    4 |    0 |
++-----------+------+------+------+
+
+
+14. SLR CLB Logic and Dedicated Block Utilization
+-------------------------------------------------
+
++----------------------------+-------+-------+-------+--------+--------+--------+
+|          Site Type         |  SLR0 |  SLR1 |  SLR2 | SLR0 % | SLR1 % | SLR2 % |
++----------------------------+-------+-------+-------+--------+--------+--------+
+| CLB                        | 14599 |  4399 |  5591 |  26.56 |   8.15 |  10.35 |
+|   CLBL                     |  7429 |  2479 |  3024 |  25.37 |   8.47 |  10.33 |
+|   CLBM                     |  7170 |  1920 |  2567 |  27.92 |   7.77 |  10.38 |
+| CLB LUTs                   | 53514 | 13389 | 17705 |  12.17 |   3.10 |   4.10 |
+|   LUT as Logic             | 45531 | 11892 | 15370 |  10.36 |   2.75 |   3.56 |
+|     using O5 output only   |   692 |   124 |   148 |   0.16 |   0.03 |   0.03 |
+|     using O6 output only   | 35456 |  9782 | 12581 |   8.06 |   2.26 |   2.91 |
+|     using O5 and O6        |  9383 |  1986 |  2641 |   2.13 |   0.46 |   0.61 |
+|   LUT as Memory            |  7983 |  1497 |  2335 |   3.89 |   0.76 |   1.18 |
+|     LUT as Distributed RAM |  4190 |   964 |  1552 |   2.04 |   0.49 |   0.78 |
+|       using O5 output only |     0 |     0 |     0 |   0.00 |   0.00 |   0.00 |
+|       using O6 output only |  4148 |   964 |  1552 |   2.02 |   0.49 |   0.78 |
+|       using O5 and O6      |    42 |     0 |     0 |   0.02 |   0.00 |   0.00 |
+|     LUT as Shift Register  |  3793 |   533 |   783 |   1.85 |   0.27 |   0.40 |
+|       using O5 output only |     0 |     0 |     0 |   0.00 |   0.00 |   0.00 |
+|       using O6 output only |  2201 |   309 |   487 |   1.07 |   0.16 |   0.25 |
+|       using O5 and O6      |  1592 |   224 |   296 |   0.77 |   0.11 |   0.15 |
+| CLB Registers              | 81098 | 27194 | 35202 |   9.22 |   3.15 |   4.07 |
+| CARRY8                     |  1117 |   158 |   190 |   2.03 |   0.29 |   0.35 |
+| F7 Muxes                   |  5917 |  2920 |  3860 |   2.69 |   1.35 |   1.79 |
+| F8 Muxes                   |  2173 |  1331 |  1776 |   1.98 |   1.23 |   1.64 |
+| F9 Muxes                   |     0 |     0 |     0 |   0.00 |   0.00 |   0.00 |
+| Block RAM Tile             |   357 | 450.5 | 596.5 |  53.13 |  67.04 |  88.76 |
+|   RAMB36/FIFO              |   337 |   448 |   594 |  50.15 |  66.67 |  88.39 |
+|   RAMB18                   |    40 |     5 |     5 |   2.98 |   0.37 |   0.37 |
+| URAM                       |    56 |     5 |     8 |  17.50 |   1.56 |   2.50 |
+| DSPs                       |     9 |     0 |     6 |   0.31 |   0.00 |   0.20 |
+| Unique Control Sets        |  3482 |  1071 |  1416 |   3.17 |   0.99 |   1.31 |
++----------------------------+-------+-------+-------+--------+--------+--------+
+* Note: Available Control Sets based on CLB Registers / 8
+
+
+15. SLR IO Utilization
+----------------------
+
++-----------+-----------+---------+------------+----------+------------+----------+-----+
+| SLR Index | Used IOBs | (%)IOBs | Used IPADs | (%)IPADs | Used OPADs | (%)OPADs | GTs |
++-----------+-----------+---------+------------+----------+------------+----------+-----+
+| SLR2      |         0 |    0.00 |          0 |     0.00 |          0 |     0.00 |   0 |
+| SLR1      |         0 |    0.00 |          0 |     0.00 |          0 |     0.00 |   0 |
+| SLR0      |         0 |    0.00 |          0 |     0.00 |          0 |     0.00 |   0 |
++-----------+-----------+---------+------------+----------+------------+----------+-----+
+| Total     |         0 |         |          0 |          |          0 |          |   0 |
++-----------+-----------+---------+------------+----------+------------+----------+-----+
+
+

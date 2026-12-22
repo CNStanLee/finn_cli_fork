@@ -1,0 +1,484 @@
+/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/torch/cuda/__init__.py:187: UserWarning: CUDA initialization: The NVIDIA driver on your system is too old (found version 12080). Please update your GPU driver by downloading and installing a new version from the URL: http://www.nvidia.com/Download/index.aspx Alternatively, go to: https://pytorch.org to install a PyTorch version that has been compiled with your version of the CUDA driver. (Triggered internally at /pytorch/c10/cuda/CUDAFunctions.cpp:119.)
+  return torch._C._cuda_getDeviceCount() > 0
+W1217 05:09:22.521000 3509911 torch/utils/cpp_extension.py:140] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+/mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/brevitas/graph/equalize.py:68: UserWarning: fast_hadamard_transform package not found, using standard pytorch kernels
+  warnings.warn("fast_hadamard_transform package not found, using standard pytorch kernels")
+fused graph
+[torch.onnx] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[torch.onnx] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[torch.onnx] Run decompositions...
+[torch.onnx] Run decompositions... ✅
+[torch.onnx] Translate the graph into ONNX...
+[torch.onnx] Translate the graph into ONNX... ✅
+[torch.onnx] Optimize the ONNX graph...
+[torch.onnx] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:24] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:24] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/7000000_False/output
+[2026-12-17 05:09:24] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/7000000_False/output/build_dataflow.log
+[2026-12-17 05:09:24] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/7000000_False/mlp.onnx
+[2026-12-17 05:09:24] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:24] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:24] Running step: step_streamline [3/11]
+[2026-12-17 05:09:24] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:24] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:24] Converting threshold layers (standalone)...
+[2026-12-17 05:09:24] Converting quantized matmul layers...
+[2026-12-17 05:09:24] Converting elementwise binary operations...
+[2026-12-17 05:09:24] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:24] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:24] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:24] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:24] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:24] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:24] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:25] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:25] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Run decompositions...
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Run decompositions... ✅
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Translate the graph into ONNX...
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Optimize the ONNX graph...
+[2026-12-17 05:09:25] [torch.onnx]
+[2026-12-17 05:09:25] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:25] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:25] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/7000000_True/output
+[2026-12-17 05:09:25] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/7000000_True/output/build_dataflow.log
+[2026-12-17 05:09:25] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/7000000_True/mlp.onnx
+[2026-12-17 05:09:25] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:25] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:25] Running step: step_streamline [3/11]
+[2026-12-17 05:09:26] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:26] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:26] Converting threshold layers (standalone)...
+[2026-12-17 05:09:26] Converting quantized matmul layers...
+[2026-12-17 05:09:26] Converting elementwise binary operations...
+[2026-12-17 05:09:26] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:26] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:26] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:26] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:26] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:26] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:26] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:26] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:26] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:26] FPS
+[2026-12-17 05:09:26] 7000000
+[2026-12-17 05:09:26] [(['FusedLayers_rtl', 'MVAU_rtl', 'Thresholding_rtl', 'MVAU_rtl'], 3516), (['FusedLayers_rtl', 'MVAU_rtl'], 3425)]
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Run decompositions...
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Run decompositions... ✅
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Translate the graph into ONNX...
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Optimize the ONNX graph...
+[2026-12-17 05:09:27] [torch.onnx]
+[2026-12-17 05:09:27] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:27] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:27] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/12000000_False/output
+[2026-12-17 05:09:27] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/12000000_False/output/build_dataflow.log
+[2026-12-17 05:09:27] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/12000000_False/mlp.onnx
+[2026-12-17 05:09:27] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:27] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:27] Running step: step_streamline [3/11]
+[2026-12-17 05:09:27] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:27] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:27] Converting threshold layers (standalone)...
+[2026-12-17 05:09:27] Converting quantized matmul layers...
+[2026-12-17 05:09:27] Converting elementwise binary operations...
+[2026-12-17 05:09:27] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:27] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:27] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:27] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:27] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:27] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:27] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:28] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:28] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Run decompositions...
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Run decompositions... ✅
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Translate the graph into ONNX...
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Optimize the ONNX graph...
+[2026-12-17 05:09:28] [torch.onnx]
+[2026-12-17 05:09:28] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:28] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:28] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/12000000_True/output
+[2026-12-17 05:09:28] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/12000000_True/output/build_dataflow.log
+[2026-12-17 05:09:28] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/12000000_True/mlp.onnx
+[2026-12-17 05:09:28] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:28] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:28] Running step: step_streamline [3/11]
+[2026-12-17 05:09:28] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:28] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:28] Converting threshold layers (standalone)...
+[2026-12-17 05:09:28] Converting quantized matmul layers...
+[2026-12-17 05:09:28] Converting elementwise binary operations...
+[2026-12-17 05:09:28] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:28] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:28] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:28] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:28] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:28] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:28] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:29] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:29] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:29] FPS
+[2026-12-17 05:09:29] 12000000
+[2026-12-17 05:09:29] [(['FusedLayers_rtl', 'MVAU_rtl', 'Thresholding_rtl', 'MVAU_rtl'], 3688), (['FusedLayers_rtl'], 3651)]
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Run decompositions...
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Run decompositions... ✅
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Translate the graph into ONNX...
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Optimize the ONNX graph...
+[2026-12-17 05:09:30] [torch.onnx]
+[2026-12-17 05:09:30] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:30] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:30] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/25000000_False/output
+[2026-12-17 05:09:30] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/25000000_False/output/build_dataflow.log
+[2026-12-17 05:09:30] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/25000000_False/mlp.onnx
+[2026-12-17 05:09:30] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:30] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:30] Running step: step_streamline [3/11]
+[2026-12-17 05:09:30] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:30] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:30] Converting threshold layers (standalone)...
+[2026-12-17 05:09:30] Converting quantized matmul layers...
+[2026-12-17 05:09:30] Converting elementwise binary operations...
+[2026-12-17 05:09:30] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:31] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:31] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:31] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:31] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:31] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:31] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:31] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:31] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:31] [torch.onnx]
+[2026-12-17 05:09:31] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:31] [torch.onnx]
+[2026-12-17 05:09:31] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:31] [torch.onnx]
+[2026-12-17 05:09:31] Run decompositions...
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Run decompositions... ✅
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Translate the graph into ONNX...
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Optimize the ONNX graph...
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:32] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:32] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/25000000_True/output
+[2026-12-17 05:09:32] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/25000000_True/output/build_dataflow.log
+[2026-12-17 05:09:32] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/25000000_True/mlp.onnx
+[2026-12-17 05:09:32] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:32] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:32] Running step: step_streamline [3/11]
+[2026-12-17 05:09:32] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:32] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:32] Converting threshold layers (standalone)...
+[2026-12-17 05:09:32] Converting quantized matmul layers...
+[2026-12-17 05:09:32] Converting elementwise binary operations...
+[2026-12-17 05:09:32] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:32] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:32] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:32] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:32] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:32] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:32] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:32] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:32] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:32] FPS
+[2026-12-17 05:09:32] 25000000
+[2026-12-17 05:09:32] [(['FusedLayers_rtl'], 3651), (['FusedLayers_rtl'], 3651)]
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:32] [torch.onnx]
+[2026-12-17 05:09:32] Run decompositions...
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Run decompositions... ✅
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Translate the graph into ONNX...
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Optimize the ONNX graph...
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:33] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:33] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/30000000_False/output
+[2026-12-17 05:09:33] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/30000000_False/output/build_dataflow.log
+[2026-12-17 05:09:33] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/30000000_False/mlp.onnx
+[2026-12-17 05:09:33] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:33] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:33] Running step: step_streamline [3/11]
+[2026-12-17 05:09:33] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:33] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:33] Converting threshold layers (standalone)...
+[2026-12-17 05:09:33] Converting quantized matmul layers...
+[2026-12-17 05:09:33] Converting elementwise binary operations...
+[2026-12-17 05:09:33] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:33] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:33] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:33] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:33] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:33] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:33] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:33] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:33] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:33] [torch.onnx]
+[2026-12-17 05:09:33] Run decompositions...
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Run decompositions... ✅
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Translate the graph into ONNX...
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Optimize the ONNX graph...
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:34] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:34] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/30000000_True/output
+[2026-12-17 05:09:34] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/30000000_True/output/build_dataflow.log
+[2026-12-17 05:09:34] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/30000000_True/mlp.onnx
+[2026-12-17 05:09:34] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:34] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:34] Running step: step_streamline [3/11]
+[2026-12-17 05:09:34] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:34] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:34] Converting threshold layers (standalone)...
+[2026-12-17 05:09:34] Converting quantized matmul layers...
+[2026-12-17 05:09:34] Converting elementwise binary operations...
+[2026-12-17 05:09:34] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:34] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:34] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:34] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:34] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:34] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:34] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:34] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:34] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:34] FPS
+[2026-12-17 05:09:34] 30000000
+[2026-12-17 05:09:34] [(['FusedLayers_rtl'], 3651), (['FusedLayers_rtl'], 3651)]
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:34] [torch.onnx]
+[2026-12-17 05:09:34] Run decompositions...
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Run decompositions... ✅
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Translate the graph into ONNX...
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Optimize the ONNX graph...
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:35] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:35] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/40000000_False/output
+[2026-12-17 05:09:35] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/40000000_False/output/build_dataflow.log
+[2026-12-17 05:09:35] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/40000000_False/mlp.onnx
+[2026-12-17 05:09:35] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:35] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:35] Running step: step_streamline [3/11]
+[2026-12-17 05:09:35] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:35] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:35] Converting threshold layers (standalone)...
+[2026-12-17 05:09:35] Converting quantized matmul layers...
+[2026-12-17 05:09:35] Converting elementwise binary operations...
+[2026-12-17 05:09:35] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:35] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:35] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:35] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:35] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:35] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:35] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:35] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:35] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:35] [torch.onnx]
+[2026-12-17 05:09:35] Run decompositions...
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Run decompositions... ✅
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Translate the graph into ONNX...
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Optimize the ONNX graph...
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:36] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:36] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/40000000_True/output
+[2026-12-17 05:09:36] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/40000000_True/output/build_dataflow.log
+[2026-12-17 05:09:36] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/40000000_True/mlp.onnx
+[2026-12-17 05:09:36] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:36] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:36] Running step: step_streamline [3/11]
+[2026-12-17 05:09:36] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:36] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:36] Converting threshold layers (standalone)...
+[2026-12-17 05:09:36] Converting quantized matmul layers...
+[2026-12-17 05:09:36] Converting elementwise binary operations...
+[2026-12-17 05:09:36] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:36] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:36] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:36] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:36] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:36] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:36] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:36] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:36] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:36] FPS
+[2026-12-17 05:09:36] 40000000
+[2026-12-17 05:09:36] [(['FusedLayers_rtl'], 3651), (['FusedLayers_rtl'], 3651)]
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:36] [torch.onnx]
+[2026-12-17 05:09:36] Run decompositions...
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Run decompositions... ✅
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Translate the graph into ONNX...
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Optimize the ONNX graph...
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:37] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:37] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/60000000_False/output
+[2026-12-17 05:09:37] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/60000000_False/output/build_dataflow.log
+[2026-12-17 05:09:37] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/60000000_False/mlp.onnx
+[2026-12-17 05:09:37] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:37] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:37] Running step: step_streamline [3/11]
+[2026-12-17 05:09:37] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:37] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:37] Converting threshold layers (standalone)...
+[2026-12-17 05:09:37] Converting quantized matmul layers...
+[2026-12-17 05:09:37] Converting elementwise binary operations...
+[2026-12-17 05:09:37] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:37] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:37] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:37] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:37] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:37] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:37] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:37] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:37] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`...
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Obtain model graph for `PrunedMLP([...]` with `torch.export.export(..., strict=False)`... ✅
+[2026-12-17 05:09:37] [torch.onnx]
+[2026-12-17 05:09:37] Run decompositions...
+[2026-12-17 05:09:38] [torch.onnx]
+[2026-12-17 05:09:38] Run decompositions... ✅
+[2026-12-17 05:09:38] [torch.onnx]
+[2026-12-17 05:09:38] Translate the graph into ONNX...
+[2026-12-17 05:09:38] [torch.onnx]
+[2026-12-17 05:09:38] Translate the graph into ONNX... ✅
+[2026-12-17 05:09:38] [torch.onnx]
+[2026-12-17 05:09:38] Optimize the ONNX graph...
+[2026-12-17 05:09:38] [torch.onnx]
+[2026-12-17 05:09:38] Optimize the ONNX graph... ✅
+[2026-12-17 05:09:38] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests
+[2026-12-17 05:09:38] Final outputs will be generated in /mnt/data6/finn_plus_work/tmp/fx_tests/tune/60000000_True/output
+[2026-12-17 05:09:38] Build log is at /mnt/data6/finn_plus_work/tmp/fx_tests/tune/60000000_True/output/build_dataflow.log
+[2026-12-17 05:09:38] Building dataflow accelerator from /mnt/data6/finn_plus_work/tmp/fx_tests/tune/60000000_True/mlp.onnx
+[2026-12-17 05:09:38] Running step: step_qonnx_to_finn [1/11]
+[2026-12-17 05:09:38] Running step: step_tidy_up [2/11]
+[2026-12-17 05:09:38] Running step: step_streamline [3/11]
+[2026-12-17 05:09:38] Running step: step_convert_to_hw [4/11]
+[2026-12-17 05:09:38] Converting high-bitwidth quantization as requant...
+[2026-12-17 05:09:38] Converting threshold layers (standalone)...
+[2026-12-17 05:09:38] Converting quantized matmul layers...
+[2026-12-17 05:09:38] Converting elementwise binary operations...
+[2026-12-17 05:09:38] Checking for graph forks (duplicate streams)...
+[2026-12-17 05:09:38] Running step: step_minimize_bit_width_initial [5/11]
+[2026-12-17 05:09:38] Running step: step_create_dataflow_partition [6/11]
+[2026-12-17 05:09:38] Running step: step_specialize_layers [7/11]
+[2026-12-17 05:09:38] Running step: step_target_fps_parallelization [8/11]
+[2026-12-17 05:09:38] ERROR    mvau_wwidth_max is larger than 8191 (max. allowed
+                               AP_INT_MAX_W). This will likely cause issues for 
+                               HLS components!                                  
+[2026-12-17 05:09:38] Running step: step_apply_folding_config [9/11]
+[2026-12-17 05:09:38] Running step: step_minimize_bit_width [10/11]
+[2026-12-17 05:09:38] Running step: step_generate_estimate_reports [11/11]
+[2026-12-17 05:09:38] FPS
+[2026-12-17 05:09:38] 60000000
+[2026-12-17 05:09:38] [(['FusedLayers_rtl'], 3651), (['FusedLayers_rtl'], 3651)]

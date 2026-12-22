@@ -1,0 +1,259 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------
+| Tool Version     : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date             : Tue Dec 22 02:52:51 2026
+| Host             : build-machine running 64-bit Ubuntu 22.04.5 LTS
+| Command          : report_power -file /mnt/data6/finn_plus_work/ladder/x56/core_jscL_5/syn/power.rpt
+| Design           : FusedLayers_rtl_0_da_core
+| Device           : xczu7ev-ffvc1156-2-e
+| Design State     : routed
+| Grade            : extended
+| Process          : typical
+| Characterization : Production
+---------------------------------------------------------------------------------------------------------------
+
+Power Report
+
+Table of Contents
+-----------------
+1. Summary
+1.1 On-Chip Components
+1.2 Power Supply Summary
+1.3 Confidence Level
+2. Settings
+2.1 Environment
+2.2 Clock Constraints
+3. Detailed Reports
+3.1 By Hierarchy
+
+1. Summary
+----------
+
++--------------------------+--------------+
+| Total On-Chip Power (W)  | 0.972        |
+| Design Power Budget (W)  | Unspecified* |
+| Power Budget Margin (W)  | NA           |
+| Dynamic (W)              | 0.378        |
+| Device Static (W)        | 0.594        |
+| Effective TJA (C/W)      | 1.0          |
+| Max Ambient (C)          | 99.0         |
+| Junction Temperature (C) | 26.0         |
+| Confidence Level         | Medium       |
+| Setting File             | ---          |
+| Simulation Activity File | ---          |
+| Design Nets Matched      | NA           |
++--------------------------+--------------+
+* Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
+
+
+1.1 On-Chip Components
+----------------------
+
++----------------+-----------+----------+-----------+-----------------+
+| On-Chip        | Power (W) | Used     | Available | Utilization (%) |
++----------------+-----------+----------+-----------+-----------------+
+| Clocks         |     0.026 |        3 |       --- |             --- |
+| CLB Logic      |     0.204 |    11999 |       --- |             --- |
+|   LUT as Logic |     0.193 |     6438 |    230400 |            2.79 |
+|   CARRY8       |     0.007 |      553 |     28800 |            1.92 |
+|   Register     |     0.005 |     2273 |    460800 |            0.49 |
+|   Others       |     0.000 |      440 |       --- |             --- |
+| Signals        |     0.148 |     8204 |       --- |             --- |
+| Static Power   |     0.594 |          |           |                 |
+| Total          |     0.972 |          |           |                 |
++----------------+-----------+----------+-----------+-----------------+
+
+
+1.2 Power Supply Summary
+------------------------
+
++-----------------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Source          | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
++-----------------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+| Vccint          |       0.850 |     0.583 |       0.445 |      0.137 |       NA    | Unspecified | NA         |
+| Vccint_io       |       0.850 |     0.070 |       0.000 |      0.070 |       NA    | Unspecified | NA         |
+| Vccbram         |       0.850 |     0.002 |       0.000 |      0.002 |       NA    | Unspecified | NA         |
+| Vccaux          |       1.800 |     0.148 |       0.000 |      0.148 |       NA    | Unspecified | NA         |
+| Vccaux_io       |       1.800 |     0.055 |       0.000 |      0.055 |       NA    | Unspecified | NA         |
+| Vcco33          |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco25          |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco18          |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco15          |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco135         |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco12          |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vcco10          |       1.000 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| Vccadc          |       1.800 |     0.008 |       0.000 |      0.008 |       NA    | Unspecified | NA         |
+| VCC_PSINTFP     |       0.850 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCC_PSINTLP     |       0.850 |     0.005 |       0.000 |      0.005 |       NA    | Unspecified | NA         |
+| VPS_MGTRAVCC    |       0.850 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCC_PSINTFP_DDR |       0.850 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCC_PSPLL       |       1.200 |     0.002 |       0.000 |      0.002 |       NA    | Unspecified | NA         |
+| VPS_MGTRAVTT    |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCCO_PSDDR_504  |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCC_PSAUX       |       1.800 |     0.002 |       0.000 |      0.002 |       NA    | Unspecified | NA         |
+| VCC_PSBATT      |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCC_PSDDR_PLL   |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCCO_PSIO0_500  |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCCO_PSIO1_501  |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCCO_PSIO2_502  |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCCO_PSIO3_503  |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| VCC_PSADC       |       1.800 |     0.002 |       0.000 |      0.002 |       NA    | Unspecified | NA         |
+| VCCINT_VCU      |       0.900 |     0.025 |       0.000 |      0.025 |       NA    | Unspecified | NA         |
+| MGTAVcc         |       0.900 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTAVtt         |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
+| MGTVccaux       |       1.800 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
++-----------------+-------------+-----------+-------------+------------+-------------+-------------+------------+
+
+
+1.3 Confidence Level
+--------------------
+
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| User Input Data             | Confidence | Details                                        | Action                                                                                                     |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+| Design implementation state | High       | Design is routed                               |                                                                                                            |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |                                                                                                            |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |                                                                                                            |
+| Internal nodes activity     | Medium     | User specified less than 25% of internal nodes | Provide missing internal nodes activity with simulation results or by editing the "By Resource Type" views |
+| Device models               | High       | Device models are Production                   |                                                                                                            |
+|                             |            |                                                |                                                                                                            |
+| Overall confidence level    | Medium     |                                                |                                                                                                            |
++-----------------------------+------------+------------------------------------------------+------------------------------------------------------------------------------------------------------------+
+
+
+2. Settings
+-----------
+
+2.1 Environment
+---------------
+
++-----------------------+--------------------------+
+| Ambient Temp (C)      | 25.0                     |
+| ThetaJA (C/W)         | 1.0                      |
+| Airflow (LFM)         | 250                      |
+| Heat Sink             | medium (Medium Profile)  |
+| ThetaSA (C/W)         | 1.5                      |
+| Board Selection       | medium (10"x10")         |
+| # of Board Layers     | 12to15 (12 to 15 Layers) |
+| Board Temperature (C) | 25.0                     |
++-----------------------+--------------------------+
+
+
+2.2 Clock Constraints
+---------------------
+
++-------+--------+-----------------+
+| Clock | Domain | Constraint (ns) |
++-------+--------+-----------------+
+| clk   | clk    |             5.0 |
++-------+--------+-----------------+
+
+
+3. Detailed Reports
+-------------------
+
+3.1 By Hierarchy
+----------------
+
++---------------------------+-----------+
+| Name                      | Power (W) |
++---------------------------+-----------+
+| FusedLayers_rtl_0_da_core |     0.378 |
+|   _inst_logic0            |     0.036 |
+|     op_107                |     0.001 |
+|     op_214                |     0.001 |
+|     op_315                |     0.001 |
+|     op_366                |     0.002 |
+|     op_370                |     0.001 |
+|     op_60                 |     0.002 |
+|     op_65                 |     0.001 |
+|     op_74                 |     0.001 |
+|   _inst_logic1            |     0.104 |
+|     op_132                |     0.006 |
+|     op_137                |     0.004 |
+|     op_152                |     0.003 |
+|     op_176                |     0.004 |
+|     op_253                |     0.001 |
+|     op_269                |     0.002 |
+|     op_285                |     0.002 |
+|     op_301                |     0.001 |
+|     op_318                |     0.002 |
+|     op_342                |     0.001 |
+|     op_344                |     0.002 |
+|     op_354                |     0.002 |
+|     op_355                |     0.001 |
+|     op_356                |     0.002 |
+|     op_359                |     0.001 |
+|     op_362                |     0.002 |
+|     op_366                |     0.002 |
+|     op_367                |     0.002 |
+|     op_370                |     0.003 |
+|     op_376                |     0.001 |
+|     op_377                |     0.002 |
+|     op_379                |     0.002 |
+|     op_384                |     0.001 |
+|     op_385                |     0.001 |
+|     op_387                |     0.004 |
+|     op_391                |     0.002 |
+|     op_396                |     0.002 |
+|     op_398                |     0.003 |
+|     op_399                |     0.002 |
+|     op_401                |     0.003 |
+|     op_402                |     0.001 |
+|     op_405                |     0.001 |
+|     op_407                |     0.003 |
+|     op_415                |     0.004 |
+|     op_416                |     0.002 |
+|     op_418                |     0.004 |
+|     op_419                |     0.003 |
+|     op_420                |     0.002 |
+|     op_422                |     0.004 |
+|     op_423                |     0.002 |
+|   _inst_logic2            |     0.031 |
+|     op_114                |     0.003 |
+|     op_117                |     0.002 |
+|     op_124                |     0.001 |
+|     op_128                |     0.002 |
+|     op_132                |     0.001 |
+|     op_136                |     0.001 |
+|     op_155                |     0.002 |
+|     op_159                |     0.001 |
+|     op_162                |     0.003 |
+|     op_194                |     0.002 |
+|     op_200                |     0.001 |
+|     op_236                |     0.001 |
+|     op_284                |     0.002 |
+|     op_295                |     0.001 |
+|     op_324                |     0.001 |
+|     op_333                |     0.003 |
+|   _inst_logic3            |     0.041 |
+|     op_147                |     0.001 |
+|     op_154                |     0.001 |
+|     op_169                |     0.002 |
+|     op_179                |     0.001 |
+|     op_183                |     0.002 |
+|     op_186                |     0.002 |
+|     op_195                |     0.001 |
+|     op_202                |     0.002 |
+|     op_204                |     0.002 |
+|     op_227                |     0.002 |
+|     op_237                |     0.002 |
+|     op_240                |     0.001 |
+|     op_244                |     0.001 |
+|     op_254                |     0.001 |
+|     op_275                |     0.003 |
+|   _inst_logic4            |     0.018 |
+|     op_100                |     0.003 |
+|     op_102                |     0.001 |
+|     op_44                 |     0.002 |
+|     op_71                 |     0.001 |
+|     op_93                 |     0.002 |
+|     op_96                 |     0.003 |
+|     op_97                 |     0.002 |
+|     op_98                 |     0.002 |
+|   _inst_logic5            |     0.006 |
+|     op_29                 |     0.001 |
+|     op_31                 |     0.001 |
++---------------------------+-----------+
+
+

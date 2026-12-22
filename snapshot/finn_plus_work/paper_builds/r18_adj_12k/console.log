@@ -1,0 +1,50 @@
+STATUS: Starting FINN build with config build_front.yaml and model 
+r18_adj_1of4_s0_ft.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/paper_builds/r18_adj_12k/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/x50/src/finn/interface/external_dependencies
+.yaml
+STATUS: [NUM WORKERS]                    2                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/paper_builds/r18_adj_12k/output
+── Running FINN with config build_front.yaml on model r18_adj_1of4_s0_ft.onnx ──
+[2026-12-22 02:21:16] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/r18_adj_12k/FINN_TMP
+[2026-12-22 02:21:16] Final outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/r18_adj_12k/output
+[2026-12-22 02:21:16] Build log is at /mnt/data6/finn_plus_work/paper_builds/r18_adj_12k/output/build_dataflow.log
+[2026-12-22 02:21:16] Building dataflow accelerator from /mnt/data6/finn_plus_work/accuracy/pattern/r18_adj_1of4_s0_ft.onnx
+[2026-12-22 02:21:16] Running step: step_qonnx_to_finn [1/15]
+[2026-12-22 02:21:23] Running step: step_tidy_up [2/15]
+[2026-12-22 02:21:23] Running step: step_resnet_tidy [3/15]
+[2026-12-22 02:21:29] Running step: step_resnet_streamline [4/15]
+[2026-12-22 02:24:18] Running step: step_convert_to_hw [5/15]
+[2026-12-22 02:24:18] Converting high-bitwidth quantization as requant...
+[2026-12-22 02:24:18] Converting threshold layers (standalone)...
+[2026-12-22 02:24:18] Converting quantized matmul layers...
+[2026-12-22 02:24:18] Converting pooling layers...
+[2026-12-22 02:24:19] Converting conv input generator...
+[2026-12-22 02:24:19] Converting Flatten...
+[2026-12-22 02:24:19] Converting elementwise binary operations...
+[2026-12-22 02:24:20] Checking for graph forks (duplicate streams)...
+[2026-12-22 02:24:21] Converting shuffle/transpose layers...
+[2026-12-22 02:24:21] Running step: step_resnet_convert_to_hw [6/15]
+[2026-12-22 02:24:22] Running step: step_minimize_bit_width_initial [7/15]
+[2026-12-22 02:24:24] Running step: step_create_dataflow_partition [8/15]
+[2026-12-22 02:24:24] Running step: step_specialize_layers [9/15]
+[2026-12-22 02:24:24] Running step: step_target_fps_parallelization [10/15]
+[2026-12-22 02:25:06] Running step: step_apply_folding_config [11/15]
+[2026-12-22 02:25:06] Running step: step_minimize_bit_width [12/15]
+[2026-12-22 02:25:08] Running step: step_generate_estimate_reports [13/15]
+[2026-12-22 02:25:08] Running step: step_generate_hardware [14/15]

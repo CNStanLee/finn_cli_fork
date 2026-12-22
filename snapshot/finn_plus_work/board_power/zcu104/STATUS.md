@@ -1,6 +1,6 @@
 # ZCU104 board-power packages: status
 
-Generated 2026-12-10 11:36 by scripts/status.py from the state on disk (build/<design>/out/result.txt, build/<design>/stamps, <design>/SHA256SUMS).
+Generated 2026-12-22 01:30 by scripts/status.py from the state on disk (build/<design>/out/result.txt, build/<design>/stamps, <design>/SHA256SUMS).
 Continue an interrupted chain with `scripts/start.sh <design>` (finished steps are skipped), wait with `scripts/wait.sh <design>`; one chain at a time.
 
 | package | state | DUT clock | WNS | whole PL: LUT / FF / BRAM tiles / DSP | DUT: LUT / FF / BRAM tiles / DSP |
@@ -17,12 +17,29 @@ Continue an interrupted chain with `scripts/start.sh <design>` (finished steps a
 | rv_dense_null | PACKAGED, ready for the board host | 400 MHz | 1.147 ns (met) | 153 / 435 / 0 / 0 | 15 / 17 / 0 / 0 |
 | rv_ours | PACKAGED, ready for the board host | 400 MHz | 0.188 ns (met) | 1560 / 1279 / 4 / 4 | 1419 / 880 / 4 / 4 |
 | rv_ours_null | PACKAGED, ready for the board host | 400 MHz | 0.924 ns (met) | 164 / 430 / 0 / 0 | 20 / 12 / 0 / 0 |
+| lenet_common | not started | | | | |
+| lenet_dx10 | PACKAGED, ready for the board host | 200 MHz | 1.012 ns (met) | 3906 / 5326 / 45 / 31 | 3779 / 4930 / 43 / 31 |
+| lenet_dx10_null | PACKAGED, ready for the board host | 200 MHz | 2.985 ns (met) | 200 / 456 / 1.5 / 0 | 39 / 37 / 0 / 0 |
+| lenet_dx190 | PACKAGED, ready for the board host | 200 MHz | 1.261 ns (met) | 14264 / 20456 / 43 / 111 | 14137 / 20060 / 41 / 111 |
+| lenet_dx190_null | PACKAGED, ready for the board host | 200 MHz | 3.196 ns (met) | 190 / 446 / 1.5 / 0 | 28 / 27 / 0 / 0 |
+| lenet_mx1 | PACKAGED, ready for the board host | 200 MHz | 1.762 ns (met) | 3929 / 4030 / 28.5 / 0 | 3803 / 3638 / 27 / 0 |
+| lenet_mx10 | PACKAGED, ready for the board host | 200 MHz | 1.357 ns (met) | 4951 / 4754 / 29.5 / 0 | 4824 / 4362 / 28 / 0 |
+| lenet_mx10_null | PACKAGED, ready for the board host | 200 MHz | 3.041 ns (met) | 190 / 444 / 1 / 0 | 39 / 37 / 0 / 0 |
+| lenet_mx190 | PACKAGED, ready for the board host | 200 MHz | 1.434 ns (met) | 11244 / 9403 / 26 / 0 | 11118 / 9011 / 24.5 / 0 |
+| lenet_mx190_null | PACKAGED, ready for the board host | 200 MHz | 3.216 ns (met) | 181 / 434 / 1 / 0 | 28 / 27 / 0 / 0 |
+| lenet_mx1_null | PACKAGED, ready for the board host | 200 MHz | 2.834 ns (met) | 185 / 445 / 1 / 0 | 31 / 38 / 0 / 0 |
 | rml_common | not started | | | | |
 | rml_finn | PACKAGED, ready for the board host | 200 MHz | 0.370 ns (met) | 141058 / 179555 / 288.5 / 1212 | 140834 / 179052 / 276.5 / 1212 |
 | rml_finn_null | PACKAGED, ready for the board host | 200 MHz | 2.728 ns (met) | 289 / 507 / 11.5 / 0 | 138 / 119 / 4 / 0 |
 | rml_ours | PACKAGED, ready for the board host | 200 MHz | 0.527 ns (met) | 111648 / 104443 / 171.5 / 156 | 111420 / 103972 / 159.5 / 156 |
 | rml_ours_null | PACKAGED, ready for the board host | 200 MHz | 2.881 ns (met) | 287 / 507 / 11.5 / 0 | 136 / 119 / 4 / 0 |
 | rv_common | not started | | | | |
+| rv_csr | PACKAGED, ready for the board host | 400 MHz | 0.129 ns (met) | 1547 / 1278 / 2 / 4 | 1405 / 879 / 2 / 4 |
+| rv_csr_null | PACKAGED, ready for the board host | 400 MHz | 1.124 ns (met) | 150 / 432 / 0 / 0 | 14 / 14 / 0 / 0 |
+| rv_mac | PACKAGED, ready for the board host | 400 MHz | 0.188 ns (met) | 1560 / 1279 / 4 / 4 | 1419 / 880 / 4 / 4 |
+| rv_mac_i | PACKAGED, ready for the board host | 400 MHz | 0.320 ns (met) | 1095 / 950 / 4 / 0 | 954 / 551 / 4 / 0 |
+| rv_mac_i_null | PACKAGED, ready for the board host | 400 MHz | 1.250 ns (met) | 164 / 430 / 0 / 0 | 20 / 12 / 0 / 0 |
+| rv_mac_null | PACKAGED, ready for the board host | 400 MHz | 1.277 ns (met) | 164 / 430 / 0 / 0 | 20 / 12 / 0 / 0 |
 
 ## Notes (hand-written, appended to STATUS.md by scripts/status.py)
 
@@ -98,3 +115,16 @@ the harness. Gate-level equality of the OOC netlists with the RTL was not simula
 real builds (the null builds have their post-route simulation).
 Kept for re-simulation: build/rml_finn/rtl (regenerated memory files, patched sources) and build/rml_finn/hlsregen
 (HLS ROM files only); designs/rml_ours/rtl_srcs.txt points into pareto/rml/build_1of4_ft4/FINN_TMP.
+
+Batch 4 (2026-12-18, RISC-V kernels of the JSC main-table model L_d1w8g_a4_s90, all 400 MHz, fw 1.1, same harness):
+- rv_mac (RVM1) = deploy/Lmac on the RV32IM core (hw/rv_soc.v + hw/rv_core.vh); rv_mac_i (RVI1) = deploy/Lmac_i on the
+  RV32I core without multiplier / divider, compiled for rv32i (source: the deployed deploy/Lmac_i/viv_src/rv_soc_flat.v,
+  hw_rv32i/rv_core.vh inlined, so no include path can pick the RV32IM core). Both straight-line kernels have no mul at all,
+  so the two run the same instruction count (same word times); only the core differs. MEM_WORDS 3072 as deployed.
+- rv_csr (RVC1) = the pointer-walked CSR loop kernel (kernels/L_d1w8g_a4_s90_csrp, emit_csr.py csrp) on RV32IM; it was
+  never deployed (no fw.bin to compare); MEM_WORDS 2048 (deploy.c alone would fit 1024, the board image needs 1180 words).
+- build_fw.sh: new cases rv_mac, rv_mac_i, rv_csr (MARCH, DEPRT per case; the old cases build as before). deploy.c rebuilt
+  is byte-identical to deploy/Lmac/fw.bin and deploy/Lmac_i/fw.bin (Lmac was linked without rt.c).
+- SIM_* and NULL_OUT_PERIOD from the cycle of every output word (designs/rv_common/wordtimes/, Verilator; the same method
+  gives rv_ours's 1728): one round = 40 words, self-test = 5 words. Mean word period rv_mac / rv_mac_i 1509.5, rv_csr 7084.9
+  cycles (rv_ours 1728.25).

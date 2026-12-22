@@ -220,7 +220,7 @@ def main():
     for n in pruned.graph.node:
         if n.op_type == "Quant" and n.input[0] in p_init and p_init[n.input[0]].ndim >= 2:
             w, wd = p_init[n.input[0]], d_init[n.input[0]]
-            if (w == 0).mean() > 0.5 and not np.array_equal(w, wd):
+            if ((w == 0) & (wd != 0)).any():  # every layer that was pruned (until 2026-12-22 only layers with more than half zeros, which dropped the masks of 1:2, 2:4 and lightly pruned channels)
                 masks[n.input[0]] = (w != 0).astype(np.float32)
     print(f"{len(masks)} masked weights, density {np.mean([m.mean() for m in masks.values()]):.3f}", flush=True)
 
@@ -269,6 +269,10 @@ def main():
 
     out = net.write_back()
     onnx.save(out, args.out)
+    o_init = {i.name: numpy_helper.to_array(i) for i in out.graph.initializer}
+    back = sum(int(((o_init[k] != 0) & (w == 0) & (d_init[k] != 0)).sum()) for k, w in p_init.items() if w.ndim >= 2 and k in d_init and k in o_init)
+    print(f"{back} pruned weights came back", flush=True)
+    assert back == 0, "the training did not keep the zeros of the pruned model"
     # the written model, read back, must give what the trained network gives
     check = OnnxNet(onnx.load(args.out)).to(dev)
     log["final_test"] = evaluate(net, xte, yte)

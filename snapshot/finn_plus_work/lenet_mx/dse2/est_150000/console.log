@@ -1,0 +1,43 @@
+STATUS: Starting FINN build with config build.yaml and model model.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/lenet_mx/dse2/est_150000/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/x42/src/finn/interface/external_dependencies
+.yaml
+STATUS: [NUM WORKERS]                    1                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/lenet_mx/dse2/est_150000/output
+─────────── Running FINN with config build.yaml on model model.onnx ────────────
+[2026-12-21 17:19:59] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/lenet_mx/dse2/est_150000/FINN_TMP
+[2026-12-21 17:19:59] Final outputs will be generated in /mnt/data6/finn_plus_work/lenet_mx/dse2/est_150000/output
+[2026-12-21 17:19:59] Build log is at /mnt/data6/finn_plus_work/lenet_mx/dse2/est_150000/output/build_dataflow.log
+[2026-12-21 17:19:59] Building dataflow accelerator from /mnt/data6/finn_plus_work/lenet_mx/exp_mx1_9852/model.onnx
+[2026-12-21 17:19:59] Running step: step_tidy_up [1/10]
+[2026-12-21 17:19:59] Running step: step_convert_to_hw [2/10]
+[2026-12-21 17:19:59] Converting high-bitwidth quantization as requant...
+[2026-12-21 17:19:59] Converting threshold layers (standalone)...
+[2026-12-21 17:19:59] Converting quantized matmul layers...
+[2026-12-21 17:19:59] Converting pooling layers...
+[2026-12-21 17:19:59] Converting conv input generator...
+[2026-12-21 17:19:59] Converting Flatten...
+[2026-12-21 17:19:59] Checking for graph forks (duplicate streams)...
+[2026-12-21 17:19:59] Running step: step_minimize_bit_width_initial [3/10]
+[2026-12-21 17:19:59] Running step: step_create_dataflow_partition [4/10]
+[2026-12-21 17:19:59] Running step: step_specialize_layers [5/10]
+[2026-12-21 17:19:59] Running step: step_target_fps_parallelization [6/10]
+[2026-12-21 17:20:43] Running step: step_apply_folding_config [7/10]
+[2026-12-21 17:20:43] Running step: step_minimize_bit_width [8/10]
+[2026-12-21 17:20:43] Running step: step_transpose_decomposition [9/10]
+[2026-12-21 17:20:43] Running step: step_generate_estimate_reports [10/10]

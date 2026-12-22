@@ -7,9 +7,18 @@ set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 NAME=${1:?rv_dense|rv_ours}; VN=${2:-8}
 RV=/mnt/data6/finn_plus_work/cpu_offload/riscv
+# per-case options added 2026-12-18 (defaults = the options of rv_dense / rv_ours): MARCH of the board image and of the
+# deploy check; DEPRT = rt.c if the deployed image was linked with it (Lmac / Lmac_i were built by deploy_mac.sh without it)
+MARCH=rv32im_zicsr_zicntr; DEPRT=rt.c
 case $NAME in
 rv_dense) DEP=$RV/deploy/Ddense; KH=dense.h;     KFN=dense_fn; NET=D_w8a4_dense;   MEM_WORDS=2048 ;;
 rv_ours)  DEP=$RV/deploy/Lda;    KH=da_native.h; KFN=da_fn;    NET=L_d1w8g_a4_s90; MEM_WORDS=3072 ;;
+rv_mac)   DEP=$RV/deploy/Lmac;   KH=dense.h;     KFN=dense_fn; NET=L_d1w8g_a4_s90; MEM_WORDS=3072; DEPRT= ;;
+rv_mac_i) DEP=$RV/deploy/Lmac_i; KH=dense.h;     KFN=dense_fn; NET=L_d1w8g_a4_s90; MEM_WORDS=3072; DEPRT=; MARCH=rv32i_zicsr_zicntr ;;
+# rv_csr: the pointer-walked CSR loop kernel (emit_csr.py csrp) of the same model; never deployed (no fw.bin to compare),
+# MEM_WORDS: the rule of deploy_mac.sh (image + stack rounded up to 1024 words) gives 1024 for deploy.c (932 words) but
+# the board image (+ 8 vectors, rt.c) needs 1180 words, so 2048
+rv_csr)   DEP=/mnt/data6/finn_plus_work/cpu_offload/kernels/L_d1w8g_a4_s90_csrp; KH=dense.h; KFN=dense_fn; NET=L_d1w8g_a4_s90; MEM_WORDS=2048; DEPRT= ;;
 *) echo "unknown $NAME"; exit 1 ;;
 esac
 OUT=$ROOT/designs/$NAME/fw; rm -rf "$OUT"; mkdir -p "$OUT"
@@ -31,10 +40,10 @@ open(out + "/expected.mem", "w").write("".join(f"{v & 0xFFFFFFFF:08x}\n" for r i
 open(out + "/inputs.txt", "w").write("".join(" ".join(map(str, r)) + "\n" for r in X))
 print(f"vectors.h: {vn} of {n} vectors; expected.mem: {vn * no} words (the integer network's outputs from vectors.bin)")
 PY
-GCC="riscv64-unknown-elf-gcc -march=rv32im_zicsr_zicntr -mabi=ilp32 -O3 -ffreestanding -nostdlib -nostartfiles -msmall-data-limit=0 -Wl,--defsym=__stack_size=1024 -T link.ld -I."
+GCC="riscv64-unknown-elf-gcc -march=$MARCH -mabi=ilp32 -O3 -ffreestanding -nostdlib -nostartfiles -msmall-data-limit=0 -Wl,--defsym=__stack_size=1024 -T link.ld -I."
 docker run --rm --network none -u "$(id -u):$(id -g)" --cpuset-cpus=10-19 --memory=4g -v "$OUT":/work -w /work riscv-soft:1 bash -c "
   set -e
-  $GCC -DKERNEL_H='\"$KH\"' -DKERNEL=$KFN start.S deploy.c rt.c -o deploy_check.elf -lgcc
+  $GCC -DKERNEL_H='\"$KH\"' -DKERNEL=$KFN start.S deploy.c $DEPRT -o deploy_check.elf -lgcc
   riscv64-unknown-elf-objcopy -O binary deploy_check.elf deploy_check.bin
   $GCC -DKERNEL_H='\"$KH\"' -DKERNEL=$KFN start.S board.c rt.c -o fw.elf -lgcc
   riscv64-unknown-elf-objcopy -O binary fw.elf fw.bin
@@ -42,7 +51,8 @@ docker run --rm --network none -u "$(id -u):$(id -g)" --cpuset-cpus=10-19 --memo
   riscv64-unknown-elf-nm fw.elf | grep -E ' _kernel_end| _stack_top' >> sizes.txt
   riscv64-unknown-elf-nm deploy_check.elf | grep -E ' _kernel_end' | sed 's/_kernel_end/_kernel_end_of_deploy_check/' >> sizes.txt
 "
-if cmp -s "$OUT/deploy_check.bin" "$DEP/fw.bin"; then echo "deploy.c rebuilt with these options is byte-identical to the deployed fw.bin"
+if [ ! -f "$DEP/fw.bin" ]; then echo "no deployed fw.bin in $DEP: nothing to compare the deploy.c rebuild with"
+elif cmp -s "$OUT/deploy_check.bin" "$DEP/fw.bin"; then echo "deploy.c rebuilt with these options is byte-identical to the deployed fw.bin"
 else echo "WARNING: deploy.c rebuilt here differs from the deployed fw.bin ($(stat -c %s "$OUT/deploy_check.bin") vs $(stat -c %s "$DEP/fw.bin") bytes)"; fi
 KEND=$((16#$(awk '/ _kernel_end$/{print $1}' "$OUT/sizes.txt")))
 python3 "$RV/mkhex.py" "$OUT/fw.bin" "$OUT/kernel.hex"

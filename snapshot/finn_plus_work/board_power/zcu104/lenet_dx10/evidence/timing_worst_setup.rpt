@@ -1,0 +1,548 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version      : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date              : Tue Dec 22 00:08:18 2026
+| Host              : build-machine running 64-bit Ubuntu 22.04.5 LTS
+| Command           : report_timing -setup -max_paths 5 -nworst 1 -file /mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_dx10/reports/timing_worst_setup.rpt
+| Design            : pwr_board_top
+| Device            : xczu7ev-ffvc1156
+| Speed File        : -2  PRODUCTION 1.30 05-15-2022
+| Temperature Grade : E
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Timing Report
+
+Slack (MET) :             1.012ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[10]/D
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        3.863ns  (logic 1.326ns (34.325%)  route 2.537ns (65.675%))
+  Logic Levels:           14  (CARRY8=4 LUT3=2 LUT4=1 LUT5=3 LUT6=4)
+  Clock Path Skew:        -0.093ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.584ns = ( 9.584 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.346ns
+    Clock Pessimism Removal (CPR):    -0.331ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.094ns (routing 1.014ns, distribution 1.080ns)
+  Clock Net Delay (Destination): 1.851ns (routing 0.920ns, distribution 0.931ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        2.094     4.346    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X39Y269        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X39Y269        FDRE (Prop_DFF_SLICEM_C_Q)
+                                                      0.078     4.424 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/Q
+                         net (fo=9, routed)           0.345     4.769    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p0[0]
+    SLICE_X33Y275        LUT4 (Prop_D5LUT_SLICEL_I0_O)
+                                                      0.157     4.926 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_96/O
+                         net (fo=2, routed)           0.191     5.117    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p2[1]
+    SLICE_X33Y277        LUT6 (Prop_G6LUT_SLICEL_I4_O)
+                                                      0.149     5.266 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37/O
+                         net (fo=4, routed)           0.146     5.412    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37_n_3
+    SLICE_X33Y278        LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     5.501 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32/O
+                         net (fo=3, routed)           0.087     5.589    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32_n_3
+    SLICE_X33Y277        LUT5 (Prop_D6LUT_SLICEL_I2_O)
+                                                      0.050     5.639 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74/O
+                         net (fo=3, routed)           0.149     5.788    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74_n_3
+    SLICE_X33Y280        LUT5 (Prop_D5LUT_SLICEL_I4_O)
+                                                      0.157     5.945 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_26/O
+                         net (fo=2, routed)           0.151     6.096    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_10_fu_1177_p1__0_5
+    SLICE_X33Y280        LUT5 (Prop_B5LUT_SLICEL_I4_O)
+                                                      0.104     6.200 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_2/O
+                         net (fo=2, routed)           0.230     6.430    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_11_fu_1187_p1[6]
+    SLICE_X30Y278        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.123     6.553 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10/O
+                         net (fo=1, routed)           0.008     6.561    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10_n_3
+    SLICE_X30Y278        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.614 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry/O[6]
+                         net (fo=2, routed)           0.270     6.884    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_12_fu_1197_p1[6]
+    SLICE_X30Y271        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.050     6.934 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9/O
+                         net (fo=1, routed)           0.008     6.942    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9_n_3
+    SLICE_X30Y271        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.995 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry/O[6]
+                         net (fo=3, routed)           0.255     7.250    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_n_12
+    SLICE_X32Y267        LUT6 (Prop_G6LUT_SLICEL_I5_O)
+                                                      0.050     7.300 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16/O
+                         net (fo=3, routed)           0.143     7.443    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16_n_3
+    SLICE_X31Y268        LUT3 (Prop_B5LUT_SLICEM_I0_O)
+                                                      0.072     7.515 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2/O
+                         net (fo=1, routed)           0.166     7.681    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2_n_3
+    SLICE_X31Y266        CARRY8 (Prop_CARRY8_SLICEM_DI[6]_CO[7])
+                                                      0.060     7.741 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry/CO[7]
+                         net (fo=1, routed)           0.026     7.767    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_n_3
+    SLICE_X31Y267        CARRY8 (Prop_CARRY8_SLICEM_CI_O[2])
+                                                      0.081     7.848 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry__0/O[2]
+                         net (fo=3, routed)           0.361     8.209    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]_0[10]
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[10]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        1.851     9.584    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[10]/C
+                         clock pessimism             -0.331     9.253    
+                         clock uncertainty           -0.057     9.196    
+    SLICE_X31Y267        FDRE (Setup_EFF_SLICEM_C_D)
+                                                      0.025     9.221    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[10]
+  -------------------------------------------------------------------
+                         required time                          9.221    
+                         arrival time                          -8.209    
+  -------------------------------------------------------------------
+                         slack                                  1.012    
+
+Slack (MET) :             1.095ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[11]/D
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        3.780ns  (logic 1.312ns (34.709%)  route 2.468ns (65.291%))
+  Logic Levels:           12  (CARRY8=3 LUT2=1 LUT3=1 LUT4=1 LUT5=4 LUT6=2)
+  Clock Path Skew:        -0.093ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.584ns = ( 9.584 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.346ns
+    Clock Pessimism Removal (CPR):    -0.331ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.094ns (routing 1.014ns, distribution 1.080ns)
+  Clock Net Delay (Destination): 1.851ns (routing 0.920ns, distribution 0.931ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        2.094     4.346    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X39Y269        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X39Y269        FDRE (Prop_DFF_SLICEM_C_Q)
+                                                      0.078     4.424 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/Q
+                         net (fo=9, routed)           0.345     4.769    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p0[0]
+    SLICE_X33Y275        LUT4 (Prop_D5LUT_SLICEL_I0_O)
+                                                      0.157     4.926 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_96/O
+                         net (fo=2, routed)           0.191     5.117    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p2[1]
+    SLICE_X33Y277        LUT6 (Prop_G6LUT_SLICEL_I4_O)
+                                                      0.149     5.266 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37/O
+                         net (fo=4, routed)           0.146     5.412    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37_n_3
+    SLICE_X33Y278        LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     5.501 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32/O
+                         net (fo=3, routed)           0.087     5.589    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32_n_3
+    SLICE_X33Y277        LUT5 (Prop_D6LUT_SLICEL_I2_O)
+                                                      0.050     5.639 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74/O
+                         net (fo=3, routed)           0.149     5.788    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74_n_3
+    SLICE_X33Y280        LUT5 (Prop_D5LUT_SLICEL_I4_O)
+                                                      0.157     5.945 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_26/O
+                         net (fo=2, routed)           0.151     6.096    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_10_fu_1177_p1__0_5
+    SLICE_X33Y280        LUT5 (Prop_B5LUT_SLICEL_I4_O)
+                                                      0.104     6.200 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_2/O
+                         net (fo=2, routed)           0.230     6.430    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_11_fu_1187_p1[6]
+    SLICE_X30Y278        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.123     6.553 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10/O
+                         net (fo=1, routed)           0.008     6.561    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10_n_3
+    SLICE_X30Y278        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[7])
+                                                      0.081     6.642 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry/O[7]
+                         net (fo=4, routed)           0.251     6.894    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_12_fu_1197_p1[7]
+    SLICE_X30Y272        LUT2 (Prop_G6LUT_SLICEL_I1_O)
+                                                      0.050     6.944 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry__0_i_1/O
+                         net (fo=1, routed)           0.190     7.134    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry__0_i_1_n_3
+    SLICE_X30Y272        CARRY8 (Prop_CARRY8_SLICEL_DI[0]_O[1])
+                                                      0.078     7.212 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry__0/O[1]
+                         net (fo=4, routed)           0.256     7.468    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry__0_n_17
+    SLICE_X31Y268        LUT5 (Prop_C6LUT_SLICEM_I2_O)
+                                                      0.088     7.556 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry__0_i_1/O
+                         net (fo=1, routed)           0.214     7.770    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry__0_i_1_n_3
+    SLICE_X31Y267        CARRY8 (Prop_CARRY8_SLICEM_DI[2]_O[3])
+                                                      0.108     7.878 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry__0/O[3]
+                         net (fo=3, routed)           0.248     8.126    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]_0[11]
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[11]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        1.851     9.584    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[11]/C
+                         clock pessimism             -0.331     9.253    
+                         clock uncertainty           -0.057     9.196    
+    SLICE_X31Y267        FDRE (Setup_EFF2_SLICEM_C_D)
+                                                      0.025     9.221    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[11]
+  -------------------------------------------------------------------
+                         required time                          9.221    
+                         arrival time                          -8.126    
+  -------------------------------------------------------------------
+                         slack                                  1.095    
+
+Slack (MET) :             1.122ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[9]/D
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        3.753ns  (logic 1.335ns (35.571%)  route 2.418ns (64.429%))
+  Logic Levels:           14  (CARRY8=4 LUT3=2 LUT4=1 LUT5=3 LUT6=4)
+  Clock Path Skew:        -0.093ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.584ns = ( 9.584 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.346ns
+    Clock Pessimism Removal (CPR):    -0.331ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.094ns (routing 1.014ns, distribution 1.080ns)
+  Clock Net Delay (Destination): 1.851ns (routing 0.920ns, distribution 0.931ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        2.094     4.346    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X39Y269        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X39Y269        FDRE (Prop_DFF_SLICEM_C_Q)
+                                                      0.078     4.424 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/Q
+                         net (fo=9, routed)           0.345     4.769    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p0[0]
+    SLICE_X33Y275        LUT4 (Prop_D5LUT_SLICEL_I0_O)
+                                                      0.157     4.926 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_96/O
+                         net (fo=2, routed)           0.191     5.117    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p2[1]
+    SLICE_X33Y277        LUT6 (Prop_G6LUT_SLICEL_I4_O)
+                                                      0.149     5.266 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37/O
+                         net (fo=4, routed)           0.146     5.412    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37_n_3
+    SLICE_X33Y278        LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     5.501 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32/O
+                         net (fo=3, routed)           0.087     5.589    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32_n_3
+    SLICE_X33Y277        LUT5 (Prop_D6LUT_SLICEL_I2_O)
+                                                      0.050     5.639 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74/O
+                         net (fo=3, routed)           0.149     5.788    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74_n_3
+    SLICE_X33Y280        LUT5 (Prop_D5LUT_SLICEL_I4_O)
+                                                      0.157     5.945 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_26/O
+                         net (fo=2, routed)           0.151     6.096    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_10_fu_1177_p1__0_5
+    SLICE_X33Y280        LUT5 (Prop_B5LUT_SLICEL_I4_O)
+                                                      0.104     6.200 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_2/O
+                         net (fo=2, routed)           0.230     6.430    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_11_fu_1187_p1[6]
+    SLICE_X30Y278        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.123     6.553 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10/O
+                         net (fo=1, routed)           0.008     6.561    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10_n_3
+    SLICE_X30Y278        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.614 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry/O[6]
+                         net (fo=2, routed)           0.270     6.884    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_12_fu_1197_p1[6]
+    SLICE_X30Y271        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.050     6.934 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9/O
+                         net (fo=1, routed)           0.008     6.942    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9_n_3
+    SLICE_X30Y271        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.995 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry/O[6]
+                         net (fo=3, routed)           0.255     7.250    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_n_12
+    SLICE_X32Y267        LUT6 (Prop_G6LUT_SLICEL_I5_O)
+                                                      0.050     7.300 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16/O
+                         net (fo=3, routed)           0.143     7.443    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16_n_3
+    SLICE_X31Y268        LUT3 (Prop_B5LUT_SLICEM_I0_O)
+                                                      0.072     7.515 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2/O
+                         net (fo=1, routed)           0.166     7.681    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2_n_3
+    SLICE_X31Y266        CARRY8 (Prop_CARRY8_SLICEM_DI[6]_CO[7])
+                                                      0.060     7.741 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry/CO[7]
+                         net (fo=1, routed)           0.026     7.767    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_n_3
+    SLICE_X31Y267        CARRY8 (Prop_CARRY8_SLICEM_CI_O[1])
+                                                      0.090     7.857 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry__0/O[1]
+                         net (fo=3, routed)           0.242     8.099    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]_0[9]
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[9]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        1.851     9.584    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[9]/C
+                         clock pessimism             -0.331     9.253    
+                         clock uncertainty           -0.057     9.196    
+    SLICE_X31Y267        FDRE (Setup_HFF_SLICEM_C_D)
+                                                      0.025     9.221    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[9]
+  -------------------------------------------------------------------
+                         required time                          9.221    
+                         arrival time                          -8.099    
+  -------------------------------------------------------------------
+                         slack                                  1.122    
+
+Slack (MET) :             1.127ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[7]/D
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        3.748ns  (logic 1.292ns (34.471%)  route 2.456ns (65.529%))
+  Logic Levels:           13  (CARRY8=3 LUT3=2 LUT4=1 LUT5=3 LUT6=4)
+  Clock Path Skew:        -0.093ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.584ns = ( 9.584 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.346ns
+    Clock Pessimism Removal (CPR):    -0.331ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.094ns (routing 1.014ns, distribution 1.080ns)
+  Clock Net Delay (Destination): 1.851ns (routing 0.920ns, distribution 0.931ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        2.094     4.346    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X39Y269        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X39Y269        FDRE (Prop_DFF_SLICEM_C_Q)
+                                                      0.078     4.424 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/Q
+                         net (fo=9, routed)           0.345     4.769    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p0[0]
+    SLICE_X33Y275        LUT4 (Prop_D5LUT_SLICEL_I0_O)
+                                                      0.157     4.926 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_96/O
+                         net (fo=2, routed)           0.191     5.117    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p2[1]
+    SLICE_X33Y277        LUT6 (Prop_G6LUT_SLICEL_I4_O)
+                                                      0.149     5.266 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37/O
+                         net (fo=4, routed)           0.146     5.412    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37_n_3
+    SLICE_X33Y278        LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     5.501 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32/O
+                         net (fo=3, routed)           0.087     5.589    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32_n_3
+    SLICE_X33Y277        LUT5 (Prop_D6LUT_SLICEL_I2_O)
+                                                      0.050     5.639 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74/O
+                         net (fo=3, routed)           0.149     5.788    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74_n_3
+    SLICE_X33Y280        LUT5 (Prop_D5LUT_SLICEL_I4_O)
+                                                      0.157     5.945 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_26/O
+                         net (fo=2, routed)           0.151     6.096    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_10_fu_1177_p1__0_5
+    SLICE_X33Y280        LUT5 (Prop_B5LUT_SLICEL_I4_O)
+                                                      0.104     6.200 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_2/O
+                         net (fo=2, routed)           0.230     6.430    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_11_fu_1187_p1[6]
+    SLICE_X30Y278        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.123     6.553 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10/O
+                         net (fo=1, routed)           0.008     6.561    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10_n_3
+    SLICE_X30Y278        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.614 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry/O[6]
+                         net (fo=2, routed)           0.270     6.884    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_12_fu_1197_p1[6]
+    SLICE_X30Y271        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.050     6.934 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9/O
+                         net (fo=1, routed)           0.008     6.942    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9_n_3
+    SLICE_X30Y271        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.995 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry/O[6]
+                         net (fo=3, routed)           0.255     7.250    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_n_12
+    SLICE_X32Y267        LUT6 (Prop_G6LUT_SLICEL_I5_O)
+                                                      0.050     7.300 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16/O
+                         net (fo=3, routed)           0.143     7.443    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16_n_3
+    SLICE_X31Y268        LUT3 (Prop_B5LUT_SLICEM_I0_O)
+                                                      0.072     7.515 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2/O
+                         net (fo=1, routed)           0.166     7.681    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2_n_3
+    SLICE_X31Y266        CARRY8 (Prop_CARRY8_SLICEM_DI[6]_O[7])
+                                                      0.107     7.788 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry/O[7]
+                         net (fo=3, routed)           0.306     8.094    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]_0[7]
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[7]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        1.851     9.584    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[7]/C
+                         clock pessimism             -0.331     9.253    
+                         clock uncertainty           -0.057     9.196    
+    SLICE_X31Y267        FDRE (Setup_GFF_SLICEM_C_D)
+                                                      0.025     9.221    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[7]
+  -------------------------------------------------------------------
+                         required time                          9.221    
+                         arrival time                          -8.094    
+  -------------------------------------------------------------------
+                         slack                                  1.127    
+
+Slack (MET) :             1.135ns  (required time - arrival time)
+  Source:                 u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Destination:            u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]/D
+                            (rising edge-triggered cell FDRE clocked by clk_dut  {rise@0.000ns fall@2.500ns period=5.000ns})
+  Path Group:             clk_dut
+  Path Type:              Setup (Max at Slow Process Corner)
+  Requirement:            5.000ns  (clk_dut rise@5.000ns - clk_dut rise@0.000ns)
+  Data Path Delay:        3.740ns  (logic 1.315ns (35.160%)  route 2.425ns (64.840%))
+  Logic Levels:           14  (CARRY8=4 LUT3=2 LUT4=1 LUT5=3 LUT6=4)
+  Clock Path Skew:        -0.093ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.584ns = ( 9.584 - 5.000 ) 
+    Source Clock Delay      (SCD):    4.346ns
+    Clock Pessimism Removal (CPR):    -0.331ns
+  Clock Uncertainty:      0.057ns  ((TSJ^2 + DJ^2)^1/2) / 2 + PE
+    Total System Jitter     (TSJ):    0.071ns
+    Discrete Jitter          (DJ):    0.090ns
+    Phase Error              (PE):    0.000ns
+  Clock Net Delay (Source):      2.094ns (routing 1.014ns, distribution 1.080ns)
+  Clock Net Delay (Destination): 1.851ns (routing 0.920ns, distribution 0.931ns)
+
+    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
+  -------------------------------------------------------------------    -------------------
+                         (clock clk_dut rise edge)    0.000     0.000 r  
+    PS8_X0Y0             PS8                          0.000     0.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.180     0.180    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.028     0.208 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.807     2.015    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                     -0.127     1.888 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.272     2.160    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.092     2.252 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        2.094     4.346    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X39Y269        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/C
+  -------------------------------------------------------------------    -------------------
+    SLICE_X39Y269        FDRE (Prop_DFF_SLICEM_C_Q)
+                                                      0.078     4.424 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_phi_reg_pp0_iter1_inElem_1_reg_275_reg[56]/Q
+                         net (fo=9, routed)           0.345     4.769    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p0[0]
+    SLICE_X33Y275        LUT4 (Prop_D5LUT_SLICEL_I0_O)
+                                                      0.157     4.926 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_96/O
+                         net (fo=2, routed)           0.191     5.117    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ret_V_14_fu_1063_p2[1]
+    SLICE_X33Y277        LUT6 (Prop_G6LUT_SLICEL_I4_O)
+                                                      0.149     5.266 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37/O
+                         net (fo=4, routed)           0.146     5.412    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_37_n_3
+    SLICE_X33Y278        LUT3 (Prop_D6LUT_SLICEL_I0_O)
+                                                      0.089     5.501 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32/O
+                         net (fo=3, routed)           0.087     5.589    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_32_n_3
+    SLICE_X33Y277        LUT5 (Prop_D6LUT_SLICEL_I2_O)
+                                                      0.050     5.639 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74/O
+                         net (fo=3, routed)           0.149     5.788    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_74_n_3
+    SLICE_X33Y280        LUT5 (Prop_D5LUT_SLICEL_I4_O)
+                                                      0.157     5.945 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_26/O
+                         net (fo=2, routed)           0.151     6.096    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_10_fu_1177_p1__0_5
+    SLICE_X33Y280        LUT5 (Prop_B5LUT_SLICEL_I4_O)
+                                                      0.104     6.200 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_2/O
+                         net (fo=2, routed)           0.230     6.430    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_11_fu_1187_p1[6]
+    SLICE_X30Y278        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.123     6.553 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10/O
+                         net (fo=1, routed)           0.008     6.561    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry_i_10_n_3
+    SLICE_X30Y278        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.614 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__7_carry/O[6]
+                         net (fo=2, routed)           0.270     6.884    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/sext_ln840_12_fu_1197_p1[6]
+    SLICE_X30Y271        LUT6 (Prop_G6LUT_SLICEL_I3_O)
+                                                      0.050     6.934 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9/O
+                         net (fo=1, routed)           0.008     6.942    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_i_9_n_3
+    SLICE_X30Y271        CARRY8 (Prop_CARRY8_SLICEL_S[6]_O[6])
+                                                      0.053     6.995 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry/O[6]
+                         net (fo=3, routed)           0.255     7.250    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__36_carry_n_12
+    SLICE_X32Y267        LUT6 (Prop_G6LUT_SLICEL_I5_O)
+                                                      0.050     7.300 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16/O
+                         net (fo=3, routed)           0.143     7.443    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_16_n_3
+    SLICE_X31Y268        LUT3 (Prop_B5LUT_SLICEM_I0_O)
+                                                      0.072     7.515 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2/O
+                         net (fo=1, routed)           0.166     7.681    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_i_2_n_3
+    SLICE_X31Y266        CARRY8 (Prop_CARRY8_SLICEM_DI[6]_CO[7])
+                                                      0.060     7.741 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry/CO[7]
+                         net (fo=1, routed)           0.026     7.767    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry_n_3
+    SLICE_X31Y267        CARRY8 (Prop_CARRY8_SLICEM_CI_O[0])
+                                                      0.070     7.837 r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_fu_1201_p2__67_carry__0/O[0]
+                         net (fo=3, routed)           0.249     8.086    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]_0[8]
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]/D
+  -------------------------------------------------------------------    -------------------
+
+                         (clock clk_dut rise edge)    5.000     5.000 r  
+    PS8_X0Y0             PS8                          0.000     5.000 r  u_ps/ps_bd_i/ps/inst/PS8_i/PLCLK[0]
+                         net (fo=1, routed)           0.143     5.143    u_ps/ps_bd_i/ps/inst/pl_clk_unbuffered[0]
+    BUFG_PS_X0Y94        BUFG_PS (Prop_BUFG_PS_I_O)
+                                                      0.025     5.168 r  u_ps/ps_bd_i/ps/inst/buffer_pl_clk_0.PL_CLK_0_BUFG/O
+                         net (fo=1, routed)           1.616     6.784    u_clk/pl_clk0
+    MMCM_X0Y5            MMCME4_ADV (Prop_MMCM_CLKIN1_CLKOUT0)
+                                                      0.630     7.414 r  u_clk/u_mmcm/CLKOUT0
+                         net (fo=1, routed)           0.240     7.654    u_clk/clk_mmcm
+    BUFGCTRL_X0Y41       BUFGCTRL (Prop_BUFGCTRL_I0_O)
+                                                      0.079     7.733 r  u_clk/u_bufg/O
+    X1Y4 (CLOCK_ROOT)    net (fo=6767, routed)        1.851     9.584    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/ap_clk
+    SLICE_X31Y267        FDRE                                         r  u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]/C
+                         clock pessimism             -0.331     9.253    
+                         clock uncertainty           -0.057     9.196    
+    SLICE_X31Y267        FDRE (Setup_GFF2_SLICEM_C_D)
+                                                      0.025     9.221    u_dut/dut/finn_design_i/MVAU_hls_0/MVAU_hls_0/inst/grp_Matrix_Vector_Activate_Stream_Batch_fu_30/outElem_m_val_V_1_fu_208_reg[8]
+  -------------------------------------------------------------------
+                         required time                          9.221    
+                         arrival time                          -8.086    
+  -------------------------------------------------------------------
+                         slack                                  1.135    
+
+
+
+

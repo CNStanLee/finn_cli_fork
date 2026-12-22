@@ -1,0 +1,19 @@
+r18_lr12k (ResNet-18 1:4 reordered, LUTRAM weight memories, 12k FPS target) on the U55C, 2026-12-21, relayed by the test-machine session
+(raw files on that machine: /home/changhong/prj/test/finn_u55c_20261221/). Package u55c_r18_lr12k_20261221.tar.gz sha256 75e1c831...d8b0.
+Run 1 with the OLD host.py (at most 8 passes outside a null run): active phase only 6.8 s.
+RESULT=PASS FRAMES=80000 MISMATCHES=0; 8 passes of 10000 frames in 0.843-0.844 s = 11854.4-11856.0 frames/s; all score vectors bit-identical;
+top-1 on the board 73.44 %. xclbin load 3.9 s.
+Card power (xbutil examine -r electrical, ~0.52 s per sample, sensor updates ~1/s):
+  pre-load 15.855 W; LOADED idle 24.048 W (20 s); ACTIVE 31.023 W (13 samples, 6.8 s; first sample stale 24.12 W,
+  without it 31.41-31.81 W, mean ~31.6 W); post idle 24.591 W; after DONE 24.287 W. FPGA max 56 C.
+  => active - loaded idle ~ +7.5 W (short phase; rerun with 60 s requested 2026-12-21 19:34 with host.py that runs passes for --act s).
+Note: pre-load 15.9 W here vs 19.8 W on 12-10 (then the host had another project's xclbin parked); loaded idle 24.0 W vs 24.47 (dense) / 22.23 (ours) on 12-10.
+
+Run 2, 2026-12-21 19:35-19:50 UTC, host.py of 12-21 (60 s active), same day baselines, 180 s idle between runs (relayed; full summaries on the
+test machine in /home/changhong/prj/test/finn_u55c_20261221/results/*.summary.txt). All PASS, MISMATCHES=0.
+Power (W)   pre-load LOADED ACTIVE ACTIVE-w/o-1st post-idle after-DONE
+r18_null    25.142   20.128 20.193 20.194         20.109    20.052   (380 null passes, 780 MB/s through the DMAs, 3.8M frames)
+r18_ours    19.948   22.346 23.195 23.198         22.564    22.530   (3 passes, 508.5 FPS, 30000 frames, top-1 73.44 %)
+r18_lr12k   22.652   25.349 33.097 33.161         26.179    25.806   (71 passes, 11847.9-11856.2 FPS, 710000 frames, top-1 73.44 %, FPGA max 67 C)
+Design power = ACTIVE - null LOADED (20.128 W): r18_ours 3.07 W (12-10: 3.20 W), r18_lr12k 12.97 W (Vivado estimate 13.28 W).
+Energy per frame: r18_ours 6.03 mJ, r18_lr12k 1.094 mJ (5.5x less); 12-10 dense r18_finn 7.09 W / 508.5 FPS = 13.94 mJ (12.7x).

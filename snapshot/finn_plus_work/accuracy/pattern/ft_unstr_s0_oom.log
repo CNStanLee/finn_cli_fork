@@ -1,0 +1,32 @@
+19 masked weights, density 0.250
+Traceback (most recent call last):
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 282, in <module>
+    main()
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 233, in main
+    log = {"args": vars(args), "dense_test": evaluate(teacher, xte, yte), "pruned_test": evaluate(net, xte, yte)}
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/changhong/anaconda3/envs/py312brevitas/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 193, in evaluate
+    correct += (net(norm(x[k:k + bs])).argmax(1) == y[k:k + bs]).sum().item()
+                ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/changhong/anaconda3/envs/py312brevitas/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1776, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/changhong/anaconda3/envs/py312brevitas/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1787, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 100, in forward
+    env[n.output[0]] = self.compute(n, attrs(n), get)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 109, in compute
+    y = fake_quant(x, s, z, int(b.item()), a["signed"], a["narrow"])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 47, in fake_quant
+    return (ste(z, torch.round) - zp) * scale
+            ^^^^^^^^^^^^^^^^^^^
+  File "/mnt/data6/finn_plus_work/accuracy/pattern/../nm_finetune.py", line 41, in ste
+    return x + (fn(x) - x).detach()
+                ~~~~~~^~~
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 250.00 MiB. GPU 0 has a total capacity of 19.54 GiB of which 168.31 MiB is free. Process 4091865 has 14.22 GiB memory in use. Including non-PyTorch memory, this process has 4.43 GiB memory in use. Of the allocated memory 4.23 GiB is allocated by PyTorch, and 22.31 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

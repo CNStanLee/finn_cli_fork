@@ -1,0 +1,40 @@
+STATUS: Starting FINN build with config build.yaml and model model_int.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/ladder/x19/N_h64_w4a3_s95/p5.0_c5.0_nf/tmp
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/x18/src/finn/interface/external_dependencies
+.yaml
+STATUS: [NUM WORKERS]                    2                                      
+WARNING: Skipping dependency updates! (Outdated dependencies: )
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/ladder/x19/N_h64_w4a3_s95/p5.0_c5.0_nf/out
+───────── Running FINN with config build.yaml on model model_int.onnx ──────────
+[2026-12-16 20:28:36] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/ladder/x19/N_h64_w4a3_s95/p5.0_c5.0_nf/tmp
+[2026-12-16 20:28:36] Final outputs will be generated in /mnt/data6/finn_plus_work/ladder/x19/N_h64_w4a3_s95/p5.0_c5.0_nf/out
+[2026-12-16 20:28:36] Build log is at /mnt/data6/finn_plus_work/ladder/x19/N_h64_w4a3_s95/p5.0_c5.0_nf/out/build_dataflow.log
+[2026-12-16 20:28:36] Building dataflow accelerator from /mnt/data6/finn_plus_work/ladder/x19/N_h64_w4a3_s95/p5.0_c5.0_nf/model_int.onnx
+[2026-12-16 20:28:36] Running step: step_convert_to_hw [1/12]
+[2026-12-16 20:28:36] Converting high-bitwidth quantization as requant...
+[2026-12-16 20:28:36] Converting threshold layers (standalone)...
+[2026-12-16 20:28:36] Converting quantized matmul layers...
+[2026-12-16 20:28:36] Converting elementwise binary operations...
+[2026-12-16 20:28:36] Checking for graph forks (duplicate streams)...
+[2026-12-16 20:28:36] Running step: step_minimize_bit_width_initial [2/12]
+[2026-12-16 20:28:36] Running step: step_create_dataflow_partition [3/12]
+[2026-12-16 20:28:36] Running step: step_specialize_layers [4/12]
+[2026-12-16 20:28:36] Running step: step_apply_folding_config [5/12]
+[2026-12-16 20:28:39] Running step: step_minimize_bit_width [6/12]
+[2026-12-16 20:28:39] Running step: step_transpose_decomposition [7/12]
+[2026-12-16 20:28:39] Running step: step_generate_estimate_reports [8/12]
+[2026-12-16 20:28:39] Running step: step_assign_ddr_weight_offsets [9/12]
+[2026-12-16 20:28:39] Running step: step_hw_codegen [10/12]
+[2026-12-16 20:28:39] Running step: step_hw_ipgen [11/12]
+[2026-12-16 20:28:40] Running step: step_create_stitched_ip [12/12]

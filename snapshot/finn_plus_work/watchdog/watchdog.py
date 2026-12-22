@@ -18,6 +18,7 @@ Events:
             simulations sharing cores with Vivado crawl: they yield on every wait)
   CONTEND   layer simulations and Vivado processes are allowed on the same cores
   MEM       a scope's anonymous memory (memory.stat anon, without the reclaimable page cache) exceeds 90% of its MemoryMax
+  LOWMEM    MemAvailable of the whole machine below 4 GiB (the sum over all scopes, also of other sessions)
   DISK      /mnt/data6 below 30 GB or / below 5 GB free
   SIZED     a build finished FIFO sizing while other scopes were moved off its cores (restore the affinity)
   HEARTBEAT every HEARTBEAT_H hours with nothing else to report, to refresh the progress page
@@ -36,7 +37,7 @@ STATE = HERE / "state.json"
 CG = Path("/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice")
 POLL_S = 60
 STALL_MIN = 90
-SIM_MIN_RATE = 400
+SIM_MIN_RATE = 100
 HEARTBEAT_H = 3
 COUNTER_OFFSET = 648  # request_write_idx of InterprocessCommunicationChannel in the finn_sim_* segments
 FLAG_OFFSETS = (392, 456, 520, 584)  # data of request slots 0/1 (ready) and response slots 0/1 (valid)
@@ -51,8 +52,13 @@ def stamp():
     return time.strftime("%m-%d %H:%M")
 
 
+def full_unit(unit):
+    """jobs.json names a scope without its suffix; a transient service is given as <name>.service."""
+    return unit if unit.endswith((".scope", ".service")) else f"{unit}.scope"
+
+
 def scope_pids(unit):
-    f = CG / f"{unit}.scope" / "cgroup.procs"
+    f = CG / full_unit(unit) / "cgroup.procs"
     try:
         return [int(x) for x in f.read_text().split()]
     except OSError:
@@ -60,7 +66,7 @@ def scope_pids(unit):
 
 
 def unit_active(unit):
-    r = subprocess.run(["systemctl", "--user", "is-active", f"{unit}.scope"], capture_output=True, text=True)
+    r = subprocess.run(["systemctl", "--user", "is-active", full_unit(unit)], capture_output=True, text=True)
     return r.stdout.strip() == "active"
 
 
@@ -121,7 +127,7 @@ def main():
             if (d / "void.txt").exists() or not (d / "console.log").exists():
                 continue
             res = d / "result.txt"
-            if res.exists():
+            if res.exists() and res.stat().st_mtime >= (d / "console.log").stat().st_mtime:
                 key = f"DONE {name} {res.stat().st_mtime:.0f}"
                 if key not in reported:
                     code, secs = (res.read_text().split() + ["?", "0"])[:2]
@@ -156,8 +162,13 @@ def main():
                 sims += [q for q in pids if comm(q) == "LayerSimulation"]
             else:
                 p["counter"], p["slow"], p["same"], p["flags"] = None, 0, 0, None
-            vivados += [q for q in pids if comm(q) == "vivado"]
-            if moved or files_changed_since(d, 10):
+            try:  # frozen on purpose by paper_builds/sim_priority.sh while another build simulates: not a stall
+                frozen = (CG / full_unit(unit) / "cgroup.freeze").read_text().strip() == "1"
+            except OSError:
+                frozen = False
+            if not frozen:
+                vivados += [q for q in pids if comm(q) == "vivado"]
+            if moved or frozen or files_changed_since(d, 10):
                 p["t"] = now()
                 reported.discard(f"STALL {name}")
             elif now() - p["t"] > STALL_MIN * 60 and f"STALL {name}" not in reported:
@@ -165,9 +176,9 @@ def main():
                               f"{(now() - p['t']) / 60:.0f} min")
                 reported.add(f"STALL {name}")
             try:
-                stat = (CG / f"{unit}.scope" / "memory.stat").read_text().split()
+                stat = (CG / full_unit(unit) / "memory.stat").read_text().split()
                 cur = int(stat[stat.index("anon") + 1])
-                mx = (CG / f"{unit}.scope" / "memory.max").read_text().strip()
+                mx = (CG / full_unit(unit) / "memory.max").read_text().strip()
                 if mx != "max":
                     frac = cur / int(mx)
                     if frac > 0.9 and f"MEM {name}" not in reported:
@@ -197,6 +208,12 @@ def main():
                 reported.add(f"DISK {path}")
             elif free > low * 1.3:
                 reported.discard(f"DISK {path}")
+        avail = int(next(x for x in open("/proc/meminfo") if x.startswith("MemAvailable")).split()[1]) / 2**20
+        if avail < 4 and "LOWMEM" not in reported:
+            events.append(f"LOWMEM: {avail:.1f} GiB available on the machine")
+            reported.add("LOWMEM")
+        elif avail > 8:
+            reported.discard("LOWMEM")
         if not events and now() - last_beat > HEARTBEAT_H * 3600:
             events.append("HEARTBEAT: nothing went wrong in the last hours; refresh the progress page")
         if events:

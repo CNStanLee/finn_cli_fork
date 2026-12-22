@@ -112,7 +112,8 @@ def main():
     outs, times, ok = [], [], True
     phase("ACT_START")
     t_act = time.time()
-    for p in range(1000 if a.null else 8):
+    # until --act seconds have passed (2026-12-21: was at most 8 passes outside a null run, 6.8 s at 11.9k FPS)
+    for p in range(1000):
         tp = time.time()
         orun = pyxrt.run(odma); orun.set_arg(0, obo); orun.set_arg(1, out_reps); orun.start()
         irun = pyxrt.run(idma); irun.set_arg(0, ibo); irun.set_arg(1, N); irun.start()

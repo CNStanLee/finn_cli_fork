@@ -1,0 +1,105 @@
+STATUS: Starting FINN build with config build.yaml and model 
+resnet18_w3a3_cifar100.onnx!
+STATUS: [SETTINGS FILE]                  
+/mnt/data6/prj/finn_cli_fork/settings.yaml         
+STATUS: [FINN BUILD DIRECTORY]           
+/mnt/data6/finn_plus_work/paper_builds/r18_hls_6k/FINN_TMP
+STATUS: [DEPENDENCY PATH]                /mnt/data6/prj/finn_cli_fork/deps      
+STATUS: [DEPENDENCY DEFINITIONS PATH]    
+/mnt/data6/finn_plus_work/worktrees/x6-r18/src/finn/interface/external_dependenc
+ies.yaml
+STATUS: [NUM WORKERS]                    2                                      
+Updating dependencies...
+            ╭─────────────────────────────────────────────────────╮             
+            │ All dependencies are already cached and up to date. │             
+            ╰─────────────────────────────────────────────────────╯             
+WARNING: PLATFORM_REPO_PATHS is not set and the default path does not exist. 
+Synthesis might fail.
+STATUS: Setting XILINX_LOCAL_USER_DATA=no to avoid possible issues. To overwrite
+this behaviour, set the variable manually before starting FINN.
+STATUS: Creating dataflow build config...
+STATUS: Output directory is 
+/mnt/data6/finn_plus_work/paper_builds/r18_hls_6k/output
+─── Running FINN with config build.yaml on model resnet18_w3a3_cifar100.onnx ───
+[2026-12-16 21:30:53] Intermediate outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/r18_hls_6k/FINN_TMP
+[2026-12-16 21:30:53] Final outputs will be generated in /mnt/data6/finn_plus_work/paper_builds/r18_hls_6k/output
+[2026-12-16 21:30:53] Build log is at /mnt/data6/finn_plus_work/paper_builds/r18_hls_6k/output/build_dataflow.log
+[2026-12-16 21:30:53] Building dataflow accelerator from /mnt/data6/prj/finn_cli_fork/models/resnet18/resnet18_w3a3_cifar100.onnx
+[2026-12-16 21:30:53] Running step: step_qonnx_to_finn [1/16]
+[2026-12-16 21:31:01] Running step: step_tidy_up [2/16]
+[2026-12-16 21:31:01] Running step: step_resnet_tidy [3/16]
+[2026-12-16 21:31:09] Running step: step_resnet_streamline [4/16]
+[2026-12-16 21:34:01] Running step: step_convert_to_hw [5/16]
+[2026-12-16 21:34:01] Converting high-bitwidth quantization as requant...
+[2026-12-16 21:34:01] Converting threshold layers (standalone)...
+[2026-12-16 21:34:01] Converting quantized matmul layers...
+[2026-12-16 21:34:01] Converting pooling layers...
+[2026-12-16 21:34:01] Converting conv input generator...
+[2026-12-16 21:34:02] Converting Flatten...
+[2026-12-16 21:34:02] Converting elementwise binary operations...
+[2026-12-16 21:34:03] Checking for graph forks (duplicate streams)...
+[2026-12-16 21:34:04] Converting shuffle/transpose layers...
+[2026-12-16 21:34:04] Running step: step_resnet_convert_to_hw [6/16]
+[2026-12-16 21:34:04] Running step: step_minimize_bit_width_initial [7/16]
+[2026-12-16 21:34:07] Running step: step_create_dataflow_partition [8/16]
+[2026-12-16 21:34:07] Running step: step_specialize_layers [9/16]
+[2026-12-16 21:34:07] Running step: step_target_fps_parallelization [10/16]
+[2026-12-16 21:34:07] Running step: step_apply_folding_config [11/16]
+[2026-12-16 21:34:07] Running step: step_minimize_bit_width [12/16]
+[2026-12-16 21:34:09] Running step: step_generate_estimate_reports [13/16]
+[2026-12-16 21:34:09] Running step: step_generate_hardware [14/16]
+[2026-12-17 02:25:28] Running step: step_create_stitched_ip [15/16]
+[2026-12-17 02:45:54] ERROR    FINN INTERNAL COMPILER ERROR: Expected file      
+                               /mnt/data6/finn_plus_work/worktrees/x6-r18/finn-r
+                               tllib/fmpadding/hdl/fmpadding.sv from code       
+                               generation for FMPadding_rtl_0 not found.        
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /mnt/data6/finn_plus_work/worktrees/x6-r18/src/finn/builder/build_dataflow.p │
+│ y:436 in build_dataflow_cfg                                                  │
+│                                                                              │
+│   433 │   │   │   │                                                          │
+│   434 │   │   │   │   # Run the step                                         │
+│   435 │   │   │   │   step_start = time.time()                               │
+│ ❱ 436 │   │   │   │   model = transform_step(model, cfg)                     │
+│   437 │   │   │   │   step_end = time.time()                                 │
+│   438 │   │   │   │   time_per_step[step_name] = round(step_end - step_start │
+│   439 │   │   │   │   chkpt_name = f"{step_name}.onnx"                       │
+│                                                                              │
+│ /mnt/data6/finn_plus_work/worktrees/x6-r18/src/finn/builder/build_dataflow_s │
+│ teps.py:1871 in step_create_stitched_ip                                      │
+│                                                                              │
+│   1868 │   if DataflowOutputType.STITCHED_IP in cast("list[DataflowOutputTyp │
+│   1869 │   │   report_dir = cfg.get_report_directory()                       │
+│   1870 │   │   stitched_ip_dir = Path(cfg.output_dir) / "stitched_ip"        │
+│ ❱ 1871 │   │   model = model.transform(                                      │
+│   1872 │   │   │   CreateStitchedIP(                                         │
+│   1873 │   │   │   │   cfg._resolve_fpga_part(),                             │
+│   1874 │   │   │   │   cfg.synth_clk_period_ns,                              │
+│                                                                              │
+│ /mnt/data6/prj/finn_cli_fork/.venv/lib/python3.12/site-packages/qonnx/core/m │
+│ odelwrapper.py:244 in transform                                              │
+│                                                                              │
+│   241 │   │                                                                  │
+│   242 │   │   model_was_changed = True                                       │
+│   243 │   │   while model_was_changed:                                       │
+│ ❱ 244 │   │   │   (transformed_model, model_was_changed) = transformation.ap │
+│   245 │   │   │   │   transformed_model                                      │
+│   246 │   │   │   )                                                          │
+│   247 │   │   if cleanup:                                                    │
+│                                                                              │
+│ /mnt/data6/finn_plus_work/worktrees/x6-r18/src/finn/transformation/fpgadataf │
+│ low/create_stitched_ip.py:794 in apply                                       │
+│                                                                              │
+│    791 │   │   │   │   │   │   )                                             │
+│    792 │   │   │   │   │   src = split_cmd[2]                                │
+│    793 │   │   │   │   │   if not wait_for_file(Path(src), timeout=5.0):     │
+│ ❱  794 │   │   │   │   │   │   raise FINNInternalError(                      │
+│    795 │   │   │   │   │   │   │   f"Expected file {src} from code generatio │
+│    796 │   │   │   │   │   │   )                                             │
+│    797 │   │   │   self.create_cmds += ipi_commands                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+FINNInternalError: Expected file 
+/mnt/data6/finn_plus_work/worktrees/x6-r18/finn-rtllib/fmpadding/hdl/fmpadding.s
+v from code generation for FMPadding_rtl_0 not found.
+ERROR: FINN build failed. See the build log at 
+/mnt/data6/finn_plus_work/paper_builds/r18_hls_6k/output/build_dataflow.log

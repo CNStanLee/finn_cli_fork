@@ -1,0 +1,59 @@
+##### lenet_mx1 chain started 2026-12-21 20:43:47 (frequencies: default)
+##### lenet_mx1 presim 2026-12-21 20:43:47
+presim switched off in design.cfg (the sim step runs the same simulation)
+##### lenet_mx1 build 2026-12-21 20:43:47
+=== lenet_mx1 at 200 MHz (default) 2026-12-21 20:43:47
+lenet_mx1: 200000 kHz (MMCM M=14 D=1 O=7, VCO 1400 MHz), mode 1, 2 DUT files -> /mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_mx1
+BUILD_RESULT lenet_mx1, DUT clock 200000 kHz, MMCM M=14 D=1 O=7, implementation 'default' WNS=1.762 TNS=0.000 WHS=0.002 WPWS=1.800 met=1
+BUILD DONE lenet_mx1
+=== timing met at 200 MHz (default) 2026-12-21 20:47:31
+design=lenet_mx1
+fclk_khz=200000
+clk_dut_period_ns=5.000
+mmcm=M=14 D=1 O=7
+impl=default
+wns_ns=1.762
+tns_ns=0.000
+whs_ns=0.002
+wpws_ns=1.800
+timing_met=1
+total_lut=3929
+total_ff=4030
+total_bram_tiles=28.5
+total_dsp=0
+dut_lut=3803
+dut_ff=3638
+dut_bram_tiles=27
+dut_dsp=0
+##### lenet_mx1 netlist 2026-12-21 20:47:31
+post-route netlist simulation switched off in design.cfg
+##### lenet_mx1 sim 2026-12-21 20:47:31
+negative test: expected beat 40, bit 8 flipped
+RESULT scenario=real TIMEOUT FAIL
+RESULT scenario=neg TIMEOUT FAIL
+RESULT scenario=stream frames=1486 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart frames=998 cycles=3002 mismatches=0 expected_mismatches=0 first_bad_valid=0 first_bad_frame=0 tb_errors=0 PASS
+RESULT scenario=restart_neg frames=998 cycles=3002 mismatches=666 expected_mismatches=>0 first_bad_valid=1 first_bad_frame=332 tb_errors=0 PASS
+RESULT scenario=clkgen fclk_khz=200000 edges=12060 min_high_ns=2.5000 min_low_ns=2.4990 min_period_ns=4.9990 tb_errors=0 PASS
+simulation logs: /mnt/data6/finn_plus_work/board_power/zcu104/lenet_mx1/evidence/sim_*.log
+##### lenet_mx1 step sim FAILED 2026-12-21 21:41:18
+##### lenet_mx1 chain started 2026-12-21 22:48:31 (frequencies: default)
+##### lenet_mx1 presim: done before (2026-12-21 20:43:47)
+##### lenet_mx1 build: done before (2026-12-21 20:47:31)
+##### lenet_mx1 netlist: done before (2026-12-21 20:47:31)
+##### lenet_mx1 sim: done before (2026-12-21 22:48:31)
+##### lenet_mx1 sw 2026-12-21 22:48:31
+program reused from build/_fw (same PS configuration: psu_init.tcl is identical; built from unsw_ours 2026-12-10 01:08:07)
+##### lenet_mx1 hosttest 2026-12-21 22:48:31
+HOSTTEST default: ok (virtual run time 55.858 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST no_rs: ok (virtual run time 55.858 s; checker status 0 as expected; found /^PMBUS_READ_MODE=stop-start/)
+HOSTTEST bad: ok (virtual run time 55.861 s; checker status 1 as expected; found /^RESULT=FAIL,CHECKER/)
+HOSTTEST no_pl: ok (virtual run time 55.806 s; checker status 1 as expected; found /^RESULT=FAIL,PL_IMAGE/)
+HOSTTEST rerun: ok (virtual run time 103.938 s; checker status 0 as expected; found /^RESULT=PASS/)
+HOSTTEST model truth: active-idle 206.7 (model 204 + drift), active-clock 143.8 (model 143 + drift), clock 500000 kHz: ok
+HOSTTEST: all passed
+##### lenet_mx1 package 2026-12-21 22:48:36
+packaged /mnt/data6/finn_plus_work/board_power/zcu104/lenet_mx1: 28 files, SHA256SUMS ok
+##### lenet_mx1 dryrun 2026-12-21 22:48:36
+DRYRUN PASS: load sequence = connect -> source psu_init.tcl -> rst -system -> psu_init -> fpga -no-revision-check -> psu_post_config -> psu_ps_pl_isolation_removal -> psu_ps_pl_reset_config -> psu_protection -> rst -processor -> mwr 0xFFFD0000 0 -> dow -> con
+##### lenet_mx1 all steps done 2026-12-21 22:48:36

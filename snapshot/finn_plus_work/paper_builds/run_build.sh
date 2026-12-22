@@ -7,8 +7,11 @@
 set +u
 source /mnt/data6/finn_plus_work/env.sh >/dev/null 2>&1
 root="$2"
+# 2026-12-17: x36 = x33 and x37 = x34, both with feature/stitch-speed (stitching r18_hybrid_12k: 4 min instead of 4.8 h, same block design and HDL)
+case "$(basename "$1")" in r18_1of4_12k) root=/mnt/data6/finn_plus_work/worktrees/x36 ;; r18_hls_12k) root=/mnt/data6/finn_plus_work/worktrees/x37 ;; esac
 export PYTHONPATH="$root/src:$root:$root/finn_xsi"
 cd "$1" || exit 2
+[ "$(basename "$1")" = r18_1of4_12k ] && export FINN_WORKERS=3  # 2026-12-17: five took 33 GB in r18_hybrid_12k
 rm -rf output FINN_TMP
 start=$(date +%s)
 finn build build.yaml "$(cat model_path.txt)" --build-path "$1/FINN_TMP" -n "${FINN_WORKERS:-1}" --batch > console.log 2>&1

@@ -1,0 +1,8 @@
+TB_CONFIG scenario=restart_neg IN_W=32 OUT_W=32 LATENCY=20 N_IN=256 N_OUT=256 ROUNDS=3 ACTIVE_CYCLES=1000 BAD_IDX=-1 MODE=2 NULL_MODE=0
+TB_CONFIG IN_FILE=/mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_mx190/sim/seq32.mem
+TB_CONFIG EXP_FILE=/mnt/data6/finn_plus_work/board_power/zcu104/build/lenet_mx190/sim/seq32.mem
+SELFTEST_INJECT frames=99 mismatches=99 first_bad_valid=1 first_bad_frame=0 cycles=301 accepted=299 outputs=99
+C,1,332,0,332,cycles=1000  (outputs seen: 332, inputs accepted: 998, expected mismatches: 0)
+C,2,665,333,333,cycles=2001  (outputs seen: 665, inputs accepted: 1999, expected mismatches: 0)
+C,3,998,666,333,cycles=3002  (outputs seen: 998, inputs accepted: 3000, expected mismatches: 0)
+RESULT scenario=restart_neg frames=998 cycles=3002 mismatches=666 expected_mismatches=>0 first_bad_valid=1 first_bad_frame=332 tb_errors=0 PASS

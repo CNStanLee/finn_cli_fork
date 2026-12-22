@@ -1,0 +1,44 @@
+
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+source /mnt/data6/finn_plus_work/ablation/calib/depth3.tcl
+# lassign $argv dcp out
+# open_checkpoint $dcp
+Command: open_checkpoint /mnt/data6/finn_plus_work/ablation/calib/tmp_x34_real_single_UNSW_1of4_2000000/finn_design_routed.dcp
+
+Starting open_checkpoint Task
+
+Time (s): cpu = 00:00:00.02 ; elapsed = 00:00:00.01 . Memory (MB): peak = 1337.527 ; gain = 0.000 ; free physical = 5410 ; free virtual = 26647
+INFO: [Device 21-403] Loading part xczu7ev-ffvc1156-2-e
+Netlist sorting complete. Time (s): cpu = 00:00:00.03 ; elapsed = 00:00:00.02 . Memory (MB): peak = 2348.027 ; gain = 0.000 ; free physical = 4141 ; free virtual = 25382
+INFO: [Netlist 29-17] Analyzing 181 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-479] Netlist was created with Vivado 2022.2
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Timing 38-478] Restoring timing data from binary archive.
+INFO: [Timing 38-479] Binary timing data restore complete.
+INFO: [Project 1-856] Restoring constraints from binary archive.
+INFO: [Project 1-853] Binary constraint restore complete.
+Reading XDEF placement.
+Reading placer database...
+Reading XDEF routing.
+Read XDEF Files: Time (s): cpu = 00:00:00.3 ; elapsed = 00:00:00.31 . Memory (MB): peak = 2769.652 ; gain = 0.000 ; free physical = 3878 ; free virtual = 25128
+Restored from archive | CPU: 0.300000 secs | Memory: 9.834381 MB |
+Finished XDEF File Restore: Time (s): cpu = 00:00:00.3 ; elapsed = 00:00:00.31 . Memory (MB): peak = 2769.652 ; gain = 0.000 ; free physical = 3878 ; free virtual = 25128
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 3182.043 ; gain = 0.000 ; free physical = 3693 ; free virtual = 24948
+INFO: [Project 1-111] Unisim Transformation Summary:
+  A total of 142 instances were transformed.
+  RAM128X1D => RAM128X1D (MUXF7(x2), RAMD64E(x4)): 8 instances
+  RAM16X1D => RAM32X1D (RAMD32(x2)): 32 instances
+  RAM32M => RAM32M (RAMD32(x6), RAMS32(x2)): 4 instances
+  RAM64X1S => RAM64X1S (RAMS64E): 98 instances
+
+INFO: [Project 1-604] Checkpoint was created with Vivado v2022.2 (64-bit) build 3671981
+OpenCheckpoint Checksum | Checksum: d50bc806
+----- Checksum: PlaceDB: 14c12069 ShapeSum: 7785a3de RouteDB: 48c503bf 
+open_checkpoint: Time (s): cpu = 00:00:13 ; elapsed = 00:00:15 . Memory (MB): peak = 3182.043 ; gain = 1844.516 ; free physical = 3693 ; free virtual = 24947
+# report_utilization -hierarchical -hierarchical_depth 3 -file $out
+INFO: [Common 17-206] Exiting Vivado at Fri Dec 18 04:28:38 2026...
