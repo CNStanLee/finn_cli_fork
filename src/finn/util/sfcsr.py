@@ -331,6 +331,39 @@ def cheapest_sfcsr_window(
     return best
 
 
+def sfcsr_windows(matrix: np.ndarray, pe: int, simd: int, max_beats: int) -> list[int]:
+    """Return the windows that store a weight matrix in SF-CSR form with shorter indices than
+    those among all input words within a number of beats, the shortest first.
+
+    A longer window takes longer indices, which make the words of the weight memory wider,
+    and no more beats, which are its words. Windows that take as many beats as a shorter one
+    are left out. What remains are the choices between a narrow and a shallow weight memory,
+    of which the cheapest depends on the memory (see :func:`cheapest_sfcsr_window` for the
+    one with the fewest bits).
+
+    Args:
+        matrix: Weight matrix of shape (rows, cols), one row per output.
+        pe: Number of rows per row group, has to divide the rows.
+        simd: Number of inputs per input word, has to divide the columns.
+        max_beats: Largest number of beats per input vector.
+
+    Returns:
+        The input words per window of every choice.
+    """
+    nonzero = _nonzero_slots(matrix, pe, simd)
+    groups, _, words, _ = nonzero.shape
+    windows: list[int] = []
+    fewest = None
+    for window in _divisors(words):
+        if sfidx_width(window) >= sfidx_width(words):
+            break
+        beats = groups * (words // window) * _window_beats(nonzero, window)
+        if beats <= max_beats and (fewest is None or beats < fewest):
+            windows.append(window)
+            fewest = beats
+    return windows
+
+
 def _divisors(number: int) -> list[int]:
     """Return the divisors of a positive number in ascending order."""
     return [d for d in range(1, number + 1) if number % d == 0]

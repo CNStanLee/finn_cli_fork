@@ -42,7 +42,7 @@ from finn.transformation.fpgadataflow.specialize_layers import (
     lut_equivalents,
 )
 from finn.util.basic import make_build_dir, robust_rmtree
-from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats, sfidx_width
+from finn.util.sfcsr import cheapest_sfcsr_folding, sfcsr_group_beats, sfcsr_windows, sfidx_width
 from tests.fpgadataflow.test_fpgadataflow_mvau import make_single_fclayer_modelwrapper
 
 PART = "xczu7ev-ffvc1156-2-e"
@@ -1188,7 +1188,8 @@ def test_steps_use_short_indices_unless_the_option_is_off(
     folded = step_target_fps_parallelization(make_layer(weights, pe=1, simd=1), cfg)
     inst = getCustomOp(folded.graph.node[0])
     assert inst.get_nodeattr("weight_format") == "sfcsr"
-    assert inst.get_nodeattr("sfcsr_short_index") == int(short_index)
+    # 2: the window that the folding was chosen with
+    assert inst.get_nodeattr("sfcsr_short_index") == (2 if short_index else 0)
     assert (inst.get_nodeattr("sfcsr_window") > 0) == short_index
 
 
@@ -1255,15 +1256,69 @@ def test_specialize_sparse_mvau_prices_a_folding_as_it_builds_it(
     model = make_layer(weights).transform(transform)
     inst = getCustomOp(model.graph.node[0])
     assert inst.get_nodeattr("weight_format") == "sfcsr"
+    chosen = inst.get_nodeattr("PE"), inst.get_nodeattr("SIMD")
+    assert prices[chosen] == lut_equivalents(inst.node_res_estimation(PART))
     short_without_regrouping = 0
     for (pe, simd), price in prices.items():
-        transform._set_folding(inst, model, pe, simd)
+        built = []
+        for window in (0, *sfcsr_windows(weights.T, pe, simd, DENSE_STEPS)):
+            transform._set_folding(inst, model, pe, simd, window=window)
+            if window:
+                assert not inst.get_nodeattr("sfcsr_regroup")
+            built.append(lut_equivalents(inst.node_res_estimation(PART)))
         if np.isfinite(price):
-            assert price == lut_equivalents(inst.node_res_estimation(PART)), (pe, simd)
+            assert price == min(built), (pe, simd)
+        transform._set_folding(inst, model, pe, simd)
         fewer = sfcsr_group_beats(weights.T, pe, simd, True).sum()
         if fewer < sfcsr_group_beats(weights.T, pe, simd).sum() and np.isfinite(price):
             short_without_regrouping += not inst.get_nodeattr("sfcsr_regroup")
     assert short_without_regrouping
+
+
+def thinned_lane_weights(seed: int = 0) -> np.ndarray:
+    """Return random ternary weights of shape (160, 32) with 1:4 sparsity along the lanes at a
+    stride of 5, half of whose groups have lost their weight."""
+    rng = np.random.default_rng(seed)
+    stride, group, inputs, outputs = 5, 4, 160, 32
+    weights = np.zeros((inputs, outputs), dtype=np.float32)
+    for output in range(outputs):
+        for lane in range(stride):
+            for first in range(lane, inputs, stride * group):
+                if rng.random() < 0.5:
+                    weights[first + stride * rng.integers(group), output] = rng.choice([-1, 1])
+    return weights
+
+
+@pytest.mark.fpgadataflow
+def test_specialize_sparse_mvau_estimate_never_rises_with_the_cycles() -> None:
+    """A folding is judged with every window, so that a layer never costs more if it may take
+    more cycles. The window with the fewest bits of weight memory may be a short one, whose
+    narrow and deep memory costs more than the shallow one of a longer window: with 256 cycles
+    it would have cost this layer more than with 192."""
+    model = make_layer(thinned_lane_weights(), pe=8, simd=40, idt="UINT2", wdt="INT2")
+    dense = lut_equivalents(getCustomOp(model.graph.node[0]).node_res_estimation(PART))
+    estimates, windows = [], set()
+    for cycles in (32, 48, 64, 96, 128, 192, 256):
+        node = model.transform(
+            SpecializeSparseMVAU(
+                target_cycles_per_frame=cycles,
+                mvau_wwidth_max=80,
+                fpgapart=PART,
+                regroup=True,
+                short_index=True,
+                reorder=True,
+                lutram_depth=64,
+            )
+        ).graph.node[0]
+        inst = getCustomOp(node)
+        assert inst.get_nodeattr("weight_format") == "sfcsr"
+        assert inst.get_exp_cycles() <= cycles
+        assert inst.get_nodeattr("sfcsr_short_index") == 2
+        windows.add(inst.get_nodeattr("sfcsr_window"))
+        estimates.append(lut_equivalents(inst.node_res_estimation(PART)))
+    assert len(windows) > 1
+    assert estimates == sorted(estimates, reverse=True)
+    assert estimates[0] < dense
 
 
 @pytest.mark.fpgadataflow

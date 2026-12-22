@@ -59,14 +59,21 @@ and an index takes `clog2(M*S/SIMD)` bits: 2 bits for 1:4 at `SIMD=S`.
 
 Weights that have lost some of these N weights, as quantization leaves them,
 still fit: their slots are padded, and a row group takes the beats of full
-windows where it could do with a few less. With `sfcsr_short_index` a layer
+windows where it could do with a few less. With `sfcsr_short_index=1` a layer
 therefore uses the window with which its beats take the fewest bits
 (`finn.util.sfcsr.cheapest_sfcsr_window`), among the windows whose beats stay
 within the input words per input vector, which bound the cycles anyway, or
-within `sfcsr_max_beats`. When the sparse layers are folded for the cycles of
-a throughput target, that is those cycles: short indices then never make a
-layer slower than its target. A layer keeps its full indices if no window
-saves bits, as for weights pruned without such a pattern.
+within `sfcsr_max_beats`. A layer keeps its full indices if no window saves
+bits, as for weights pruned without such a pattern.
+
+When the sparse layers are folded for the cycles of a throughput target, the
+number of bits is not the measure. A short window makes the weight memory
+narrow and deep and a long one wide and shallow, and which of the two costs
+less depends on the memory. Every folding is then judged with every window
+that shortens the indices within those cycles (`finn.util.sfcsr.sfcsr_windows`)
+and with full indices, and `sfcsr_short_index=2` keeps the cheapest in
+`sfcsr_window`. Short indices never make a layer slower than its target, and
+more cycles never make its estimate larger.
 
 ### Reordered inputs (`sfcsr_reorder`)
 
@@ -173,7 +180,8 @@ Layer selection is **opt-in**, in one of two ways:
   * With `sparse_mvau_regroup` (default on), the rows of a layer are regrouped
     wherever that takes fewer beats, in both cases.
   * With `sparse_mvau_short_index` (default on), a layer stores its weights
-    with short indices wherever its weights allow, in both cases.
+    with short indices where its weights allow it and that is cheaper, or with
+    a fixed folding where it takes fewer bits of weight memory.
   * With `sparse_mvau_reorder` (default on), a layer with lane N:M weights of a
     stride that its `SIMD` is a multiple of reorders its inputs where that is
     cheaper, or with a fixed folding where it takes fewer beats.
@@ -265,10 +273,10 @@ generate_outputs: [estimate_reports, stitched_ip]
 | `weight_format` | `dense` | `sfcsr` selects this core |
 | `resType` | `auto` | multipliers in LUTs (`lut`), DSPs (`dsp`) or left to synthesis (`auto`) |
 | `sfcsr_regroup` | 0 | 1: compute the rows in regrouped row groups, see above |
-| `sfcsr_short_index` | 0 | 1: index the weights within windows of input words if that takes fewer bits of weight memory, see above |
-| `sfcsr_max_beats` | 0 | with `sfcsr_short_index`: beats per input vector that a layer may take to shorten its indices, if more than its input words and than its beats with full indices |
+| `sfcsr_short_index` | 0 | 1: index the weights within windows of input words if that takes fewer bits of weight memory; 2: with the window given in `sfcsr_window` (0: full indices), as the folding for a throughput target sets it; see above |
+| `sfcsr_max_beats` | 0 | with `sfcsr_short_index=1`: beats per input vector that a layer may take to shorten its indices, if more than its input words and than its beats with full indices |
 | `sfcsr_reorder` | `[]` | `[S, M]`: reorder every window of `M` input words by blocks of `S` lanes, see above; `SIMD` has to be a multiple of `S` and `MW` of `SIMD*M` |
-| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows, by a 2 and `sfcsr_max_beats` with short indices, and by a 3 and `sfcsr_reorder` with reordered inputs) |
+| `sfcsr_beats`, `sfcsr_window`, `sfcsr_folding` | – | written by `MVAU_rtl.prepare_sfcsr(model)` and by the code generator: beats per input vector, input words per window (0: indices among all input words), and the `[PE, SIMD]` they were found for (followed by a 1 with regrouped rows, by a 2 and `sfcsr_max_beats` with short indices, or by a 4 and the window if that is given, and by a 3 and `sfcsr_reorder` with reordered inputs) |
 
 `get_exp_cycles` returns `max(MW/SIMD, sfcsr_beats)` per input vector and the
 weight memory has `sfcsr_beats` words of `PE*SIMD*(weight bits + index bits) + 1`

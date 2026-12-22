@@ -194,8 +194,10 @@ class MVAU_rtl(MVAU, RTLBackend):
             # memory (finn.util.sfcsr.cheapest_sfcsr_window), as it does for weights that
             # are spread evenly, such as N:M sparsity along the lanes. A row group then
             # always takes the beats of its fullest slot; they may add up to the input
-            # words per input vector, which bound the cycles anyway, or to sfcsr_max_beats
-            "sfcsr_short_index": ("i", False, 0, {0, 1}),
+            # words per input vector, which bound the cycles anyway, or to sfcsr_max_beats.
+            # 2: with the window that sfcsr_window asks for, 0 for indices among all input
+            # words, as a search that compares the costs has chosen it
+            "sfcsr_short_index": ("i", False, 0, {0, 1, 2}),
             "sfcsr_max_beats": ("i", False, 0),
             # sfcsr only: [S, M] to reorder the inputs of every M input words by blocks of S
             # lanes before the core stores them (finn.util.sfcsr.lane_block_order), with a
@@ -206,8 +208,9 @@ class MVAU_rtl(MVAU, RTLBackend):
             # SF-CSR beats per input vector, the input words per window (0 without
             # windows) and what they were counted for: the folding [PE, SIMD], followed by
             # a 1 if with regrouped rows, by a 2 and sfcsr_max_beats if with short
-            # indices and by a 3 and sfcsr_reorder if with reordered inputs; written by
-            # prepare_sfcsr (read-only)
+            # indices, or by a 4 and the window if that is given, and by a 3 and
+            # sfcsr_reorder if with reordered inputs; written by prepare_sfcsr (read-only
+            # but for a window that is given)
             "sfcsr_beats": ("i", False, 0),
             "sfcsr_window": ("i", False, 0),
             "sfcsr_folding": ("ints", False, []),
@@ -562,6 +565,10 @@ class MVAU_rtl(MVAU, RTLBackend):
                 ``sfcsr_regroup`` is set.
         """
         window = 0
+        if self.get_nodeattr("sfcsr_short_index") == 2:
+            window = cast("int", self.get_nodeattr("sfcsr_window"))
+            if window:
+                beats = sfcsr_window_beats(matrix, self.pe, self.simd, window)
         if self.get_nodeattr("sfcsr_short_index") == 1:
             # beats up to the input words do not cost cycles
             budget = max(self.mw // self.simd, cast("int", self.get_nodeattr("sfcsr_max_beats")))
@@ -586,14 +593,16 @@ class MVAU_rtl(MVAU, RTLBackend):
     def sfcsr_counted_for(self) -> list[int]:
         """Return what the SF-CSR beats and the window depend on besides the weights: the
         folding [PE, SIMD], followed by a 1 with regrouped rows, by a 2 and
-        sfcsr_max_beats with short indices and by a 3 and sfcsr_reorder with reordered
-        inputs."""
+        sfcsr_max_beats with short indices, or by a 4 and the window if that is given, and
+        by a 3 and sfcsr_reorder with reordered inputs."""
         short_index = self.get_nodeattr("sfcsr_short_index") == 1
+        given = self.get_nodeattr("sfcsr_short_index") == 2
         reorder = list(cast("list[int]", self.get_nodeattr("sfcsr_reorder")))
         return (
             [self.pe, self.simd]
             + ([1] if self._sfcsr_regroup() else [])
             + ([2, cast("int", self.get_nodeattr("sfcsr_max_beats"))] if short_index else [])
+            + ([4, cast("int", self.get_nodeattr("sfcsr_window"))] if given else [])
             + ([3, *reorder] if reorder else [])
         )
 
@@ -605,7 +614,7 @@ class MVAU_rtl(MVAU, RTLBackend):
     def _sfcsr_window(self) -> int:
         """Return the input words per window that the weights are indexed within, 0 if they
         are indexed among all input words or prepare_sfcsr has not run for the folding."""
-        if self.get_nodeattr("sfcsr_short_index") == 1 and self._sfcsr_counted():
+        if self.get_nodeattr("sfcsr_short_index") != 0 and self._sfcsr_counted():
             return cast("int", self.get_nodeattr("sfcsr_window"))
         return 0
 

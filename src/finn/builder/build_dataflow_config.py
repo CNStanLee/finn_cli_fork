@@ -741,10 +741,12 @@ class DataflowBuildConfig(DataClassJSONMixin, DataClassYAMLMixin):
 
     #: (Only relevant if enable_sparse_mvau is set) Whether the sparse RTL MVAU may store
     #: a weight with the place of its input word in a window of input words instead of
-    #: its index among all of them. A layer does so if that takes fewer bits of weight
-    #: memory, as for weights with N:M sparsity along the lanes of the folded layer (N of
-    #: every M inputs kept among the inputs l, l + S, l + 2S, ... of an output, for a
-    #: stride S that SIMD divides). A deeply folded layer saves most of its index bits.
+    #: its index among all of them. This pays for weights with N:M sparsity along the lanes
+    #: of the folded layer (N of every M inputs kept among the inputs l, l + S, l + 2S, ...
+    #: of an output, for a stride S that SIMD divides). A deeply folded layer saves most of
+    #: its index bits. For a folding derived from target_fps every window is judged by the
+    #: resources of the layer, since a narrow deep weight memory can cost more than a wide
+    #: shallow one; a layer with a fixed folding takes the window with the fewest bits.
     #: A layer never gets slower than the throughput target it is folded for by this,
     #: nor a layer with a fixed folding slower than its input words make it.
     sparse_mvau_short_index: bool = True

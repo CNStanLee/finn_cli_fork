@@ -34,6 +34,7 @@ from finn.util.sfcsr import (
     sfcsr_group_beats,
     sfcsr_row_groups,
     sfcsr_window_beats,
+    sfcsr_windows,
     sfcsr_word_width,
     sfidx_width,
 )
@@ -764,6 +765,40 @@ def test_sfcsr_short_index_activation_memory(
     model, plain = make_mvau(weights, PE=SHORT_PE, SIMD=simd)
     plain.prepare_sfcsr(model)
     assert plain._sfcsr_activation_memory()[0] == 2 ** (1 + sfidx_width(MW // simd))
+
+
+@pytest.mark.fpgadataflow
+def test_sfcsr_windows_offer_narrow_and_shallow_weight_memories(finn_test_seed: int) -> None:
+    """The windows on offer get longer as the beats fall, stay within the budget and have
+    shorter indices than those among all input words. The one that takes the fewest bits is
+    among them, and a layer stores its weights within the one that it is given."""
+    weights = lane_weights(finn_test_seed, n=1, m=4, stride=2)
+    kept = np.ascontiguousarray(weights.T).reshape(MH, MW // 2 // 4, 4, 2)
+    kept = kept * (np.random.default_rng(finn_test_seed).random((MH, MW // 2 // 4, 1, 2)) < 0.6)
+    weights = np.ascontiguousarray(kept.reshape(MH, MW).T).astype(weights.dtype)
+    pe, simd = 1, 2
+    input_words = MW // simd
+    budget = MH * input_words
+    windows = sfcsr_windows(weights.T, pe, simd, budget)
+    assert len(windows) > 1 and windows == sorted(windows)
+    beats = [sfcsr_window_beats(weights.T, pe, simd, window) for window in windows]
+    assert beats == sorted(beats, reverse=True) and len(set(beats)) == len(beats)
+    assert all(sfidx_width(window) < sfidx_width(input_words) for window in windows)
+    assert sfcsr_windows(weights.T, pe, simd, beats[-1]) == windows[-1:]
+    assert sfcsr_windows(weights.T, pe, simd, beats[-1] - 1) == []
+    assert cheapest_sfcsr_window(weights.T, pe, simd, False, budget, 4) in (0, *windows)
+    plain_beats = int(sfcsr_group_beats(weights.T, pe, simd).sum())
+    for window, expected in zip([0, *windows], [plain_beats, *beats], strict=True):
+        model, inst = make_mvau(weights, PE=pe, SIMD=simd, sfcsr_short_index=2, sfcsr_window=window)
+        inst.prepare_sfcsr(model)
+        assert inst.get_nodeattr("sfcsr_window") == window
+        assert inst.get_nodeattr("sfcsr_folding") == [pe, simd, 4, window]
+        assert inst.get_nodeattr("sfcsr_beats") == inst.memstream_depth() == expected
+        index_bits = sfidx_width(window or input_words)
+        assert (
+            inst.get_instream_width(1)
+            == pe * simd * (inst.get_input_datatype(1).bitwidth() + index_bits) + 1
+        )
 
 
 @pytest.mark.fpgadataflow
